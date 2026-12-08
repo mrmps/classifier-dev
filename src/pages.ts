@@ -486,8 +486,8 @@ KEYS AND LIMITS
   x-typesafe-request-id, Retry-After and Retry-After-Ms are preserved. Workspace
   responses also expose x-request-id and x-billing-status (pending, settled, refunded or
   review). Successful workspace responses include x-billed-input-tokens,
-  x-smart-escalations and x-usage-cost-usd. The price is $${INPUT_PRICE_PER_MILLION.toFixed(3)} per million
-  base input tokens plus $${(ESCALATION_PRICE_PER_THOUSAND / 1000).toFixed(3)} per successful Smart escalation.
+  and x-usage-cost-usd. System One uses Fast. For Smart, send a funded workspace
+  key with POST /v1/classify or MCP.
 
 
 SANDBOX

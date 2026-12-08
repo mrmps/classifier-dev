@@ -112,12 +112,17 @@ try {
   const { result: tool } = await mcp.json();
   assert.equal(tool.isError, true);
   assert.equal(tool.structuredContent.code, 'smart_requires_paid');
+  const systemOne = await request('203.0.113.2', {
+    state: 'Invoice', questions: { route: { type: 'choice', criteria: { billing: null, support: null } } }, tier: 'SMART',
+  }, '/v1/systemone');
+  assert.equal(systemOne.status, 400, await systemOne.clone().text());
+  assert.equal((await systemOne.json()).code, 'bad_tier');
   assert.equal(calls, callsBeforeDenied);
   const fast = await request('203.0.113.2', { ...smart, tier: 'fast' });
   assert.equal(fast.status, 200, await fast.clone().text());
   assert.equal((await fast.json()).usage.escalated, 0);
   report.results.push({ name: 'public Smart denied before inference; Fast still works', rest: deniedSmart,
-    mcpCode: tool.structuredContent.code, providerCallsForDenied: 0, fastStatus: fast.status });
+    mcpCode: tool.structuredContent.code, systemOneStatus: systemOne.status, providerCallsForDenied: 0, fastStatus: fast.status });
   for (const path of ['/%76%31/skills', '/skills', '/v1/skills']) {
     assert.equal((await request('203.0.113.3', {}, path)).status, 404);
   }
