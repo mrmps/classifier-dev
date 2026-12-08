@@ -1337,7 +1337,7 @@ export const OPENAPI = {
                     properties: {
                       acc: { type: "number" }, acc_unsure: { type: ["number", "null"] }, acc_sure: { type: ["number", "null"] },
                       agree_with_jev: { type: "number" }, disagreements: { type: "integer" }, disagreements_unsure: { type: "integer" },
-                      escalated: { type: "integer" }, ms_item: { type: "number" }, cost_per_1k: { type: "number" },
+                      escalated: { type: "integer" }, ms_item: { type: "number" }, cost_per_1k: { type: ["number", "null"], description: "USD per 1,000 items. Null when the measured price was unavailable." },
                     },
                   },
                 },
