@@ -76,7 +76,8 @@ def classifier(rows, labels, tier, endpoint, chunk):
             sys.exit(f"classifier.dev {tier}: gave up at item {start}: {p}")
         if len(p["results"]) != len(inputs):
             sys.exit(f"classifier.dev {tier}: {len(p['results'])} results for {len(inputs)} inputs")
-        cost += float(h.get("x-usage-cost-usd", "0"))
+        price = h.get("x-usage-cost-usd") or p.get("pricing", {}).get("total_usd")
+        cost = cost + float(price) if cost is not None and price is not None else None
         for k in usage:
             usage[k] += p.get("usage", {}).get(k, 0)
         for k, r in enumerate(p["results"]):
@@ -141,7 +142,7 @@ def summarise(rows, runs):
                                         if (out[i]["confidence"] or 0) < UNSURE or (jev_out[i]["confidence"] or 0) < UNSURE),
             "escalated": sum(1 for o in out if o.get("escalated")),
             "ms_item": statistics.median(o["ms"] for o in out),
-            "cost_per_1k": run["cost"] / len(rows) * 1000,
+            "cost_per_1k": run["cost"] / len(rows) * 1000 if run["cost"] is not None else None,
         }
     return {"n": len(rows), "unsure": len(unsure), "rows": rows_out}
 
@@ -172,7 +173,9 @@ def main():
             r = s["rows"].get(k)
             if not r:
                 continue
-            print(f"  {names[k]:38} {r['acc']:7.1%}  {r['acc_unsure']:12.1%}  {r['agree_with_jev']:12.1%}  {r['escalated']:8}  {r['ms_item']:7.1f}  {r['cost_per_1k']:6.3f}")
+            cost = r["cost_per_1k"]
+            cost_text = f"{cost:.3f}" if cost is not None else "—"
+            print(f"  {names[k]:38} {r['acc']:7.1%}  {r['acc_unsure']:12.1%}  {r['agree_with_jev']:12.1%}  {r['escalated']:8}  {r['ms_item']:7.1f}  {cost_text:>6}")
         print()
     # eval/data is gitignored (it holds the raw per-item runs), so the summary
     # the worker imports lives in src/, where it is tracked and deployed.

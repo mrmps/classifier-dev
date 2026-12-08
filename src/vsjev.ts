@@ -19,7 +19,7 @@ type Row = {
   disagreements_unsure: number;
   escalated: number;
   ms_item: number;
-  cost_per_1k: number;
+  cost_per_1k: number | null;
 };
 type Set = { n: number; unsure: number; rows: Record<string, Row> };
 

@@ -132,6 +132,20 @@ try {
   const duplicate = await request('203.0.113.4', undefined, undefined, { 'idempotency-key': 'one' });
   assert.equal(duplicate.status, 409);
   report.results.push({ name: 'durable idempotency', first: first.status, duplicate: duplicate.status });
+  const rpcBatch = ['Invoice', 'Refund'].map((input, id) => ({
+    jsonrpc: '2.0', id, method: 'tools/call',
+    params: { name: 'classify_texts', arguments: { inputs: [input], labels: ['billing', 'support'] } },
+  }));
+  const mcpBatch = () => request('203.0.113.4', rpcBatch, '/mcp', { 'idempotency-key': 'classify-two' });
+  const beforeMcpBatch = calls;
+  const mcpBatchReply = await (await mcpBatch()).json();
+  assert.deepEqual(mcpBatchReply.map(reply => [reply.id, reply.result.isError]), [[0, undefined], [1, undefined]]);
+  assert.equal(calls, beforeMcpBatch + 2);
+  const replay = await (await mcpBatch()).json();
+  const replayCodes = replay.map(reply => reply.result.structuredContent.code);
+  assert.deepEqual(replayCodes, ['duplicate_request', 'duplicate_request']);
+  assert.equal(calls, beforeMcpBatch + 2);
+  report.results.push({ name: 'MCP spending keys are scoped to the batch call', successfulCalls: 2, replayCodes });
   const beforeLabels = calls;
   const labels = ['allow', 'deny'];
   const labelResponses = await Promise.all(Array.from({ length: 3 }, (_, index) => request(`203.0.113.${20 + index}`, {

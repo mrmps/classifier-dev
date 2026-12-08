@@ -1,5 +1,6 @@
 import { SHARING_SCHEMA } from "./training-data";
 import { DIMENSIONS_SCHEMA } from "./dimensions";
+import { hashToken } from "./server/db";
 
 /**
  * The MCP server: classifier.dev as tools for Claude, ChatGPT, Codex, Cursor
@@ -792,8 +793,15 @@ export async function handleMcp(req: Request, server: McpServer): Promise<Respon
     return respond(rpcError(null, -32600, "Invalid Request: expected a JSON-RPC object or a non-empty array of them"), 400);
   }
   const replies: Record<string, unknown>[] = [];
-  for (const m of messages as Message[]) {
-    const r = await handleOne(server, m, req);
+  const batchKey = Array.isArray(parsed) ? req.headers.get("idempotency-key") : null;
+  for (const [position, message] of (messages as Message[]).entries()) {
+    let callRequest = req;
+    if (batchKey && batchKey.length <= 200 && message.method === "tools/call" && message.id !== undefined) {
+      const headers = new Headers(req.headers);
+      headers.set("idempotency-key", `mcp-batch:${await hashToken(JSON.stringify([batchKey, position]))}`);
+      callRequest = new Request(req.url, { method: req.method, headers });
+    }
+    const r = await handleOne(server, message, callRequest);
     if (r) replies.push(r);
   }
   // Only notifications or responses: accepted, nothing to say back.
