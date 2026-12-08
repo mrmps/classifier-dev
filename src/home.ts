@@ -9,7 +9,7 @@
 
 import { esc, btn, page, codeLang, COPY_ICON, HL_HEAD, HL_SCRIPT, HL_CSS } from "./ui";
 import { DOCS, BENCHMARK } from "./docs";
-import { VS_JEV, vsJevHtml, smartWins, smartGain, noiseFloor, pct, accuracy } from "./vsjev";
+import { VS_JEV, vsJevHtml, smartGain, pct, accuracy } from "./vsjev";
 import { SITE, SITE_UPDATED } from "./wellknown";
 import { FASTER_INFERENCE_KEY, MAX_DESIRED_LATENCY_MS, MIN_DESIRED_LATENCY_MS, ROADMAP, SUBSCRIBE_PATH } from "./newsletter";
 import { headingTitle, isCommandBlock, isHeading, isPreBlock } from "./pages";
@@ -341,18 +341,12 @@ function updatesSection() {
 function vsJevSection() {
   const gains = smartGain();
   const fmt = (p: number) => `${p >= 0 ? "+" : ""}${p.toFixed(1)}`;
-  const n = Object.values(VS_JEV.summary)[0]?.n ?? 0;
-  const floor = noiseFloor(n);
-  const clear = gains.filter((g) => g.points > floor || g.unsurePoints > floor * 2);
-  const title = smartWins() ? "Better than calling its own model directly" : "Against the model it runs on";
   const lead =
-    `The model behind this service is Jev. The smart tier re-asks only what Jev was unsure about, and comes out ` +
-    gains.map((g) => `${fmt(g.points)} points on ${g.set} (${fmt(g.unsurePoints)} on the unsure items)`).join(", ") +
-    `. On ${n} items a gap under about ${floor.toFixed(0)} points is noise` +
-    (clear.length ? `; ${clear.map((g) => g.set).join(" and ")} clears it.` : ".");
+    `Paid Smart uses a reasoning model to review uncertain Jev answers. Compared with Jev alone, it measured ` +
+    gains.map((g) => `${fmt(g.points)} points on ${g.set} (${fmt(g.unsurePoints)} on the unsure items)`).join(", ") + ".";
   return `<section>
-    <h2><span class="syn">## </span>${esc(title)}</h2>
-    <p class="lead">${esc(lead)} Same public test sets, measured live over this API on <span class="nb">${esc(VS_JEV.measured)}</span>. No key, no cost.</p>
+    <h2><span class="syn">## </span>Fast and Smart benchmarks</h2>
+    <p class="lead">${esc(lead)} Measured live over this API on <span class="nb">${esc(VS_JEV.measured)}</span>.</p>
     ${vsJevHtml()}
     <p class="row">${btn("full benchmark", { href: "/benchmark" })}${btn("npm run vs-jev", { href: "https://github.com/mrmps/classifier-dev/blob/main/eval/vs_jev.py", cls: "dim" })}</p>
   </section>`;
@@ -538,7 +532,7 @@ const JSON_LD = () => {
       dateModified: SITE_UPDATED,
       isAccessibleForFree: true,
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD", availability: "https://schema.org/InStock", url: "https://classifier.dev/pricing", description: "Free within per-IP limits: 3,000 classifications a minute on the fast tier." },
-      featureList: ["Zero-shot classification into your own labels", "Calibrated confidence per answer", "1,000 texts per request", "Multi-label mode", "MCP server", "CLI", "No API key"],
+      featureList: ["Zero-shot classification into your own labels", "Calibrated confidence per answer", "1,000 texts per request", "Multi-label mode", "MCP server", "CLI", "Free Fast classification without an API key"],
       author: { "@id": "https://classifier.dev/#author" },
       publisher: { "@id": "https://classifier.dev/#org" },
       sameAs: [SITE.repo, SITE.author.x, "https://www.npmjs.com/package/classifier-dev", "https://github.com/mrmps/classifier-dev/tree/python-v0.1.0/sdk/python", "https://pkg.go.dev/github.com/mrmps/classifier-dev/sdk/go", "https://registry.modelcontextprotocol.io/v0/servers?search=dev.classifier"],
@@ -614,7 +608,7 @@ const JSON_LD = () => {
         {
           "@type": "Question",
           name: "Do I need an API key to use classifier.dev?",
-          acceptedAnswer: { "@type": "Answer", text: "No. Every endpoint is public and keyless. Limits are per IP: 3,000 classifications a minute on the fast tier and 200 on smart. A partner key lifts them." },
+          acceptedAnswer: { "@type": "Answer", text: "Fast classification is free without a key, up to 3,000 classifications a minute and 20,000 a day per IP. Smart requires a funded workspace key or a partner key." },
         },
         {
           "@type": "Question",
@@ -626,7 +620,7 @@ const JSON_LD = () => {
           name: "How accurate is it, and what does the confidence mean?",
           // The accuracies are the measured ones the table above carries, not a
           // transcription that the next `npm run vs-jev` would leave behind.
-          acceptedAnswer: { "@type": "Answer", text: `On public test sets the fast tier scores ${pct(accuracy("ag_news", "jev"))} on four-way AG News and ${pct(accuracy("emotion", "jev"))} on six-way emotion; the smart tier ${pct(accuracy("ag_news", "smart"))} and ${pct(accuracy("emotion", "smart"))}. The confidence is calibrated: answers at or above 0.9 were right 82-92% of the time, answers under 0.5 about 30-60%. Details at classifier.dev/benchmark.` },
+          acceptedAnswer: { "@type": "Answer", text: `On public test sets the fast tier scores ${pct(accuracy("ag_news", "jev"))} on four-way AG News and ${pct(accuracy("emotion", "jev"))} on six-way emotion. The paid Smart tier scores ${pct(accuracy("ag_news", "smart"))} and ${pct(accuracy("emotion", "smart"))}, respectively. The confidence is calibrated: answers at or above 0.9 were right 82-92% of the time, answers under 0.5 about 30-60%. Details at classifier.dev/benchmark.` },
         },
         {
           "@type": "Question",

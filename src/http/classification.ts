@@ -15,6 +15,8 @@ import { typeSafeDecisionCount, unsupportedSystemOneInput } from "../typesafe-co
 import { rateLimitMultiplier } from "../lib/billing";
 import { isLongContextRequest } from "../long-context";
 import { documentRequest } from "./document";
+import { errorResponse, SpendingError } from "../spending/policy";
+import { readTier, type TierName } from "../query";
 
 const card = parseTokenRateCard(JSON.stringify(rates))!;
 const background = { waitUntil(promise: Promise<unknown>) { void promise.catch(() => {}); } } as ExecutionContext;
@@ -43,6 +45,7 @@ export async function accountClassification(request: Request, env: AppEnv & Part
   if (new TextEncoder().encode(text).length > 1_000_000) throw new AppError(413, "Request is too large.");
   let body: Record<string, unknown> = {};
   let itemCount: number;
+  let tier: TierName = "fast";
   if (typeSafe) {
     try {
       const unsupported = unsupportedSystemOneInput(JSON.parse(text), imajevEnabled(env));
@@ -59,13 +62,20 @@ export async function accountClassification(request: Request, env: AppEnv & Part
     if (!Array.isArray(inputs) || !inputs.length || inputs.length > 10_000 || inputs.some((input) => typeof input !== "string"))
       throw new AppError(400, "Provide a nonempty list of text inputs.");
     itemCount = inputs.length;
-    if (body.tier !== undefined && !["fast", "smart"].includes(String(body.tier))) throw new AppError(400, "Invalid classification tier.");
+    const selectedTier = readTier(body.tier);
+    if (selectedTier === null) throw new AppError(400, "Invalid classification tier.");
+    tier = selectedTier;
   }
-  const tier = !typeSafe && body.tier === "smart" ? "smart" : "fast";
   const usageType = typeSafe ? "TypeSafe System One" : body.dimensions ? "Dimensions" : body.multi ? "Multi-label" : "Single-label";
-  const reservation = await authorizeAndReserve(request, env, 0, itemCount, {
-    type: `${source} · ${usageType}`, meteringMode: "tokens",
-  });
+  let reservation;
+  try {
+    reservation = await authorizeAndReserve(request, env, 0, itemCount, {
+      type: `${source} · ${usageType}`, meteringMode: "tokens", requireFunding: tier === "smart",
+    });
+  } catch (error) {
+    if (error instanceof SpendingError) return errorResponse(error);
+    throw error;
+  }
   if (!reservation) throw new AppError(401, "Missing account credential.");
   const meter = newMeter();
   let admissionError: AppError | undefined;
@@ -99,7 +109,7 @@ export async function accountClassification(request: Request, env: AppEnv & Part
   let response: Response;
   try {
     response = await worker.fetch(new Request(request.url, { method: "POST", headers: request.headers, body: text }), env as Env, ctx,
-      { account: { id: accountId, multiplier: rateLimitMultiplier(reservation.billingPlan, reservation.billingPlan !== "free", await hashToken(request.headers.get("authorization")!.replace(/^Bearer\s+/i, "")), env.API_KEY_RATE_LIMIT_MULTIPLIERS) }, meter });
+      { account: { id: accountId, multiplier: rateLimitMultiplier(reservation.billingPlan, tier === "smart" || reservation.billingPlan !== "free", await hashToken(request.headers.get("authorization")!.replace(/^Bearer\s+/i, "")), env.API_KEY_RATE_LIMIT_MULTIPLIERS) }, meter, funded: tier === "smart" });
     await reservationQueue;
     if (admissionError) throw admissionError;
   } catch (error) {

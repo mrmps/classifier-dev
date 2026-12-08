@@ -56,22 +56,22 @@ export function pricingHtml(signedIn = false) {
   <header class="pricing-intro"><h1>pricing</h1><p>simple plans with upfront usage</p></header>
   <section class="plan-grid" aria-label="Plans">
     <article class="plan"><h2>Free</h2><p class="plan-kicker">for trying the API and shipping a first integration</p><p class="plan-price">$0 <small>always free</small></p>
-      <ul>${feature(`${formatCreditsUsd(BILLING_PLANS.free.includedCredits)} signup credit`)}${feature("1 workspace seat")}${feature("Public access without an account")}${feature("Fast + Smart classification")}</ul>
+      <ul>${feature(`${formatCreditsUsd(BILLING_PLANS.free.includedCredits)} signup credit`)}${feature("1 workspace seat")}${feature("Public access without an account")}${feature("Fast classification")}</ul>
       <a class="plan-action" href="/auth/sign-up">Get started</a></article>
     <article class="plan featured"><h2>${esc(pro.name)}</h2><p class="plan-kicker">for developers and personal agents in production</p>
       <p class="plan-price">$${pro.priceCents / 100} <small>/ month</small></p>
-      <ul>${feature(`${formatCreditsUsd(pro.includedCredits)} of usage each month`)}${feature(`${pro.seatLimit} workspace seats`)}${feature("10× rate limits")}${feature("Usage by connection and agent")}</ul>
+      <ul>${feature(`${formatCreditsUsd(pro.includedCredits)} of usage each month`)}${feature(`${pro.seatLimit} workspace seats`)}${feature("10× rate limits")}${feature("Smart classification")}${feature("Usage by connection and agent")}</ul>
       <a class="plan-action" href="/auth/sign-up?returnTo=/app/plans">Choose Pro</a></article>
     <article class="plan"><h2>${esc(scale.name)}</h2><p class="plan-kicker">for teams running classification in production</p>
       <p class="plan-price">$${scale.priceCents / 100} <small>/ month</small></p>
-      <ul>${feature(`${formatCreditsUsd(scale.includedCredits)} of usage each month`)}${feature("Unlimited workspace seats")}${feature("100× rate limits")}${feature("Usage by connection and agent")}</ul>
+      <ul>${feature(`${formatCreditsUsd(scale.includedCredits)} of usage each month`)}${feature("Unlimited workspace seats")}${feature("100× rate limits")}${feature("Smart classification")}${feature("Usage by connection and agent")}</ul>
       <a class="plan-action" href="/auth/sign-up?returnTo=/app/plans">Choose Scale</a></article>
     <article class="plan"><h2>Enterprise</h2><p class="plan-kicker">for teams that need capacity, infrastructure or a contract</p><p class="plan-price">Custom</p>
       <ul>${feature("Volume-based capacity")}${feature("Dedicated deployment")}${feature("Private inference options")}${feature("Measured accuracy on your data")}</ul>
       <a class="plan-action" href="mailto:contact@classifier.dev">Contact sales</a></article>
   </section>
   <section class="pricing-section" aria-label="Pay as you go"><h2>Pay as you go</h2>
-    <p>Top up any workspace with $5&ndash;$1,000 of usage. Purchased funds never expire and are spent after any included plan allowance. Owners can enable auto recharge: when the balance falls below a chosen threshold, the saved payment method is charged a fixed amount, with an optional calendar-month maximum. Manage both from <a href="/app/credits">the billing page</a>.</p>
+    <p>Top up any workspace with $5&ndash;$1,000 of usage. Purchased funds unlock Smart, never expire, and are spent after any included plan allowance. Owners can enable auto recharge: when the balance falls below a chosen threshold, the saved payment method is charged a fixed amount, with an optional calendar-month maximum. Manage both from <a href="/app/credits">the billing page</a>.</p>
   </section>
   <section class="pricing-section" aria-label="Usage prices"><h2>Usage prices</h2>
     <p>Scrape and classify a public URL with a funded workspace key. Request Markdown and HTML at no extra cost. Provider-billed scrapes remain charged if classification fails; errors disclose the charge. <a href="/developers">See the URL API</a>.</p>
@@ -81,7 +81,7 @@ export function pricingHtml(signedIn = false) {
       <tr><th scope="row">Smart escalation</th><td>+$${ESCALATION_PRICE_PER_THOUSAND.toFixed(2)} / 1,000</td></tr>
       <tr><th scope="row">Jev long context (original context tokens)</th><td>$${(LONG_CONTEXT_PRICING.inputNanodollars / 1000).toFixed(3)} / million</td></tr>
     </tbody></table></div>
-    <p>Smart starts with Fast and reviews uncertain answers. You pay the extra charge only for answers that are successfully reviewed. No escalation means no extra charge.</p>
+    <p>Smart requires paid balance or an active paid subscription. It starts with Fast and reviews uncertain answers. You pay extra only for successful reviews.</p>
     <p>For example, 1 million input tokens with 50 Smart escalations cost <strong>$0.142</strong>.</p>
     <p class="pricing-note">Output tokens are free. Input usage includes the text, labels and instructions processed by the base classifier. Retries, fallback routing and Smart model tokens add no separate charges. Paid requests already admitted can finish and leave a negative balance. New requests require a positive available balance. Pay-as-you-go top-ups and optional auto recharge are available from the workspace billing page.</p>
     <p>Jev long context starts automatically above 32,000 characters with the default model or explicit Jev. It costs 2 × Jev's $${INPUT_PRICE_PER_MILLION.toFixed(3)} rate: <strong>$${(LONG_CONTEXT_PRICING.inputNanodollars / 1000).toFixed(3)} per million original context tokens</strong>, counted with cl100k_base once across inputs. Dimensions and actual screening or final-call usage do not multiply this price. 250,000 context tokens cost $${(250000 * LONG_CONTEXT_PRICING.inputNanodollars / 1e9).toFixed(3)}.</p>
@@ -90,16 +90,16 @@ export function pricingHtml(signedIn = false) {
     <p class="pricing-note">Final Jev reads selected evidence. Eligible chunks can be omitted when the final budget fills; usage.long_context reports selection. No usable evidence returns 422 long_context_no_evidence without charge. Explicit chunklaya remains a separate legacy opt-in. <a href="/docs">Read the long-context limits</a>.</p>
   </section>
   <section class="pricing-section" aria-label="Included on every plan"><h2>Included on every plan</h2>
-    <p>Fast and Smart classification with your own labels through REST, MCP or the CLI.</p>
+    <p>Fast classification with your own labels through REST, MCP or the CLI.</p>
   </section>
   <section class="pricing-section" aria-label="Rate limits"><h2>Rate limits</h2>
     <div class="pricing-table rate-limits"><table><thead><tr><th scope="col">Plan</th><th scope="col">Fast</th><th scope="col">Smart</th></tr></thead><tbody>
-      <tr><th scope="row">Free</th><td>3,000/min · 20,000/day</td><td>200/min · 2,000/day</td></tr>
+      <tr><th scope="row">Free</th><td>3,000/min · 20,000/day</td><td>Paid only</td></tr>
       <tr><th scope="row">Pro</th><td>30,000/min · 200,000/day</td><td>2,000/min · 20,000/day</td></tr>
       <tr><th scope="row">Scale</th><td>300,000/min · 2,000,000/day</td><td>20,000/min · 200,000/day</td></tr>
     </tbody></table></div>
-    <p class="pricing-note">Limits count classifications and are shared across workspace keys and agents. Public access is limited per IP. Laya trial limits apply to every plan.</p>
-    <p>Free access allows up to $${(freeLimits.fastRequest / 1e9).toFixed(2)} of provider cost per Fast request or $${(freeLimits.smartRequest / 1e9).toFixed(2)} per Smart request, with $${(freeLimits.ipDaily / 1e9).toFixed(2)} per IP per UTC day and four requests at once. Smart reviews beyond the request cap retain their Fast answers. A funded workspace has its own allowance and supports larger Smart requests. Signup credit alone uses the free limits.</p>
+    <p class="pricing-note">Limits count classifications and are shared across workspace keys and agents. Public access is limited per IP. Pay-as-you-go workspaces use Pro limits. Laya trial limits apply to every plan.</p>
+    <p>Free access allows up to $${(freeLimits.fastRequest / 1e9).toFixed(2)} of provider cost per request, with $${(freeLimits.ipDaily / 1e9).toFixed(2)} per IP per UTC day and four requests at once. Signup credit alone uses the free limits. Funded workspaces have their own allowance.</p>
     <p class="pricing-note">See <a href="/developers">request limits and retry guidance</a>. Usage is reserved before a request and unused funds are released afterward. Anonymous proxy networks require a funded key.</p>
   </section>
   ${FOOT}

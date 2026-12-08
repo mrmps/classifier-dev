@@ -20,10 +20,10 @@ function harness(extra: Partial<Env> = {}) {
     } }) }, ...extra,
   } as unknown as Env;
   const ctx = { waitUntil: (p: Promise<unknown>) => pending.push(p) } as ExecutionContext;
-  const post = async (body: unknown, path = "/v1/classify", headers = {}) => {
+  const post = async (body: unknown, path = "/v1/classify", headers = {}, funded = false) => {
     const response = await worker.fetch(new Request(`https://classifier.dev${path}`, {
       method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": "203.0.113.12", ...headers }, body: JSON.stringify(body),
-    }), env, ctx);
+    }), env, ctx, { funded });
     await Promise.all(pending);
     return { response, body: await response.json() as any };
   };
@@ -113,12 +113,12 @@ describe("multidimensional HTTP contract", () => {
     fakeJev(); const r = await harness().post({ items, dimensions: dims, ...extra });
     expect(r.response.status).toBe(400); expect(r.body.code).toBe("bad_dimensions");
   });
-  test("caps decisions, including smart public quota, before upstream work", async () => {
+  test("caps decisions and rejects public Smart before upstream work", async () => {
     const calls = fakeJev(); const h = harness();
     const r = await h.post({ items: Array(501).fill("A valid input sentence"), dimensions: dims });
     expect(r.body.code).toBe("too_many_decisions");
     const smart = await h.post({ items: Array(101).fill("A valid input sentence"), dimensions: dims, tier: "smart" });
-    expect(smart.body.code).toBe("too_many_decisions"); expect(calls).toHaveLength(0);
+    expect(smart.body.code).toBe("smart_requires_paid"); expect(calls).toHaveLength(0);
   });
   test("records quota failures as dimension requests", async () => {
     fakeJev(); const h = harness({ LIMITER: { idFromName: () => "id", get: () => ({ fetch: async () => Response.json({ limited: true, scope: "day", resetIn: 123 }) }) } as any });
@@ -177,7 +177,7 @@ describe("packing and recovery", () => {
   test("smart escalates only an uncertain cell and does not attach stale scores", async () => {
     fakeJev({low:"i0_d1"}); const upstream=globalThis.fetch; let llmCalls=0;
     globalThis.fetch=(async(u,i)=>{if(String(u).includes("typesafe"))return upstream(u,i);llmCalls++;return Response.json({choices:[{message:{content:"B"}}]});}) as typeof fetch;
-    const r=await harness().post({items,dimensions:dims,tier:"smart"});
+    const r=await harness().post({items,dimensions:dims,tier:"smart"}, "/v1/classify", {}, true);
     expect(r.response.status).toBe(200); expect(llmCalls).toBe(1); expect(r.body.usage.escalated).toBe(1);
     expect(r.body.results[0].dimensions.kind).toMatchObject({label:"request",escalated:true,confidence:null,scores:null});
     expect(r.body.results[0].dimensions.team.confidence).toBe(0.95);
@@ -185,7 +185,7 @@ describe("packing and recovery", () => {
   test("failed smart escalation preserves the field and records the failure", async () => {
     fakeJev({low:"i0_d1"}); const upstream=globalThis.fetch;
     globalThis.fetch=(async(u,i)=>String(u).includes("typesafe")?upstream(u,i):Response.json({error:{code:"bad_key"}},{status:401})) as typeof fetch;
-    const h=harness(); const r=await h.post({items,dimensions:dims,tier:"smart"});
+    const h=harness(); const r=await h.post({items,dimensions:dims,tier:"smart"}, "/v1/classify", {}, true);
     expect(r.response.status).toBe(200); expect(r.body.usage.escalation_failed).toBe(1);
     expect(r.body.results[0].dimensions.kind).toMatchObject({label:"bug",confidence:0.4}); expect(h.points[0].doubles[4]).toBe(1);
   });
@@ -196,7 +196,7 @@ describe("single-label smart confidence", () => {
     globalThis.fetch = (async (url) => String(url).includes("typesafe")
       ? Response.json({ model: "jev-test", answers: { i0: { choice: "bug", confidence: 0.4, probabilities: { bug: 0.4, request: 0.6 } } } })
       : Response.json({ choices: [{ message: { content: answer } }] })) as typeof fetch;
-    const { response, body } = await harness().post({ input: "please improve this", labels: ["bug", "request"], tier: "smart" });
+    const { response, body } = await harness().post({ input: "please improve this", labels: ["bug", "request"], tier: "smart" }, "/v1/classify", {}, true);
     expect(response.status).toBe(200);
     expect(body.results[0]).toMatchObject({ label: answer === "A" ? "bug" : "request", escalated: true, confidence: null, scores: null, unscored: "reasoning model does not return comparable probabilities" });
     expect(body.usage.escalated).toBe(1);
@@ -210,7 +210,7 @@ describe("single-label smart confidence", () => {
       escalationModels.push((JSON.parse(String(init?.body)) as { model: string }).model);
       return Response.json({ error: { code: "bad_key" } }, { status: 401 });
     }) as typeof fetch;
-    const { body } = await harness().post({ input: "please improve this", labels: ["bug", "request"], tier: "smart" });
+    const { body } = await harness().post({ input: "please improve this", labels: ["bug", "request"], tier: "smart" }, "/v1/classify", {}, true);
     expect(escalationModels).toEqual(["google/gemini-3.8-flash"]);
     expect(body.results[0]).toMatchObject({ label: "bug", confidence: 0.4, scores: { bug: 0.4, request: 0.6 } });
     expect(body.results[0].escalated).toBeUndefined();

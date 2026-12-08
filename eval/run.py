@@ -11,7 +11,6 @@ anything inside roughly +/-0.03 does not.
 import argparse
 import json
 import statistics
-import sys
 import time
 import urllib.request
 
@@ -63,24 +62,17 @@ def evaluate(extra, runs, show_cases):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--tier", choices=["fast", "smart", "both"], default="fast")
-    ap.add_argument("--runs", type=int, default=2, help="runs per case (smart is capped at 10/min)")
+    ap.add_argument("--runs", type=int, default=2, help="runs per case")
     ap.add_argument("--max-labels", type=int, default=0)
     ap.add_argument("--cases", action="store_true", help="print per-case F1")
     args = ap.parse_args()
 
-    tiers = ["fast", "smart"] if args.tier == "both" else [args.tier]
     extra_base = {"max_labels": args.max_labels} if args.max_labels else {}
 
     print(f"{len(CASES)} cases, {args.runs} run(s) each\n")
     print(f"{'tier':8} {'P':>5} {'R':>5} {'F1':>6} {'ms':>7}")
-    for tier in tiers:
-        runs = 1 if tier == "smart" and args.runs > 1 else args.runs
-        p, r, f, ms = evaluate({**extra_base, "tier": tier}, runs, args.cases)
-        print(f"  {tier:6} {p:5.2f} {r:5.2f} {f:6.3f} {int(ms):7}")
-        sys.stdout.flush()
-        if tier == "smart" and len(tiers) > 1:
-            time.sleep(40)
+    p, r, f, ms = evaluate(extra_base, args.runs, args.cases)
+    print(f"  fast   {p:5.2f} {r:5.2f} {f:6.3f} {int(ms):7}")
 
 
 if __name__ == "__main__":

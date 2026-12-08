@@ -11,23 +11,24 @@ results, err := classifier.Classify(ctx,
 // results[0].Label == "bug"; *results[0].Confidence is a calibrated 0-1
 ```
 
-No API key. Up to 1,000 texts per call (200 for public smart requests). For the rest, build a `Request` and send it
-through a `Client`:
+Fast works without an API key and accepts up to 1,000 texts per call. For
+Smart, set `Client.APIKey` to a paid workspace API key.
 
 ```go
-c := &classifier.Client{}                       // BaseURL, HTTPClient and a partner APIKey are optional
+import "os"
+
+c := &classifier.Client{APIKey: os.Getenv("CLASSIFY_API_KEY")}
 res, err := c.Classify(ctx, classifier.Request{
     Inputs:       texts,
     Labels:       []string{"databases", "ml", "frontend"},
-    Tier:         "smart",                      // re-asks uncertain answers of a reasoning model
+    Tier:         "smart",
     Instructions: "judge the main topic only",
-    Multi:        true,                         // every label that applies, a score per label
-    MaxLabels:    2,
 })
-// res.Results[i].Labels, res.Results[i].Scores, res.Usage.Escalated
+// res.Results[i].Label, res.Usage.Escalated
 ```
 
-`MaxLabels` implies multi-label output and rejects negative values. Malformed
+`Multi` returns every label that applies and a score per label. `MaxLabels`
+implies multi-label output and rejects negative values. Malformed
 successful response shapes return errors. HTTP errors are `*classifier.Error` with the API's message, a stable `Code`, the HTTP
 `Status` and, on 429, `RetryAfter`. A request that never got an answer returns the
 `net/http` error as is. Docs: https://classifier.dev/developers

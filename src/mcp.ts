@@ -109,7 +109,7 @@ const INSTRUCTIONS_SCHEMA = {
 const TIER_SCHEMA = {
   type: "string",
   enum: ["fast", "smart"],
-  description: "fast (default) or smart, which re-asks answers under 0.7 confidence of a reasoning model (slower, single-label only). Independent of the Laya processing lane.",
+  description: "fast (default) or smart. Smart requires paid access and uses a reasoning model to review answers below 0.7 confidence. Applies to single-label decisions, independently of the Laya processing lane.",
 };
 
 const clip = (s: string, n = 80) => (s.length > n ? `${s.slice(0, n - 1)}…` : s).replace(/\s+/g, " ");
@@ -142,7 +142,7 @@ export function productServer(classify: ClassifyFn, market?: ClassifyFn): McpSer
         "search results before opening them, tickets, log lines, changed files, feedback. " +
         "Do not use it for fewer than about five items you can already see — just decide. " +
         "For default Jev, confidence is calibrated (answers >= 0.9 are right ~82-92% of the time; < 0.5 about 30-60%); these measurements do not apply to experimental Laya. " +
-        "so act on the sure ones and look at the rest yourself, or pass tier \"smart\" to have the unsure ones re-asked of a reasoning model.",
+        "Use review_uncertain to review low-confidence answers, or request tier \"smart\" with a funded workspace key to have a reasoning model review them.",
       inputSchema: {
         type: "object",
         properties: { share_data: SHARING_SCHEMA, ...urlProperties, inputs: INPUTS_SCHEMA, labels: LABELS_SCHEMA, instructions: INSTRUCTIONS_SCHEMA, tier: TIER_SCHEMA,
@@ -457,7 +457,7 @@ export function productServer(classify: ClassifyFn, market?: ClassifyFn): McpSer
   return {
     name: "classifier.dev",
     title: "classifier.dev",
-    description: "Zero-shot text classification: sort up to 1,000 texts into your own labels in one call, with a calibrated confidence per answer. No API key.",
+    description: "Zero-shot text classification: sort up to 1,000 texts into your own labels in one call, with a calibrated confidence per answer. Fast needs no API key.",
     version: SERVER_VERSION,
     instructions:
       "classifier.dev sorts text into labels you name, many texts per call, with a calibrated confidence on every answer. " +
@@ -465,7 +465,7 @@ export function productServer(classify: ClassifyFn, market?: ClassifyFn): McpSer
       "and review_uncertain to pull out only the answers worth a human (or your own) look. " +
       "Reach for it when reading the inputs is the expensive part: forty search results, a thousand log lines, a backlog of tickets. " +
       "Under about five items you can already see, just decide yourself. Labels are free text; descriptive names classify better. " +
-      "No key is needed. Limits per IP: 3,000 classifications/min on fast, 200/min on smart. Public smart batches must contain at most 200 texts; a 429 says how long to wait. " +
+      "Free Fast limits are 3,000 classifications per minute and 20,000 per day per IP. Smart requires paid workspace balance or an active paid subscription. A 429 says how long to wait. " +
       "Docs: https://classifier.dev — the docs are also an MCP server at https://classifier.dev/mcp/docs.",
     tools,
   };
@@ -619,7 +619,7 @@ export function docsServer(docs: Doc[]): McpServer {
         ? `{"inputs": ["postgres index tuning", "react hooks for forms"], "labels": ["databases", "frontend", "ml"], "multi": true}`
         : `{"inputs": ["the checkout button does nothing", "love the dark mode"], "labels": ["bug", "praise", "feature"]}`;
       const examples: Record<string, { code: string; notes: string }> = {
-        curl: { code: `curl https://classifier.dev/v1/classify \\\n  -H 'content-type: application/json' \\\n  -d '${body}'`, notes: "No key. Up to 1,000 inputs. Add \"tier\": \"smart\" to re-ask uncertain answers; \"instructions\" for extra criteria." },
+        curl: { code: `curl https://classifier.dev/v1/classify \\\n  -H 'content-type: application/json' \\\n  -d '${body}'`, notes: "Fast needs no key and accepts up to 1,000 inputs. Add \"instructions\" for extra criteria." },
         javascript: {
           code: `const res = await fetch("https://classifier.dev/v1/classify", {\n  method: "POST",\n  headers: { "content-type": "application/json" },\n  body: JSON.stringify(${body}),\n});\nconst { results } = await res.json();\n// results[i] = ${multi ? "{ labels: [...], scores: {...} }" : "{ label, confidence, scores }"}, in input order`,
           notes: "Works in Node 18+, Bun, Deno, Workers and browsers (CORS is open).",

@@ -9,7 +9,7 @@ export const AGENTS_MD = `# classifier.dev for agents
 Canonical: https://classifier.dev/agents.md · Last updated ${SITE_UPDATED}
 
 Zero-shot text classification over plain HTTP. Send texts and labels, get the
-label that fits each text and a calibrated confidence. No API key, no account.
+label that fits each text and a calibrated confidence. Fast needs no key or account.
 
 ## When to use this
 
@@ -52,7 +52,7 @@ about five items you can already see, just decide yourself.
     {"results": [{"label": "bug", "confidence": 0.99, "scores": {...}}, ...]}
 
 - \`inputs\`: 1 to 1,000 texts. \`labels\`: 2 to 100 names — descriptive names classify better.
-- \`tier\`: \`fast\` (default) or \`smart\`, which re-asks answers under 0.7 confidence of a reasoning model.
+- \`tier\`: \`fast\` (default) or \`smart\`, which uses a reasoning model to review answers below 0.7 confidence. Smart requires paid access.
 - \`multi: true\` returns \`{labels: [...], scores: {...}}\` per result, with an independent score per label. It has no singular \`label\` or \`confidence\` key.
 - \`instructions\`: extra criteria in a sentence.
 
@@ -66,8 +66,8 @@ Setup per client: https://classifier.dev/mcp-setup. From a shell:
 It is calibrated: on a six-way emotion set, answers at or above 0.9 were right
 82% of the time and answers below 0.5 were right 29%. Trust the sure ones,
 review the rest (\`--review 0.7\` in the CLI, \`review_uncertain\` over MCP), or
-pass \`tier: "smart"\`. It is not a fit score. Add a label like "none of these"
-when none-of-the-above is a real outcome.
+use \`tier: "smart"\` with a paid workspace key. Confidence compares your labels. Add a label
+like "none of these" when that is a real outcome.
 
 Check for \`confidence === null\` before comparing a threshold. Provider scores
 can be unavailable, and smart-escalated answers have null confidence and scores
@@ -78,13 +78,14 @@ input or guarantee that the choice is correct.
 
 ## Limits and errors
 
-Per IP: 3,000 classifications a minute and 20,000 a day on fast; 200 and 2,000
-on smart. Every classification response carries \`RateLimit-Limit\` and
+Free Fast limits per IP are 3,000 classifications a minute and 20,000 a day.
+Every classification response carries \`RateLimit-Limit\` and
 \`RateLimit-Policy\`, plus \`RateLimit-Remaining\` once the limiter has been
 consulted (every 200 and 429); a 429 adds \`Retry-After\`. Errors are JSON on
 POST: \`{"error": "...", "code": "too_few_labels"}\`. The GET forms answer plain
 text unless you add \`?verbose=1\` or send \`Accept: application/json\`.
-Authentication: none — https://classifier.dev/auth.md.
+For Smart, send a funded workspace key with POST or MCP. See
+https://classifier.dev/auth.md for authentication and partner keys.
 
 ## More
 

@@ -43,17 +43,26 @@ describe(`real multidimensional API at ${base.origin}`, { concurrency: false, ti
     t.diagnostic(JSON.stringify({ model: data.model, ...data.usage }));
   });
 
-  test("smart tier actually escalates uncertain fields and withholds stale scores", async (t) => {
-    const candidates = [
+  test("anonymous Smart is rejected", async () => {
+    const response = await fetch(new URL("/v1/classify", base), {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ input: fixtures[0].text, labels: dimensions.team.labels, tier: "smart" }),
+      redirect: "error", signal: AbortSignal.timeout(30_000),
+    });
+    const data: unknown = await response.json();
+    assert.equal(response.status, 403, JSON.stringify(data));
+    record(data);
+    assert.equal(data.code, "smart_requires_paid");
+  });
+
+  test("paid Smart escalates uncertain fields and withholds stale scores", { skip: !process.env.CLASSIFIER_API_KEY }, async (t) => {
+    const items = [
       "Something about my account looks wrong, but I cannot tell whether it is the invoice or login.",
       "The screen seems odd and I would like some help.",
       "Could you change this behavior? I thought it used to work differently.",
       "I cannot access my paid subscription after checking out.",
     ];
-    const items = process.env.CLASSIFIER_API_KEY ? candidates : candidates.slice(0, 1);
-    const dims: Record<string, readonly string[]> = process.env.CLASSIFIER_API_KEY
-      ? { team: ["billing", "identity", "platform"], kind: ["bug", "request", "question"] }
-      : { team: ["billing", "identity", "platform"] };
+    const dims = { team: ["billing", "identity", "platform"], kind: ["bug", "request", "question"] } as const;
     const data = await post({ items, dimensions: dims, tier: "smart" });
     assertMatrix(data, items.length, dims, "smart");
     assert.equal(data.usage.fallback, 0);

@@ -11,12 +11,12 @@ the multi-label set.
 
 ## Against Jev
 
-    npm run vs-jev                          # ag_news + emotion, 400 each, fast + smart
+    npm run vs-jev -- --tier fast       # ag_news + emotion, 400 each
     npm run vs-jev -- --dataset emotion --tier smart --fresh
 
-Both tiers of the deployed worker, measured live over the public API with no
-key, against `single.py`'s cached Jev run (or a fresh one when
-`TYPESAFE_API_KEY` is set). Reports accuracy overall and on the items Jev put
+The deployed worker runs against `single.py`'s cached Jev measurements,
+or a fresh Jev run when `TYPESAFE_API_KEY` is set. Live Smart runs require
+a paid API key in `CLASSIFY_API_KEY`. Running without `--tier` uses both tiers. Reports accuracy overall and on the items Jev put
 under 0.7 confidence — the only items the smart tier touches — plus agreement
 with Jev, how many were re-asked, latency and cost. Writes the summary to
 `src/vs-jev.json` (tracked; `src/vsjev.ts` imports it), so the table on the
@@ -30,7 +30,6 @@ Two harnesses over the same seven cases.
 `npm run eval` measures the **deployed worker**, end to end:
 
     npm run eval                    # fast tier, 2 runs per case
-    npm run eval -- --tier both     # fast and smart
     npm run eval -- --cases         # per-case F1
     npm run eval -- --max-labels 10
 

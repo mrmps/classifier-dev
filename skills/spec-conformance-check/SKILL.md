@@ -113,8 +113,8 @@ three runs: read the band, never the second decimal.
 - **`partly met` at any confidence — a person reads it.** It means the
   artifact started on the requirement and stopped short.
 
-`"tier": "smart"` re-asks answers under 0.7 of a reasoning model at seconds
-per row. Use it when several rows land there.
+With a paid API key, `"tier": "smart"` re-asks answers under 0.7 with a
+reasoning model. Allow a few seconds per re-asked row.
 
 ## Pitfalls
 

@@ -32,11 +32,11 @@ describe("malformed request bodies", () => {
     expect(response.headers.get("content-type")).toContain("text/html");
   });
 
-  test("a public smart batch that cannot fit any minute is a size error", async () => {
+  test("a public Smart batch requires paid access", async () => {
     const response = await post("/v1/classify", JSON.stringify({
       inputs: Array(201).fill("An ordinary sentence"), labels: ["positive", "negative"], tier: "smart",
     }));
-    expect(response.status).toBe(400);
-    expect((await response.json() as { code: string }).code).toBe("too_many_inputs");
+    expect(response.status).toBe(403);
+    expect((await response.json() as { code: string }).code).toBe("smart_requires_paid");
   });
 });

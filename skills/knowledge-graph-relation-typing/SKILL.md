@@ -57,8 +57,8 @@ working — nothing gets written.
 ## Step 2: gate the write
 
 - **0.9 and above** — write the edge.
-- **0.5 to 0.9** — hold it in a review queue, or re-ask with `"tier": "smart"`.
-  That queue is where missing relations show up.
+- **0.5 to 0.9** — hold it in a review queue, where missing relations show up.
+  With a paid API key, you can also re-ask with `"tier": "smart"`.
 - **below 0.5** — drop it. Do not store a guess in a graph that later steps
   will treat as fact.
 

@@ -8,7 +8,7 @@ export interface SpendingEnv extends PrivacyEnv {
   OPERATOR_DAILY_USD?: string;
   FREE_IP_DAILY_USD?: string;
   FREE_REQUEST_USD?: string;
-  FREE_SMART_REQUEST_USD?: string;
+  TRUSTED_SMART_REQUEST_USD?: string;
   FREE_IP_CONCURRENCY?: string;
   FREE_CONCURRENCY?: string;
   PAID_REQUEST_USD?: string;
@@ -28,7 +28,7 @@ export const nano = (usd: number) => Math.ceil(usd * 1e9);
 export function policy(env: SpendingEnv) {
   return {
     fastRequest: nano(setting(env.FREE_REQUEST_USD, 0.01)),
-    smartRequest: nano(setting(env.FREE_SMART_REQUEST_USD, 0.10)),
+    trustedSmartRequest: nano(setting(env.TRUSTED_SMART_REQUEST_USD, 0.10)),
     ipDaily: nano(setting(env.FREE_IP_DAILY_USD, 0.5)),
     daily: nano(setting(env.FREE_DAILY_USD, 100)),
     operatorDaily: nano(setting(env.OPERATOR_DAILY_USD, 2)),
@@ -101,12 +101,13 @@ export async function fingerprint(env: SpendingEnv, value: string): Promise<stri
   const key = await crypto.subtle.importKey("raw", enc.encode(salt), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return [...new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(value)))].map(v => v.toString(16).padStart(2, "0")).join("");
 }
-export const SPENDING_ERROR_CODES = ["operator_daily_budget", "free_daily_budget", "free_ip_daily_budget", "free_ip_concurrency", "free_capacity", "request_spending_limit", "request_finished", "unpriced_model", "caller_identity", "spending_configuration", "spending_unavailable", "reputation_unavailable", "reputation_budget", "proxy_requires_payment", "duplicate_request", "invalid_settlement", "payload_too_large", "invalid_request", "insufficient_balance", "invalid_api_key", "inactive_api_key"] as const;
+export const SMART_PAYMENT_MESSAGE = "Smart classification requires a workspace key with paid credits or an active paid subscription. Signup credit alone does not qualify.";
+export const SPENDING_ERROR_CODES = ["smart_requires_paid", "operator_daily_budget", "free_daily_budget", "free_ip_daily_budget", "free_ip_concurrency", "free_capacity", "request_spending_limit", "request_finished", "unpriced_model", "caller_identity", "spending_configuration", "spending_unavailable", "reputation_unavailable", "reputation_budget", "proxy_requires_payment", "duplicate_request", "invalid_settlement", "payload_too_large", "invalid_request", "insufficient_balance", "invalid_api_key", "inactive_api_key"] as const;
 export function errorResponse(error: SpendingError): Response {
   const retryable = (error.status === 429 || error.status === 503) && !["reputation_budget", "spending_configuration", "unpriced_model"].includes(error.code);
   const retryAfter = retryable ? Number(error.details.retryAfter ?? 60) : undefined;
   const action = error.code === "scrape_unavailable" ? "Scraping is temporarily unavailable. Retry later or submit article text directly."
-    : error.code === "scrape_payment_required" ? "Add paid credits or choose a paid subscription, then use a workspace API key."
+    : error.code === "scrape_payment_required" || error.code === "smart_requires_paid" ? "Add paid credits or choose a paid subscription, then use a workspace API key."
     : error.code.startsWith("scrape_") ? "Check the public URL and the pricing in this response. Use article text directly when the page cannot be scraped. A new request may incur another scrape charge."
     : error.code === "duplicate_request" ? "Do not repeat this operation with a new key: it may already have run. Use the original response or request ID. Cached responses are not stored."
     : error.code === "payload_too_large" || error.code === "request_spending_limit" ? "Split the batch, shorten input text, labels or instructions, or use a funded workspace API key. Repeating the same request will not increase its allowance."

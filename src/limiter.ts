@@ -27,7 +27,7 @@ export class RateLimiter implements DurableObject {
     const requestUrl = new URL(req.url);
     if (requestUrl.pathname === "/transfer") {
       const target = await req.json() as {target:string;scope:string};
-      if (!this.env?.QUOTAS || !target || !/^[a-f0-9]{64}$/.test(target.target) || !["fast","smart","laya:fast","laya:bulk"].includes(target.scope))
+      if (!this.env?.QUOTAS || !target || !/^[a-f0-9]{64}$/.test(target.target) || !["fast","smart","chat","laya:fast","laya:bulk"].includes(target.scope))
         return new Response("Invalid quota transfer", {status:400});
       const existing = await this.state.storage.get<typeof target>("forward");
       if (existing && (existing.target !== target.target || existing.scope !== target.scope))

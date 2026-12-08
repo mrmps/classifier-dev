@@ -7,11 +7,9 @@ import { LONG_CONTEXT_JOB_MAX_TOKENS } from "./long-context";
 
 export const SPENDING_LIMITS = `SPENDING LIMITS
 
-  Free inference allows up to $0.01 of provider cost per Fast request or $0.10
-  per Smart request, $0.50 per IP per UTC day, and $100 across everyone per
-  UTC day. IPv6 addresses share a /64 allowance. At most four free requests
-  run concurrently per IP. If Smart reviews reach the request ceiling, the
-  fast answers remain and usage.escalation_failed counts missed reviews.
+  Free Fast inference allows up to $0.01 of provider cost per request, $0.50
+  per IP per UTC day, and $100 across everyone per UTC day. IPv6 addresses
+  share a /64 allowance. At most four free requests run concurrently per IP.
   Longer prompts or expensive batches need a funded workspace API key.
   Reservations include in-flight work, retries and fallback models.
   Anonymous proxy traffic requires a funded key. Unfunded workspace keys
@@ -623,8 +621,8 @@ MULTIPLE DIMENSIONS
   Up to 20 dimensions, 2-100 distinct labels per dimension, and 1,000 decisions
   (items times dimensions) per request. Names cap at 64 characters, labels at
   200, instructions at 4,000, and dimension definitions at 16,000 combined.
-  Each decision counts toward the existing quota; public smart requests cap
-  at 200 decisions. Do not combine dimensions with labels, multi or max_labels.
+  Each decision counts toward the existing quota. Do not combine dimensions
+  with labels, multi or max_labels.
   Large batches are packed into multiple upstream calls. An individual input
   and question that cannot fit the model context returns dimension_context_too_large.
 
@@ -649,8 +647,8 @@ PARAMETERS
                 paid Jev long-context processing; see LONG DOCUMENTS.
   inputs        Up to one thousand strings; long-context requests allow 20
                 documents and 250,000 original context tokens in total.
-  tier          Either fast (the default) or smart, in any case. Anything
-                else is a 400 with code bad_tier, never a silent fast.
+  tier          fast (default) or smart, in any case. Smart requires paid
+                access. Unknown values return 400 bad_tier.
   instructions  Extra criteria, such as "judge the reviewer's overall verdict".
   verbose       On GET requests, ?verbose=1 returns JSON instead of a bare label.
                 Sending Accept: application/json does the same.
@@ -680,8 +678,8 @@ CONFIDENCE
     four-way news topic, 400 items  confidence >= 0.9   right 92% of the time
                                     confidence <  0.5   right 64% of the time
 
-  Use it. Act on high-confidence answers, and route the rest to a person, a
-  reasoning model, or the smart tier, which does exactly that for you.
+  Act on high-confidence answers and route the rest to review. With paid
+  access, the Smart tier can automatically review uncertain answers.
 
   Route null confidence to review: the provider returned no score, or a smart
   answer replaced the scored answer. The first model's probabilities never
@@ -736,8 +734,9 @@ TIERS
            the same accuracy as a 3.4-second reasoning model on the news topics
            at two milliseconds per item.
 
-  smart    Same first pass, then every single-label answer below 0.7 confidence
-           is re-asked of a fast reasoning model and replaced. Measured:
+  smart    With paid workspace balance or an active paid subscription, the
+           same first pass runs, then a reasoning model replaces single-label
+           answers below 0.7 confidence. Measured:
            emotion 61.8% to 63.7%, news topics 87.5% to 90.0%, by re-asking
            30% and 12% of the items. Those results carry escalated: true and
            the reasoning model's name. Confidence and scores are null, with
@@ -761,10 +760,8 @@ LIMITS
 
   Free limits are counted per IP address in classifications, not requests, so a
   batch of a thousand inputs spends a thousand of them. The fast tier allows
-  3,000 per minute and 20,000 per day; the smart tier 200 per minute and 2,000
-  per day. A batch must fit the remaining quota in full. Public smart
-  requests accept at most 200 inputs; larger batches return 400 so callers
-  can split them. Anonymous traffic also shares a 5,000/minute and 50,000/day
+  3,000 per minute and 20,000 per day. A batch must fit the remaining quota
+  in full. Anonymous traffic also shares a 5,000/minute and 50,000/day
   allowance across every caller using the same label set. Rotating IPs does
   not reset it; workspace, operator and partner keys bypass it.
   REST, MCP, dimensions and TypeSafe choice questions share these counters.
@@ -775,9 +772,10 @@ LIMITS
   20,000/day on smart, shared across keys and agents.
   Pro, operator and partner keys have a 1,000-input ceiling.
   Workspace keys use the workspace credit balance and share workspace quotas.
-  Free workspaces have the same ceilings as public access. Current plans are at
-  https://classifier.dev/pricing. Send Authorization: Bearer classifier_agent_...
-  on REST or MCP requests.
+  Free workspaces with signup credit alone have the same ceilings as public
+  access and use Fast. Purchased balance unlocks Smart and the Pro limits.
+  Send Authorization: Bearer classifier_agent_... on POST /v1/classify or MCP.
+  Partner keys can also request Smart on GET. Plans: https://classifier.dev/pricing.
 
   Every classification response carries RateLimit-Limit and RateLimit-Policy,
   plus RateLimit-Remaining once the limiter has been consulted (every 200 and
@@ -805,7 +803,8 @@ ERRORS
         workspace errors do not include a code.
   402   insufficient workspace balance for inference;
         long_context_payment_required for long context without paid funding
-  403   the key is inactive or the workspace cannot authorize usage
+  403   smart_requires_paid for Smart without paid access, or the workspace
+        cannot authorize usage
   404   not_found
   422   long_context_no_evidence; no charge
   429   rate_limit_minute, rate_limit_day, label_set_limit, chunklaya_busy,
@@ -922,7 +921,7 @@ For comparison, the previous model's logprob "confidence" put 348 of 400 news
 items at or above 0.9 and was right on 68% of them.
 
 
-ESCALATION (the smart tier)
+ESCALATION (paid Smart tier)
 
 Only the items Jev put under 0.7 confidence are re-asked. What matters is how a
 second model does on exactly those, not overall.

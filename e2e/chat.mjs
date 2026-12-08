@@ -19,8 +19,13 @@ const mf = new Miniflare(convertV4MiniflareOptions({ workers: [{ name: 'chat', m
       const last = body.messages.at(-1);
       if (last.content === 'fail upstream') return new WorkerResponse('unavailable', { status: 503 });
       if (last.content === 'slow reply') await new Promise(resolve => setTimeout(resolve, 1000));
-      if (last.role === 'user') return sse({ tool_calls: [{ index: 0, id: 'call_1', function: { name: 'classify_texts', arguments: JSON.stringify({ inputs: ['Please refund my invoice'], labels: ['billing', 'support'] }) } }] });
+      const smart = body.messages.some(message => message.role === 'user' && message.content === 'Use Smart classification');
+      if (last.role === 'user') return sse({ tool_calls: [{ index: 0, id: 'call_1', function: { name: 'classify_texts', arguments: JSON.stringify({ inputs: ['Please refund my invoice'], labels: ['billing', 'support'], ...(smart ? { tier: 'smart' } : {}) }) } }] });
       assert.equal(last.role, 'tool');
+      if (smart) {
+        assert.match(last.content, /Smart classification requires a workspace key/);
+        return sse({ content: 'Smart requires paid access.' });
+      }
       assert.match(last.content, /billing\t0.90/);
       return sse({ content: 'The message is billing (90% confidence).' });
     }
@@ -63,6 +68,12 @@ try {
   assert.equal(classifications, 1);
   assert.equal((await (await mf.getR2Bucket('TRAINING_DATA')).list()).objects.length, 0, 'chat tool calls must not inherit default training collection');
   report.results.push({ name: 'anonymous streamed classification through MCP and provider', events: turn });
+  const smartTurn = await events(await post(message('Use Smart classification'), '203.0.113.12'));
+  assert.deepEqual(smartTurn.map(event => event.t), ['tool', 'result', 'text', 'done']);
+  assert.equal(smartTurn[1].error, true);
+  assert.match(smartTurn[1].text, /Smart classification requires a workspace key/);
+  assert.equal(classifications, 1, 'anonymous Chat Smart must not reach the classifier via the service key');
+  report.results.push({ name: 'anonymous Chat Smart blocked before inference', events: smartTurn });
   for (let i = 1; i < 10; i++) {
     const next = await post(message('Classify another refund request'));
     assert.equal(next.status, 200);

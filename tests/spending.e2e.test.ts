@@ -144,7 +144,7 @@ test("global subsidy holds reject other IPs before provider work and settlement 
 });
 
 test("missing trusted identity, unpriced models, oversized payloads and underfunded free work cannot reach a provider", async () => {
-  const s = setup({ FREE_SMART_REQUEST_USD: "0.000001" }); const calls = providers();
+  const s = setup(); const calls = providers();
   const cases = [
     new Request("https://classifier.dev/v1/classify", { method: "POST", body: JSON.stringify({ inputs: ["hi"], labels: ["a", "b"] }) }),
     request("203.0.113.1", "/v1/systemone", { model: "future-expensive-model", state: [], questions: {} }),
@@ -315,33 +315,28 @@ test("funded HTTP classification skips Spur/free budget and bills the published 
   expect(s.stored.size).toBe(0);
 });
 
-test("ordinary smart inference escalates to Gemini within the free allowance", async () => {
-  const s = setup();
-  const calls: string[] = [];
-  globalThis.fetch = (async (url, init) => {
-    if (String(url).startsWith("https://api.spur.us/")) return Response.json({});
-    const b = JSON.parse(String(init?.body)); calls.push(b.model);
-    if (b.model === "google/gemini-3.8-flash") return Response.json({ model: b.model, choices: [{ message: { content: "A" } }], usage: { prompt_tokens: 200, completion_tokens: 150, cost: 0.0007125, prompt_tokens_details: { cached_tokens: 0 } } });
-    return Response.json({ model: "jev-1.13.0", usage: { input_tokens: 100, output_tokens: 0 }, answers: Object.fromEntries(Object.entries(b.questions).map(([id, q]) => [id, { choice: Object.keys((q as { criteria: object }).criteria)[0], confidence: 0.51, probabilities: Object.fromEntries(Object.keys((q as { criteria: object }).criteria).map((c, i) => [c, i ? 0.49 : 0.51])) }])) });
-  }) as typeof fetch;
-  const r = await worker.fetch(request(undefined, undefined, { inputs: ["Please help me with my invoice"], labels: ["billing", "support"], tier: "smart" }), s.env, s.ctx);
-  expect(r.status).toBe(200);
-  expect(calls).toContain("google/gemini-3.8-flash");
+test("public Smart requires funding before spending or provider admission", async () => {
+  const s = setup(); const calls = providers();
+  const response = await worker.fetch(request(undefined, undefined, { inputs: ["Invoice"], labels: ["billing", "support"], tier: "smart" }), s.env, s.ctx);
+  expect(response.status).toBe(403);
+  expect(await response.json()).toMatchObject({ code: "smart_requires_paid" });
   await s.flush();
+  expect(calls).toHaveLength(0);
+  expect(s.stored.size).toBe(0);
 });
 
-test("an explicit provider credit refusal leaves the free allowance available for smart fallback", async () => {
+test("an explicit provider credit refusal leaves the free allowance available for Fast fallback", async () => {
   const s = setup();
   const calls: string[] = [];
   globalThis.fetch = (async (url, init) => {
     if (String(url).startsWith("https://api.spur.us/")) return Response.json({});
     const b = JSON.parse(String(init?.body)); calls.push(b.model);
     if (String(url).includes("typesafe.ai")) return Response.json({ detail: { error_type: "insufficient_credits" } }, { status: 402 });
-    return Response.json({ model: b.model, choices: [{ message: { content: "A" } }], usage: { prompt_tokens: 200, completion_tokens: 150, cost: 0.0007125 } });
+    return Response.json({ model: b.model, choices: [{ message: { content: "A" } }], usage: { prompt_tokens: 100, completion_tokens: 1, cost: 0.000001812 } });
   }) as typeof fetch;
-  const r = await worker.fetch(request(undefined, undefined, { inputs: ["Please help me with my invoice"], labels: ["billing", "support"], tier: "smart" }), s.env, s.ctx);
+  const r = await worker.fetch(request(undefined, undefined, { inputs: ["Please help me with my invoice"], labels: ["billing", "support"] }), s.env, s.ctx);
   expect(r.status).toBe(200);
-  expect(calls).toContain("google/gemini-3.8-flash");
+  expect(calls).toContain("ibm-granite/granite-4.0-h-micro");
   await s.flush();
 });
 
@@ -412,14 +407,14 @@ test("a current paid subscription uses its paid allowance without a purchased to
 });
 
 test("funded requests accept work above the free request ceiling and concurrent keys share one balance", async () => {
-  const s = setup({ FREE_SMART_REQUEST_USD: "0.000001" });
+  const s = setup();
   const env = { ...s.env, APP_DB: database(), APP_ACCOUNTS_ENABLED: "true", API_KEY_ENCRYPTION_KEY: "test-only-key-encryption-secret-32-characters" } as Env & AppEnv;
   await provisionTestAccount(new Request("http://localhost/auth/demo", { headers: { origin: "http://localhost" } }), env);
   await env.APP_DB.prepare("UPDATE app_accounts SET paid_balance=balance WHERE id='local-demo'").run();
   const key = await performAction("local-demo", { type: "enroll", client: "Codex" }, env);
   providers();
   const body = { inputs: ["invoice ".repeat(2000)], labels: ["billing", "support"], tier: "smart" };
-  expect((await worker.fetch(request(undefined, undefined, body), env, s.ctx)).status).toBe(402); await s.flush();
+  expect((await worker.fetch(request(undefined, undefined, body), env, s.ctx)).status).toBe(403); await s.flush();
   const freeState = structuredClone([...s.stored]);
   const large = await accountClassification(request(undefined, undefined, body, { authorization: `Bearer ${key.secret}` }), env, "API", s.ctx);
   expect(large?.status).toBe(200); await s.flush();
@@ -542,27 +537,6 @@ test("a protected 119-item batch can recover from a Jev outage within its spendi
   expect((await response.json() as { results: unknown[] }).results).toHaveLength(119);
   expect(fallbackCalls).toBe(119);
   await s.flush();
-});
-
-test("a Smart request that exhausts its review allowance returns and records its fast answer", async () => {
-  const points: { blobs: string[] }[] = [];
-  const s = setup({ FREE_SMART_REQUEST_USD: "0.01", AE: { writeDataPoint(point: { blobs: string[] }) { points.push(point); } } });
-  providers(); const primary = globalThis.fetch;
-  globalThis.fetch = (async (url, init) => {
-    const response = await primary(url, init);
-    if (String(url).startsWith("https://api.spur.us/")) return response;
-    const body = await response.json() as { usage: { input_tokens: number }; answers: Record<string, { confidence: number }> };
-    body.usage.input_tokens = 60000;
-    for (const answer of Object.values(body.answers)) answer.confidence = 0.51;
-    return Response.json(body);
-  }) as typeof fetch;
-  const response = await worker.fetch(request(undefined, undefined, { input: "Invoice", labels: ["billing", "support"], tier: "smart" }), s.env, s.ctx);
-  expect(response.status).toBe(200);
-  const body = await response.json() as { usage: { escalation_failed: number } };
-  expect(body.usage.escalation_failed).toBe(1);
-  await s.flush();
-  expect(points.some(p => p.blobs[3] === "200")).toBe(true);
-  expect(points.some(p => p.blobs[3] === "402" && p.blobs.includes("request_spending_limit"))).toBe(false);
 });
 
 test("paid requests can overdraw once, settle delivered results, and resume only after funding", async () => {

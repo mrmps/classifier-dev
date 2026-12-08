@@ -10,11 +10,13 @@ import { isLongContextRequest, longContextInputTokens, LongContextError, LONG_CO
 import { refundTokenReservation, settleTokenReservation } from "../server/token-ledger";
 import { Permit } from "../spending/permit";
 import { boundedRequest } from "../spending";
-import { SpendingError, errorResponse, fingerprint, policy } from "../spending/policy";
+import { SMART_PAYMENT_MESSAGE, SpendingError, errorResponse, fingerprint, policy } from "../spending/policy";
 import { writeAccountAnalytics } from "../server/analytics/write";
 import { maybeAutoTopUp } from "../server/auto-top-up";
 import { rateLimitMultiplier } from "../lib/billing";
 import { typeSafeDecisionCount, unsupportedSystemOneInput } from "../typesafe-compat";
+import { FUNDED_WORKSPACE_SQL } from "../server/usage";
+import { readTier } from "../query";
 
 export async function spendingClassification(request: Request, env: AppEnv & Partial<Env>, source: "API" | "MCP", ctx: ExecutionContext): Promise<Response> {
   const requestStarted = Date.now();
@@ -27,6 +29,8 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
     try { body = JSON.parse(text); } catch { throw new AppError(400, "Send valid JSON."); }
     if (!body || typeof body !== "object" || Array.isArray(body)) throw new AppError(400, "Send a JSON object.");
     const systemOne = new URL(request.url).pathname === "/v1/systemone";
+    const tier = systemOne ? "fast" : readTier(body.tier);
+    const smart = tier === "smart";
     const unsupported = systemOne ? unsupportedSystemOneInput(body, imajevEnabled(env)) : null;
     if (unsupported) throw new SpendingError(400, unsupported.code, unsupported.error);
     const scrape = scrapeOptions(body);
@@ -58,7 +62,7 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
         throw new SpendingError(400, "too_many_inputs", `Long context supports at most ${LONG_CONTEXT_MAX_INPUTS} inputs per request.`);
       if (decisions > LONG_CONTEXT_MAX_DECISIONS)
         throw new SpendingError(400, "too_many_decisions", `Long context supports at most ${LONG_CONTEXT_MAX_DECISIONS} decisions per request.`);
-      if (body.tier === "smart") throw new SpendingError(400, "bad_tier", "Long context supports the fast tier only.");
+      if (smart) throw new SpendingError(400, "bad_tier", "Long context supports the fast tier only.");
       let count: number;
       try { count = longContextInputTokens(documents); }
       catch (error) {
@@ -71,7 +75,7 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
     }
     const trial = body.model === "laya" || body.model === "kev" || body.model === "chunklaya";
     const quotedCharge = contextTokens !== undefined ? longContextCharge(contextTokens)
-      : classificationCharge(trial ? 0 : 65536 * decisions, body.tier === "smart" ? decisions : 0);
+      : classificationCharge(trial ? 0 : 65536 * decisions, smart ? decisions : 0);
     const classificationBound = scrape && longContextCharge(LONG_CONTEXT_MAX_TOKENS).nanodollars > quotedCharge.nanodollars
       ? longContextCharge(LONG_CONTEXT_MAX_TOKENS).nanodollars : quotedCharge.nanodollars;
     const quote = Number((classificationBound + BigInt(scrape ? SCRAPE_NANODOLLARS : 0) + 9999n) / 10000n);
@@ -79,7 +83,7 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
     const idempotencyHash = idem ? await fingerprint(env, `account-idempotency:${idem}`) : null;
     const reserveStarted = Date.now();
     const result = await env.APP_DB.prepare(`WITH owner AS (
-      SELECT a.id,a.balance,a.paid_balance,a.billing_plan,(a.paid_balance>0 OR (a.billing_plan IN ('pro','max','scale') AND a.reset_at::timestamptz>now())) AS funded,k.id AS agent_id FROM app_accounts a JOIN app_agents k ON k.account_id=a.id
+      SELECT a.id,a.balance,a.paid_balance,a.billing_plan,${FUNDED_WORKSPACE_SQL} AS funded,k.id AS agent_id FROM app_accounts a JOIN app_agents k ON k.account_id=a.id
       WHERE k.token_hash=? AND k.status IN ('pending','connected') AND NOT a.billing_hold FOR UPDATE OF a
     ), held AS (
       INSERT INTO app_usage(id,account_id,agent_id,items,credits,status,created_at,paid_credits,usage_type,metering_mode,idempotency_key,classifications)
@@ -92,17 +96,18 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
     ), agent AS (
       UPDATE app_agents a SET used=a.used+h.credits FROM held h,debited d WHERE a.id=h.agent_id AND d.id=h.account_id RETURNING a.id
     ) SELECT h.account_id,h.agent_id,h.credits,o.funded,o.billing_plan FROM held h JOIN owner o ON o.id=h.account_id JOIN agent k ON k.id=h.agent_id`)
-      .bind(keyHash, id, items, quote, now(), quote, `${source} · ${scrape ? "URL classification" : "Classification"}`, idempotencyHash, decisions, !!scrape, quote, longContext || !!scrape)
+      .bind(keyHash, id, items, quote, now(), quote, `${source} · ${scrape ? "URL classification" : "Classification"}`, idempotencyHash, decisions, !!scrape, quote, smart || longContext || !!scrape)
       .first<{ account_id: string; agent_id: string; credits: number; funded: boolean; billing_plan: string }>();
     if (!result) {
       const reason = await env.APP_DB.prepare(`SELECT k.status,a.billing_hold,
-        (a.paid_balance>0 OR (a.billing_plan IN ('pro','max','scale') AND a.reset_at::timestamptz>now())) AS funded,
+        ${FUNDED_WORKSPACE_SQL} AS funded,
         (SELECT id FROM app_usage WHERE account_id=a.id AND idempotency_key=?) AS request_id
         FROM app_agents k JOIN app_accounts a ON a.id=k.account_id WHERE k.token_hash=?`)
         .bind(idempotencyHash, keyHash).first<{ status: string; billing_hold: boolean; funded: boolean; request_id: string | null }>();
       if (!reason) throw new SpendingError(401, "invalid_api_key", "This workspace API key is not valid.");
       if (!["pending", "connected"].includes(reason.status)) throw new SpendingError(403, "inactive_api_key", "This workspace API key is paused or revoked.");
       if (reason.request_id) throw new SpendingError(409, "duplicate_request", "This workspace already admitted the idempotency key.", { requestId: reason.request_id });
+      if (smart && !reason.funded) throw new SpendingError(403, "smart_requires_paid", SMART_PAYMENT_MESSAGE);
       if (scrape && !reason.funded) throw new SpendingError(402, "scrape_payment_required", "URL scraping requires paid credits or an active paid subscription.");
       if (longContext && !reason.funded) throw new SpendingError(402, "long_context_payment_required", "Long context requires a funded workspace: add paid credits or use an active paid subscription. Signup credit alone does not qualify.");
       throw new SpendingError(402, "insufficient_balance", reason.billing_hold ? "Workspace billing is awaiting review; funds remain held." : "The workspace cannot fund a new request. Add funds to clear any debt or cover the free-credit reservation, or wait for in-flight reservations to settle.", { reservationUsd: quote / 100000 });
@@ -156,7 +161,7 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
           });
           if (charge !== null) await env.APP_DB.prepare("UPDATE app_usage SET escalations=? WHERE id=? AND status='completed'").bind(escalations, id).run();
           writeAccountAnalytics(env, { accountId: result.account_id, keyId: result.agent_id, requestId: id, source,
-            tier: body.tier === "smart" ? "smart" : "fast", status: response.ok ? "success" : "error", items,
+            tier: tier ?? "fast", status: response.ok ? "success" : "error", items,
             inputTokens: longContext ? upstreamInputTokens : inputTokens, longContext: meter.longContext,
             outputTokens: tokens.every(t => t.outputTokens !== null) ? tokens.reduce((sum, t) => sum + t.outputTokens!, 0) : null,
             cachedInputTokens: null, model: tokens.map(t => t.model).join(","), providerCostUsd: actual?.unknown || scrapeCharged || tokens.some(t => t.provider === "runpod") ? null : (actual?.used ?? 0) / 1e9,

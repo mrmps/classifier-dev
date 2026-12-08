@@ -7,7 +7,8 @@ import { classificationUsage, classificationPricing } from "./classification-usa
 import { classifyLongContext, LongContextError, longContextInputTokens, LONG_CONTEXT_THRESHOLD, LONG_CONTEXT_MAX_TOKENS, LONG_CONTEXT_MAX_INPUTS, LONG_CONTEXT_MAX_DECISIONS } from "./long-context";
 import { recordLongContext } from "./long-context-analytics";
 import { withFreeSpending, boundedRequest, type SpendingEnv } from "./spending";
-import { SpendingError, errorResponse } from "./spending/policy";
+import { SMART_PAYMENT_MESSAGE, SpendingError, errorResponse } from "./spending/policy";
+import { BILLING_PLANS } from "./lib/billing";
 import { providerFetch } from "./spending/permit";
 export { FreeBudget } from "./spending";
 import { HL_ORIGIN } from "./ui";
@@ -305,11 +306,11 @@ const LINKS = (origin: string) =>
 /** The machine view of the front page: where everything is, in one JSON object. */
 const agentView = (origin: string) => ({
   name: "classifier.dev",
-  description: "Zero-shot text classification over plain HTTP. No API key, no account.",
+  description: "Zero-shot text classification over plain HTTP. Fast is available without an API key or account.",
   version: API_VERSION,
-  authentication: { required: false, optional_bearer: "Workspace keys use the workspace balance; Pro raises rate limits 10x and Scale 100x. Partner keys have separately arranged limits.", docs: `${origin}/auth.md` },
+  authentication: { required: false, optional_bearer: "Smart requires paid credits or an active paid subscription and a workspace key. Pro raises rate limits 10x and Scale 100x. Partner keys have separately arranged limits.", docs: `${origin}/auth.md` },
   api: {
-    classify: { method: "POST", url: `${origin}/v1/classify`, alias: `${origin}/`, body: { inputs: ["..."], labels: ["a", "b"], tier: "fast|smart", multi: false } },
+    classify: { method: "POST", url: `${origin}/v1/classify`, alias: `${origin}/`, body: { inputs: ["..."], labels: ["a", "b"], tier: "fast", multi: false } },
     classify_url: { method: "POST", url: `${origin}/v1/classify`, body: { url: "https://example.com", labels: ["documentation", "news"], include: ["markdown", "html"] }, scrape_usd: 0.0022, authentication: "Funded workspace API key" },
     classify_dimensions: { method: "POST", url: `${origin}/v1/classify`, body: { items: ["..."], dimensions: { team: ["billing", "platform"], kind: ["bug", "request"] } } },
     classify_one: { method: "GET", url: `${origin}/{labels}/{text}`, query_form: `${origin}/?labels={a,b}&text={text}` },
@@ -347,7 +348,7 @@ const agentView = (origin: string) => ({
   cli: { install: "npm i -g classifier-dev", example: "classify bug,feature,praise < feedback.txt" },
   sdks: { python: 'pip install "classifier-dev @ git+https://github.com/mrmps/classifier-dev.git@python-v0.1.0#subdirectory=sdk/python"', go: "go get github.com/mrmps/classifier-dev/sdk/go", javascript: "fetch(); no package needed", typesafe: { javascript: "@typesafe-ai/sdk", python: "typesafe-sdk", base_url: origin, api_key: { anonymous: "any non-empty placeholder", workspace: "classifier_agent_... from /app/keys", note: "caller credentials are never forwarded to TypeSafe" } } },
   skill: { install: `npx skills add ${origin}`, url: `${origin}/skill.md` },
-  limits: { fast: "3,000 classifications/min, 20,000/day per IP", smart: "200/min, 2,000/day per IP", headers: ["RateLimit-Limit", "RateLimit-Remaining", "RateLimit-Policy", "Retry-After"] },
+  limits: { fast: "3,000 classifications/min, 20,000/day per IP", smart: "2,000/min, 20,000/day per Pro workspace; paid access required", headers: ["RateLimit-Limit", "RateLimit-Remaining", "RateLimit-Policy", "Retry-After"] },
   pricing: { price: 0, currency: "USD", url: `${origin}/pricing` },
   docs: { llms: `${origin}/llms.txt`, developers: `${origin}/developers`, benchmark: `${origin}/benchmark`, privacy: `${origin}/privacy`, terms: `${origin}/terms`, contact: `${origin}/contact` },
   discovery: [`${origin}/.well-known/ard.json`, `${origin}/.well-known/agent-card.json`, `${origin}/.well-known/api-catalog`, `${origin}/.well-known/agent-feedback.json`, `${origin}/.well-known/agent-skills/index.json`, `${origin}/sitemap.xml`],
@@ -432,8 +433,7 @@ const PRODUCT_MCP_STATIC = productServer(async () => ({ status: 503, body: { err
 
 /** The MCP endpoints, whose preflight is the transport's own and not the site's. */
 const MCP_PATHS = new Set(["mcp", ".well-known/mcp", "mcp/docs"]);
-/** One chat turn counts against the smart-tier window as this many classifications: ten turns a minute, a hundred a day. */
-const CHAT_COST = 20;
+const CHAT_LIMITS = { rpm: 10, daily: 100 };
 
 const CACHE_HOUR = { "cache-control": "public, max-age=3600" };
 
@@ -1310,16 +1310,17 @@ export function record(env: Env, ctx: ExecutionContext, d: {
   );
 }
 
-/** Ask the IP or Pro account Durable Object whether the batch fits. */
-async function limited(env: Env, tier: Tier, ip: string, cost: number, multiplier = 1, timing?: QuotaTiming) {
-  const rpm = TIERS[tier].rpm * multiplier;
+/** Ask the IP or account Durable Object whether the batch fits. */
+async function limited(env: Env, scope: Tier | "chat", ip: string, cost: number, multiplier = 1, timing?: QuotaTiming) {
+  const { rpm, daily } = scope === "chat" ? CHAT_LIMITS : TIERS[scope];
+  const limit = rpm * multiplier;
   try {
-    const id = env.LIMITER.idFromName(`${tier}:${ip}`);
+    const id = env.LIMITER.idFromName(`${scope}:${ip}`);
     const res = env.QUOTA_COORDINATOR_ENABLED === "true" && env.QUOTAS
       ? await admit({LIMITER:env.LIMITER, QUOTAS:env.QUOTAS}, ip,
-        [{scope:tier,cost,limit:rpm,daily:TIERS[tier].daily * multiplier}], !!timing)
+        [{ scope, cost, limit, daily: daily * multiplier }], !!timing)
       : await env.LIMITER.get(id).fetch(
-      `https://limiter/?limit=${rpm}&daily=${TIERS[tier].daily * multiplier}&cost=${cost}${timing ? "&timing=1" : ""}`,
+      `https://limiter/?limit=${limit}&daily=${daily * multiplier}&cost=${cost}${timing ? "&timing=1" : ""}`,
     );
     readQuotaTiming(res, timing);
     return (await res.json()) as {
@@ -1349,9 +1350,11 @@ const worker = {
     const endpoint = new URL(req.url).pathname.replace(/\/+$/, "");
     let internalEndpoint = false;
     let chatEndpoint = false;
+    let mcpEndpoint = false;
     try {
       const decoded = decodeURIComponent(endpoint).replace(/^\/+/, "/");
       chatEndpoint = decoded === "/chat" || decoded === "/v1/chat";
+      mcpEndpoint = MCP_PATHS.has(decoded.slice(1));
       internalEndpoint = !chatEndpoint && /^\/(?:v1\/)?(?:chat|skills)(?:\/|\.md$|$)/.test(decoded);
     } catch { /* Invalid routes are handled below. */ }
     if (internalEndpoint && !execution?.internal) {
@@ -1366,13 +1369,20 @@ const worker = {
     if (env.SPENDING_ENABLED === "true" && !execution?.spending && !chatEndpoint) {
       try {
         req = await boundedRequest(req);
-        const body = req.method === "POST" ? await req.clone().json().catch(() => undefined) as Record<string, unknown> | undefined : undefined;
-        const tier = readTier(req.method === "POST" ? body?.tier : new URL(req.url).searchParams.get("tier")) ?? "fast";
-        const meter = execution?.meter ?? newMeter();
-        const next = () => worker.fetch(req, env, ctx, { ...execution, meter, spending: true });
-        const credential = req.headers.get("authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];
-        const operator = !!env.AGENT_API_KEY && !!credential && await secretEquals(credential, env.AGENT_API_KEY);
-        return execution?.funded ? await next() : await withFreeSpending(req, env, ctx, meter, next, { tier, operator });
+        // MCP tools enter the spending wrapper through the classification request they forward.
+        if (!mcpEndpoint) {
+          const meter = execution?.meter ?? newMeter();
+          const next = () => worker.fetch(req, env, ctx, { ...execution, meter, spending: true });
+          if (execution?.funded) return await next();
+          const credential = req.headers.get("authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];
+          const operator = !!env.AGENT_API_KEY && !!credential && await secretEquals(credential, env.AGENT_API_KEY);
+          let trustedSmart = false;
+          if (req.headers.has("authorization") && (operator || await hasEnterpriseAccess(req, env))) {
+            const body = req.method === "POST" ? await req.clone().json().catch(() => undefined) as Record<string, unknown> | undefined : undefined;
+            trustedSmart = readTier(req.method === "POST" ? body?.tier : new URL(req.url).searchParams.get("tier")) === "smart";
+          }
+          return await withFreeSpending(req, env, ctx, meter, next, { trustedSmart, operator });
+        }
       } catch (error) {
         if (error instanceof SpendingError) return errorResponse(error);
         throw error;
@@ -1439,6 +1449,8 @@ const worker = {
     // limits, the metering and the logging are identical; only the client
     // family differs.
     const mcpClassify: ClassifyFn = async (body, original) => {
+      if (chatEndpoint && readTier(body.tier) === "smart")
+        return { status: 403, body: { error: SMART_PAYMENT_MESSAGE, code: "smart_requires_paid" } };
       if (chatEndpoint && (body.share_data === true || original.headers.get("x-classifier-share-data") === "true"))
         return { status: 400, body: { error: "The chat assistant cannot opt in to training-data sharing. Send an explicit API request instead.", code: "bad_share_data" } };
       const headers: Record<string, string> = {
@@ -1450,6 +1462,8 @@ const worker = {
       if (share !== null) headers["x-classifier-share-data"] = share;
       const auth = original.headers.get("authorization");
       if (auth) headers.authorization = auth;
+      const idempotencyKey = original.headers.get("idempotency-key");
+      if (idempotencyKey !== null) headers["idempotency-key"] = idempotencyKey;
       const r = await worker.fetch(new Request(`${origin}/${API_VERSION}/classify`, { method: "POST", headers, body: JSON.stringify(chatEndpoint ? { ...body, share_data: false } : body) }), env, ctx, execution);
       const parsed = (await r.json().catch(() => ({ error: `HTTP ${r.status}`, code: `http_${r.status}` }))) as Record<string, unknown>;
       const sharingState = r.headers.get("x-classifier-data-sharing");
@@ -1463,8 +1477,7 @@ const worker = {
     // ---- chat --------------------------------------------------------------
     // The sidebar's assistant: a model holding the product MCP server as its
     // tools. The conversation arrives whole and leaves as a stream; nothing in
-    // it is kept. Cheap to call and not free to serve, so it is limited per
-    // IP like a smart-tier classification is.
+    // it is kept. Chat has its own per-IP quota.
     if (path === `${API_VERSION}/chat`) {
       if (req.method !== "POST") return json({ error: "POST a JSON body with messages", code: "method_not_allowed" }, 405, { allow: "POST, OPTIONS" });
       const rejected = (outcome: ChatOutcome, response: Response) => {
@@ -1479,7 +1492,7 @@ const worker = {
         if (e instanceof SpendingError) return rejected("invalid_request", errorResponse(e));
         return rejected("invalid_request", json({ error: (e as Error).message, code: "invalid_request" }, 400));
       }
-      const gate = await limited(env, "smart", ip, CHAT_COST);
+      const gate = await limited(env, "chat", ip, 1);
       if (gate.limited) {
         return rejected("rate_limited", json({ error: `Chat limit reached; try again in ${gate.resetIn ?? 60}s`, code: "rate_limited" }, 429, {
           "retry-after": String(gate.resetIn ?? 60),
@@ -1550,9 +1563,18 @@ const worker = {
       const base = { ok: true, service: "classifier.dev", version: API_VERSION, time: new Date().toISOString(), docs: `${origin}/developers` };
       const verbose = url.searchParams.get("verbose") === "true" || url.searchParams.get("verbose") === "1";
       return json(
-        verbose
-          ? { ...base, limits: { fast: { per_minute: TIERS.fast.rpm, per_day: TIERS.fast.daily }, smart: { per_minute: TIERS.smart.rpm, per_day: TIERS.smart.daily } }, models: { fast: "jev (TypeSafe)", smart: `jev + ${TIERS.smart.chain[0].model}` } }
-          : base,
+        verbose ? {
+          ...base,
+          limits: {
+            fast: { per_minute: TIERS.fast.rpm, per_day: TIERS.fast.daily },
+            smart: {
+              per_minute: TIERS.smart.rpm * BILLING_PLANS.pro.rateLimitMultiplier,
+              per_day: TIERS.smart.daily * BILLING_PLANS.pro.rateLimitMultiplier,
+              scope: "pro_workspace", paid_access_required: true,
+            },
+          },
+          models: { fast: "jev (TypeSafe)", smart: `jev + ${TIERS.smart.chain[0].model}` },
+        } : base,
         200,
         { "cache-control": "no-store" },
       );
@@ -1722,7 +1744,7 @@ const worker = {
       const ops = Object.entries(OPENAPI.paths as Record<string, Record<string, { operationId?: string; summary?: string }>>).flatMap(([route, methods]) =>
         Object.entries(methods).map(([m, op]) => `- \`${m.toUpperCase()} ${route}\` — ${op.summary ?? op.operationId ?? ""}`),
       );
-      return markdown(`# classifier.dev OpenAPI\n\nThe full specification is JSON at ${origin}/openapi.json (OpenAPI 3.1). Operations:\n\n${ops.join("\n")}\n\nAuthentication: none. Errors: \`{error, code}\`. Rate limits in \`RateLimit-*\` headers. Guide: ${origin}/developers\n`, 200, CACHE_HOUR);
+      return markdown(`# classifier.dev OpenAPI\n\nThe full specification is JSON at ${origin}/openapi.json (OpenAPI 3.1). Operations:\n\n${ops.join("\n")}\n\nFast requires no authentication. Smart requires paid access. Errors: \`{error, code}\`. Rate limits in \`RateLimit-*\` headers. Guide: ${origin}/developers\n`, 200, CACHE_HOUR);
     }
     if (path === "llms.txt.md") return markdown(LLMS_TXT, 200, CACHE_HOUR);
     if (path === "skill.md.md") return markdown(SKILL_MD, 200, CACHE_HOUR);
@@ -2142,6 +2164,7 @@ const worker = {
     const quotaOwner = account ? `account:${account.id}` : ip;
     const quotaScope = account ? "per account" : "per IP";
     const paid = (account?.multiplier ?? 1) > 1;
+    const smartEligible = execution?.funded || enterprise || execution?.internal;
 
     // ---- gather params from either shape -----------------------------------
     let inputs: string[] = [];
@@ -2172,8 +2195,9 @@ const worker = {
     // responses are not cached for replay.
     const apiHeaders = (remaining = -1): Record<string, string> => {
       const isLaya = selectedModel === "laya" || selectedModel === "kev";
-      const limit = isLaya ? Math.min(LAYA_LIMITS[processing].rpm * (sharing ? 2 : 1), TIERS[tier].rpm * multiplier) : TIERS[tier].rpm * multiplier;
-      const daily = isLaya ? Math.min(LAYA_LIMITS[processing].daily * (sharing ? 2 : 1), TIERS[tier].daily * multiplier) : TIERS[tier].daily * multiplier;
+      const quota = TIERS[smartEligible ? tier : "fast"];
+      const limit = isLaya ? Math.min(LAYA_LIMITS[processing].rpm * (sharing ? 2 : 1), quota.rpm * multiplier) : quota.rpm * multiplier;
+      const daily = isLaya ? Math.min(LAYA_LIMITS[processing].daily * (sharing ? 2 : 1), quota.daily * multiplier) : quota.daily * multiplier;
       const h: Record<string, string> = {
         "x-api-version": API_VERSION,
         "x-classifier-data-policy": SHARING_NOTICE,
@@ -2302,6 +2326,9 @@ const worker = {
       wantJson = getReq.verbose || wantJson;
       if (getReq.badTier !== undefined) return fail(`tier must be "fast" or "smart"; got ${JSON.stringify(getReq.badTier).slice(0, 40)}`, 400, "bad_tier");
     }
+
+    if (tier === "smart" && !smartEligible)
+      return fail(SMART_PAYMENT_MESSAGE, 403, "smart_requires_paid", { "cache-control": "no-store" });
 
     if (!inputs.length || !inputs[0]) {
       return fail(

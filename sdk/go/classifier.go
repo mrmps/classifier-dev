@@ -34,7 +34,7 @@ type Client struct {
 type Request struct {
 	Inputs       []string `json:"inputs"`
 	Labels       []string `json:"labels"`
-	Tier         string   `json:"tier,omitempty"`         // "fast" (default) or "smart"
+	Tier         string   `json:"tier,omitempty"`         // "fast" (default) or "smart" (paid API key required)
 	Model        string   `json:"model,omitempty"`        // "jev" (default) or experimental "laya"
 	Processing   string   `json:"processing,omitempty"`   // Laya only: "fast" (default) or "bulk"
 	Instructions string   `json:"instructions,omitempty"` // extra criteria

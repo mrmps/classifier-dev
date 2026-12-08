@@ -1,12 +1,12 @@
 ---
 name: bulk-classify
-description: Sort many texts into your own categories without reading them, using a keyless HTTP API that returns a calibrated confidence per answer. Use when triaging, filtering, routing or bucketing more items than are worth putting in context — search results before you read them, log lines, tickets, files, diffs, past conversations. Triggers on "filter these", "which of these are relevant", "triage", "bucket", "route", "categorise", or any loop that would otherwise read N items to keep a few.
+description: Sort many texts into your own categories without reading them, using an HTTP API with free, keyless classification and calibrated confidence. Use when triaging, filtering, routing or bucketing more items than are worth putting in context — search results before you read them, log lines, tickets, files, diffs, past conversations. Triggers on "filter these", "which of these are relevant", "triage", "bucket", "route", "categorise", or any loop that would otherwise read N items to keep a few.
 license: MIT
 ---
 
 # Classify at scale without reading
 
-`classifier.dev` assigns text to your categories. No key, no signup, no SDK.
+`classifier.dev` assigns text to your categories. Free Fast classification needs no key or signup.
 One HTTP call takes up to a thousand texts at a time and comes back in about a
 second, each with a confidence you can act on.
 
@@ -105,7 +105,7 @@ where one `fetch` is simpler than a subprocess.
 | `labels`       | 2–100 categories. Required.                                           |
 | `input`        | One text; above 32,000 characters, default/explicit Jev uses paid Fast-only long context. |
 | `inputs`       | Up to 1,000 texts in one call.                                        |
-| `tier`         | `fast` (default) or `smart`: re-asks low-confidence answers of a reasoning model. |
+| `tier`         | `fast` (default) or `smart`: reviews low-confidence answers with a reasoning model. Smart requires paid access. |
 | `instructions` | Extra criteria — "judge only the service, ignore the food".           |
 | `multi`        | Return every label that applies, with a score per label.              |
 | `max_labels`   | Cap on how many multi-label answers come back.                        |
@@ -142,12 +142,13 @@ for text, r in zip(texts, results):
     if r["confidence"] is not None and r["confidence"] >= 0.8:
         act(r["label"])
     else:
-        look_yourself(text)      # or send it through tier "smart"
+        look_yourself(text)      # or use paid Smart
 ```
 
-`tier: "smart"` does that routing server-side: every single-label answer under
-0.7 confidence is re-asked of a fast reasoning model and replaced, marked
-`escalated: true`, with `usage.escalated` telling you how many. Measured:
+With paid workspace balance or an active paid subscription, send a workspace
+key with `tier: "smart"`. A reasoning model reviews and replaces each
+single-label answer with confidence below 0.7. Those answers have
+`escalated: true`, and `usage.escalated` reports how many there were. Measured:
 four-way news 87.5% → 90.0% by re-asking 12% of items. It costs a few
 seconds per escalated item, so a batch on smart is slower in proportion to how
 uncertain it is. Escalated answers have `confidence: null`, `scores: null`,
@@ -256,8 +257,8 @@ report or its evidence.
 
 ## Limits
 
-Per IP per minute: 3,000 classifications on `fast`, 200 on `smart`; per day
-20,000 and 2,000. A batch of 400 counts as 400. `429` when exceeded, with
+Free Fast limits per IP are 3,000 classifications per minute and 20,000 per
+day. A batch of 400 counts as 400. Exceeding the limit returns `429`, with
 `RateLimit-Limit` on every response. Errors
 are JSON on POST, `{"error": "...", "code": "..."}`, and plain text on GET
 unless you add `?verbose=1` or send `Accept: application/json`.

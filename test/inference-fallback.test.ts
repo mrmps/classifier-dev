@@ -28,7 +28,7 @@ async function classify(body: Record<string, unknown>) {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
-  }), env, ctx);
+  }), env, ctx, { funded: body.tier === "smart" });
 }
 
 test.each(["fast", "smart"])("unconfigured %s fallback makes no provider requests", async tier => {
@@ -36,7 +36,7 @@ test.each(["fast", "smart"])("unconfigured %s fallback makes no provider request
   globalThis.fetch = (async () => { calls++; return single("A"); }) as typeof fetch;
   const response = await worker.fetch(new Request("https://classifier.dev/v1/classify", {
     method: "POST", body: JSON.stringify({ input: "test", labels: ["yes", "no"], tier }),
-  }), { ...env, OPENROUTER_API_KEY: "" }, ctx);
+  }), { ...env, OPENROUTER_API_KEY: "" }, ctx, { funded: tier === "smart" });
   expect(response.status).toBe(503);
   expect(await response.json()).toMatchObject({ code: "inference_unavailable" });
   expect(calls).toBe(0);

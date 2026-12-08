@@ -14,7 +14,6 @@ import { fileURLToPath } from "node:url";
 const PKG = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
 const ENDPOINT = process.env.CLASSIFY_ENDPOINT || process.env.CLASSIFIER_ENDPOINT || "https://classifier.dev";
 const MAX_BATCH = 1000;
-const SMART_BATCH = 200; // the public smart-tier per-minute ceiling
 const CONCURRENCY = 4;
 // A request that never answers should not hang the pipeline forever. Generous,
 // because a thousand inputs on the smart tier is legitimately slow.
@@ -42,7 +41,7 @@ OUTPUT
 OPTIONS
   -m, --multi                every label that applies (comma-joined), plus a score per label
   -k, --max <n>              at most n labels (implies --multi)
-  -s, --smart                re-ask uncertain answers of a reasoning model (slower)
+  -s, --smart                re-ask uncertain answers with a reasoning model (paid API key required)
       --model laya          opt into the automatically routed Laya trial (default: jev)
       --model chunklaya     opt into the legacy long-document model
       --processing bulk     Laya bulk lane; default fast is one decision per call
@@ -58,7 +57,7 @@ OPTIONS
       --field <name>         for JSON / NDJSON input, the field holding the text (default: text)
       --id <name>            for JSON / NDJSON input, a field to carry through to the output
       --endpoint <url>       API base, default https://classifier.dev  (env CLASSIFY_ENDPOINT)
-      --api-key <key>        bearer token for higher limits           (env CLASSIFY_API_KEY)
+      --api-key <key>        workspace or partner API key             (env CLASSIFY_API_KEY)
   -v, --version
   -h, --help
 
@@ -81,8 +80,9 @@ CONFIDENCE
   rest. It is not a fit score — add a label like "none of these" when
   none-of-the-above is a real outcome.
 
-No API key or account. Limits per IP: 3,000 classifications/min on fast, 200 on smart.
-Env: CLASSIFY_BATCH (1-1,000; public smart is capped at 200), CLASSIFY_TIMEOUT (seconds, default 180),
+Fast works without an API key or account. The standard public limit is
+3,000 classifications/min per IP.
+Env: CLASSIFY_BATCH (1-1,000), CLASSIFY_TIMEOUT (seconds, default 180),
 CLASSIFY_NO_PROGRESS, CLASSIFY_NO_UPDATE_CHECK.
 Docs: https://classifier.dev   Agent skill: npx skills add https://classifier.dev
 `;
@@ -315,8 +315,8 @@ function configuredBatch() {
 
 function batchSize(o) {
   if (o.model === "chunklaya") return Math.min(configuredBatch(), 20); // one document is one upstream request there
-  if (o.model !== "jev") return Math.min(configuredBatch(), o.processing === "fast" ? 1 : Math.floor(1000 / (o.multi ? o.labels.length : 1)), o.smart ? SMART_BATCH : MAX_BATCH);
-  return Math.min(configuredBatch(), o.smart && !o.apiKey ? SMART_BATCH : MAX_BATCH);
+  if (o.model !== "jev") return Math.min(configuredBatch(), o.processing === "fast" ? 1 : Math.floor(MAX_BATCH / (o.multi ? o.labels.length : 1)));
+  return configuredBatch();
 }
 
 /**
@@ -362,10 +362,7 @@ export async function classifyAll(o, items, onReady, onProgress) {
     }
   };
 
-  // Public smart traffic is limited to 200 classifications/minute. One
-  // worker keeps concurrent batches from spending that whole window at once;
-  // partner keys can use the normal four workers.
-  const concurrency = o.model !== "jev" || o.smart && !o.apiKey ? 1 : CONCURRENCY;
+  const concurrency = o.model === "jev" ? CONCURRENCY : 1;
   await Promise.all(
     Array.from({ length: Math.min(concurrency, batches.length) }, async () => {
       while (next < batches.length) {
@@ -517,6 +514,8 @@ export async function main(argv) {
       : labelOf(o, results[0])) + "\n");
     return 0;
   }
+
+  if (o.smart && !o.apiKey) fail("--smart requires a paid workspace API key (CLASSIFY_API_KEY). See https://classifier.dev/pricing");
 
   const hint = updateHint();
 

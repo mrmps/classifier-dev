@@ -94,7 +94,7 @@ Confidence is calibrated: measured, answers at or above 0.9 were right 82 to
   target — is the one to open first.
 - **Below 0.5 — escalate.** Alert 4 at 0.14: `procdump` against `lsass.exe`
   from a help desk account, and the model is guessing. Re-ask it with
-  `"tier": "smart"` and put it at the top of the queue.
+  `"tier": "smart"` if you have a paid API key. Put the alert at the top of the queue.
 
 Confidence says whether the label is right, not whether the alert is serious;
 weight by asset criticality yourself.

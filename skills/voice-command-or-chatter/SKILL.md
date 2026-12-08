@@ -78,7 +78,7 @@ wake costs trust in the microphone; move it up, not down, if the room is noisy.
 **Do not put `tier: "smart"` in the wake path.** It escalates answers under 0.7
 to a reasoning model, and on line 5 it did: `escalated: true`, still `chatter`,
 0.52, `usage.ms` 1,713 against about 150 ms on `fast`. A second and a half is
-the whole latency budget of a voice turn. Use `smart` offline, on yesterday's
+the whole latency budget of a voice turn. With a paid API key, use `smart` offline, on yesterday's
 transcripts, to find where the gate was wrong.
 
 ## 4. The sliding window over partials

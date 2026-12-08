@@ -12,8 +12,9 @@ home page carries.
 
 Jev alone comes from single.py's cache (eval/data/results/<dataset>-jev.json),
 or is re-measured when TYPESAFE_API_KEY is set. classifier.dev is measured
-live, over the public API with no key, and cached under
-<dataset>-classifier-<tier>.json in the same shape so escalate.py can read it.
+live over the public API. Fast is keyless; live Smart uses a paid API key
+from CLASSIFY_API_KEY. Results are cached under <dataset>-classifier-<tier>.json
+in the same shape so escalate.py can read them.
 """
 import argparse
 import json
@@ -32,9 +33,11 @@ RESULTS = HERE / "data" / "results"
 UNSURE = 0.7  # the smart tier re-asks below this; mirrors ESCALATE_BELOW in src/index.ts
 
 
-def post(url, body, timeout=300):
-    req = urllib.request.Request(url, data=json.dumps(body).encode(),
-                                 headers={"content-type": "application/json", "user-agent": "classifier-dev-eval/vs_jev"})
+def post(url, body, api_key, timeout=300):
+    headers = {"content-type": "application/json", "user-agent": "classifier-dev-eval/vs_jev"}
+    if api_key:
+        headers["authorization"] = f"Bearer {api_key}"
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers)
     t = time.time()
     try:
         res = urllib.request.urlopen(req, timeout=timeout)
@@ -42,6 +45,8 @@ def post(url, body, timeout=300):
     except urllib.error.HTTPError as e:
         p = json.loads(e.read() or b"{}")
         p.setdefault("error", f"http {e.code}")
+        if 400 <= e.code < 500 and e.code != 429:
+            sys.exit(f"classifier.dev: {p['error']}")
         return p, dict(e.headers), (time.time() - t) * 1000
     except (urllib.error.URLError, OSError, ValueError) as e:
         # A reset or a timeout is the network's problem, not the answer's; the
@@ -51,28 +56,34 @@ def post(url, body, timeout=300):
 
 def classifier(rows, labels, tier, endpoint, chunk):
     """One request per `chunk` items; a 429 waits for Retry-After and resumes."""
+    api_key = (os.environ.get("CLASSIFY_API_KEY") or os.environ.get("CLASSIFIER_API_KEY")) if tier == "smart" else None
+    if tier == "smart" and not api_key:
+        sys.exit("live Smart runs require a paid API key in CLASSIFY_API_KEY")
     out = [None] * len(rows)
+    cost = 0.0
     usage = {"classifications": 0, "escalated": 0, "escalation_failed": 0}
     for start in range(0, len(rows), chunk):
         inputs = [r["text"] for r in rows[start:start + chunk]]
         for attempt in range(8):
-            p, h, ms = post(endpoint, {"inputs": inputs, "labels": labels, "tier": tier})
+            p, h, ms = post(endpoint, {"inputs": inputs, "labels": labels, "tier": tier}, api_key)
+            h = {name.lower(): value for name, value in h.items()}
             if "results" in p:
                 break
-            wait = int(h.get("retry-after") or h.get("Retry-After") or 0) or 5 * 2 ** attempt
+            wait = int(h.get("retry-after") or 0) or 5 * 2 ** attempt
             print(f"  {tier}: {p.get('error')} — waiting {wait}s", file=sys.stderr)
             time.sleep(wait)
         else:
             sys.exit(f"classifier.dev {tier}: gave up at item {start}: {p}")
         if len(p["results"]) != len(inputs):
             sys.exit(f"classifier.dev {tier}: {len(p['results'])} results for {len(inputs)} inputs")
+        cost += float(h.get("x-usage-cost-usd", "0"))
         for k in usage:
             usage[k] += p.get("usage", {}).get(k, 0)
         for k, r in enumerate(p["results"]):
             out[start + k] = {"label": r["label"], "confidence": r["confidence"], "scores": r.get("scores"),
                               "escalated": bool(r.get("escalated")), "model": r.get("model"), "ms": ms / len(inputs)}
         print(f"  {tier}: {start + len(inputs)}/{len(rows)}  {ms:.0f}ms  escalated so far {usage['escalated']}", file=sys.stderr)
-    return out, usage
+    return out, usage, cost
 
 
 def cached(name):
@@ -101,8 +112,8 @@ def measure(dataset, n, tiers, endpoint, chunk, fresh):
             runs[tier] = c
             continue
         print(f"{dataset}: classifier.dev {tier}, {n} items", file=sys.stderr)
-        out, usage = classifier(rows, labels, tier, endpoint, chunk)
-        runs[tier] = {"labels": labels, "rows": rows, "out": out, "cost": 0.0, "usage": usage, "n": n,
+        out, usage, cost = classifier(rows, labels, tier, endpoint, chunk)
+        runs[tier] = {"labels": labels, "rows": rows, "out": out, "cost": cost, "usage": usage, "n": n,
                       "measured": time.strftime("%Y-%m-%d"), "endpoint": endpoint}
         RESULTS.mkdir(parents=True, exist_ok=True)
         json.dump(runs[tier], open(RESULTS / f"{name}.json", "w"))
@@ -141,7 +152,7 @@ def main():
     ap.add_argument("--n", type=int, default=400)
     ap.add_argument("--tier", choices=["fast", "smart", "both"], default="both")
     ap.add_argument("--endpoint", default=os.environ.get("CLASSIFY_ENDPOINT", "https://classifier.dev"))
-    ap.add_argument("--chunk", type=int, default=100, help="inputs per request; the smart tier allows 200/min")
+    ap.add_argument("--chunk", type=int, default=100, help="inputs per request")
     ap.add_argument("--fresh", action="store_true", help="ignore every cache, re-measure")
     args = ap.parse_args()
     tiers = ["fast", "smart"] if args.tier == "both" else [args.tier]

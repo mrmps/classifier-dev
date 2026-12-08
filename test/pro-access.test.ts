@@ -30,15 +30,15 @@ test.each(["classifier_pro_invalid", `classifier_pro_${"a".repeat(64)}.${"b".rep
   expect(upstreamCalls).toBe(0);
 });
 
-test.each([["fast", 3000, 20000], ["smart", 200, 2000]] as const)("anonymous %s allowance stays per IP", async (tier, limit, daily) => {
+test("anonymous Fast allowance stays per IP", async () => {
   const f = fixture();
-  expect((await classify(f.env, { tier })).status).toBe(200);
-  expect(f.quotaCalls[0]).toEqual({ owner: `${tier}:192.0.2.1`, limit, daily, cost: 1 });
+  expect((await classify(f.env)).status).toBe(200);
+  expect(f.quotaCalls[0]).toEqual({ owner: "fast:192.0.2.1", limit: 3000, daily: 20000, cost: 1 });
 });
 
 test.each(["enterprise-test", "operator-test"])("%s has arranged access", async token => {
   const f = fixture();
-  const response = await classify(f.env, { token });
+  const response = await classify(f.env, { token, tier: "smart" });
   expect(response.status).toBe(200);
   expect(response.headers.get("ratelimit-policy")).toBe("unlimited");
   expect(f.quotaCalls).toHaveLength(0);
@@ -84,11 +84,11 @@ function classify(env: Env, { token, tier = "fast", count = 1, ip = "192.0.2.1" 
 }
 
 describe("trusted account classification context", () => {
-  test.each([["fast", 10, 30000, 200000], ["smart", 10, 2000, 20000], ["smart", 1, 200, 2000]] as const)(
+  test.each([["fast", 10, 30000, 200000], ["smart", 10, 2000, 20000]] as const)(
     "%s account multiplier %s determines quota and headers", async (tier, multiplier, limit, daily) => {
       const f = fixture();
       const meter = newMeter();
-      const response = await classify(f.env, { token: key, tier }, { account: { id: "org-a", multiplier }, meter });
+      const response = await classify(f.env, { token: key, tier }, { account: { id: "org-a", multiplier }, funded: true, meter });
       expect(response.status).toBe(200);
       expect(f.quotaCalls).toEqual([{ owner: `${tier}:account:org-a`, limit, daily, cost: 1 }]);
       expect(response.headers.get("ratelimit-policy")).toBe(`${limit};w=60, ${daily};w=86400`);
@@ -113,10 +113,10 @@ describe("trusted account classification context", () => {
 
   test("internal paid context admits larger Smart batches while internal free does not", async () => {
     const f = fixture();
-    expect((await classify(f.env, { tier: "smart", count: 1000 }, { account: { id: "paid", multiplier: 10 } })).status).toBe(200);
+    expect((await classify(f.env, { tier: "smart", count: 1000 }, { account: { id: "paid", multiplier: 10 }, funded: true })).status).toBe(200);
     const response = await classify(f.env, { tier: "smart", count: 201 }, { account: { id: "free", multiplier: 1 } });
-    expect(response.status).toBe(400);
-    expect((await response.json()).code).toBe("too_many_inputs");
+    expect(response.status).toBe(403);
+    expect((await response.json()).code).toBe("smart_requires_paid");
     expect(f.quotaCalls).toHaveLength(1);
   });
 
@@ -129,9 +129,10 @@ describe("trusted account classification context", () => {
       },
       body: JSON.stringify({ input: "positive example", labels: ["positive", "negative"], tier: "smart", account: { id: "org-a", multiplier: 10 }, execution: { account: { id: "org-a", multiplier: 10 } }, meter: { usd: -100, tokens: [] } }),
     }), f.env, ctx);
-    expect(response.status).toBe(200);
-    expect(f.quotaCalls).toEqual([{ owner: "smart:192.0.2.1", limit: 200, daily: 2000, cost: 1 }]);
-    expect(response.headers.get("ratelimit-limit")).toBe("200");
+    expect(response.status).toBe(403);
+    expect((await response.json()).code).toBe("smart_requires_paid");
+    expect(f.quotaCalls).toHaveLength(0);
+    expect(upstreamCalls).toBe(0);
   });
 
   test("account quota rejection reports account scope and stops inference", async () => {

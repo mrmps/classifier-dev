@@ -4,7 +4,7 @@ export type Quota = { scope: string; id: string; cost: number; limit: number; da
 export type AdmissionResult = { limited: boolean; remaining: number; dailyRemaining?: number;
   scope?: "minute" | "day"; resetIn?: number; limitedBy?: "tier" | "lane"; laneRemaining?: number };
 type Env = { LIMITER: DurableObjectNamespace; QUOTAS: DurableObjectNamespace };
-const scopes = new Set(["fast", "smart", "laya:fast", "laya:bulk"]);
+const scopes = new Set(["fast", "smart", "chat", "laya:fast", "laya:bulk"]);
 
 export function validCounter(value: unknown): value is Counter {
   const v = value as Counter | undefined;
