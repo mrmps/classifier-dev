@@ -122,8 +122,9 @@ describe("tier", () => {
 
   test("is read in any case, and an empty value means fast", async () => {
     globalThis.fetch = fakeJev();
-    const smart = (await (await post('{"input":"a thing","labels":["a","b"],"tier":"Smart"}')).json()) as { tier: string };
-    expect(smart.tier).toBe("smart");
+    const smart = await post('{"input":"a thing","labels":["a","b"],"tier":"Smart"}');
+    expect(smart.status).toBe(403);
+    expect(await code(smart)).toBe("smart_requires_paid");
     const empty = (await (await post('{"input":"a thing","labels":["a","b"],"tier":""}')).json()) as { tier: string };
     expect(empty.tier).toBe("fast");
   });

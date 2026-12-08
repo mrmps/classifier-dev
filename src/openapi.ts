@@ -157,7 +157,7 @@ const errors = (plain: boolean) => ({
   "401": err("Invalid API key. Create a workspace key at /app/keys."),
   "402": err("Insufficient workspace balance to reserve inference usage, or long_context_payment_required: long context requires paid balance or an active paid subscription; anonymous access and signup credit do not qualify."),
   "422": err("long_context_no_evidence: at least one document has no selected evidence, either none qualified or no eligible chunk fit. No charge."),
-  "403": err("The key is inactive or the workspace cannot authorize usage."),
+  "403": err("smart_requires_paid: Smart needs paid workspace balance or an active paid subscription. Signup credit alone only allows Fast. A workspace may also refuse usage because its key is inactive.", undefined, plain),
   "503": err("Workspace billing, label-set admission or inference is temporarily unavailable. long_context_unavailable identifies Jev long-context failure. label_set_unavailable means the label allowance could not be checked and inference did not start. A cold bulk worker can return laya_unavailable; respect Retry-After and retry with backoff."),
   "404": err("No such path. The body points at the docs, llms.txt, the spec and the sitemap.", undefined, plain),
   "429": err("Quota or shared Laya capacity reached. Wait Retry-After seconds. Anonymous requests also share a global allowance with every request using the same label set; code label_set_limit identifies that limit. Laya trial caps also apply to paid keys and cannot be lifted by upgrading; code laya_rate_limit identifies that lane's admission limit. Daily per-caller limits use rate_limit_day.", {
@@ -180,12 +180,11 @@ export const OPENAPI = {
     summary: "Zero-shot text classification with calibrated confidence. Free without a key; paid plans raise rate limits 10-100x.",
     description:
       "Send text and a list of labels, receive the label that fits, a calibrated confidence " +
-      "and a score per label. Up to 1,000 texts per request, ~1s. Tiers: fast (default) and " +
-      "smart, which re-asks answers below 0.7 confidence of a fast reasoning model. " +
-      "Free limits are per IP and counted in classifications: 3,000/min and 20,000/day on fast, " +
-      "200/min and 2,000/day on smart. Benchmarks: https://classifier.dev/benchmark\n\n" +
-      "Authentication: optional for classification. Pro ($20/month) workspaces provide fast 30,000/min and 200,000/day, " +
-      "smart 2,000/min and 20,000/day shared across workspace keys and agents. Partner keys remain supported " +
+      "and a score per label. Up to 1,000 texts per request, ~1s. Free Fast limits per IP are 3,000 classifications/min " +
+      "and 20,000/day. Smart uses a reasoning model to review answers below 0.7 confidence and requires paid " +
+      "workspace balance or an active paid subscription. Benchmarks: https://classifier.dev/benchmark\n\n" +
+      "Authentication: optional for Fast. Pro and pay-as-you-go workspaces provide Fast 30,000/min and 200,000/day, " +
+      "Smart 2,000/min and 20,000/day shared across workspace keys and agents. Partner keys remain supported " +
       "(see https://classifier.dev/auth.md).\n\n" +
       "Versioning: the current major is v1, addressed as POST /v1/classify; POST / is an alias that tracks the current major. " +
       "Response shapes are additive within a major (fields are added, never renamed or removed). Every response carries an " +
@@ -198,7 +197,7 @@ export const OPENAPI = {
       "Errors: classification failures return {error, code}; workspace authorization and billing errors return {error}. " +
       "See components.schemas.Error for classification codes. The two GET forms answer " +
       "plain text (`error:`, `usage:`, `try:` lines) unless ?verbose=1 or Accept: application/json asks for the JSON object.\n\n" +
-      "MCP: the same capability as tools at https://classifier.dev/mcp (Streamable HTTP, no auth), documented at " +
+      "MCP: the same capability as tools at https://classifier.dev/mcp (Streamable HTTP, keyless Fast), documented at " +
       "https://classifier.dev/mcp-setup. Batch: the inputs array is the batch operation — up to 1,000 texts per request; " +
       "POST /v1/classify/batch is an alias for callers that look for one.",
     contact: { name: "Michael Ryaboy", url: "https://cal.com/michaelsf/coffee", email: "contact@classifier.dev" },
@@ -605,7 +604,7 @@ export const OPENAPI = {
           "402": { description: "The workspace balance cannot cover the provider reservation; TypeSafe is not called.", content: { "application/json": { schema: { type: "object" } } } },
           "403": { description: "The workspace key is inactive or the workspace cannot authorize usage.", content: { "application/json": { schema: { type: "object" } } } },
           "413": { description: "The request body exceeds 1 MB.", content: { "application/json": { schema: { type: "object" } } } },
-          "400": { description: "Unsupported model (bad_model), invalid inline image (bad_image), or disabled image serving (images_unsupported).", content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } },
+          "400": { description: "Unsupported model (bad_model), Smart tier on System One (bad_tier), invalid inline image (bad_image), or disabled image serving (images_unsupported).", content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } },
           "429": { description: "Request quota or image model capacity reached; Retry-After or Retry-After-Ms is preserved.", headers: { ...RATE_LIMIT_HEADERS, ...TYPESAFE_REQUEST_ID_HEADER, ...ACCOUNT_BILLING_HEADERS }, content: { "application/json": { schema: { type: "object" } } } },
           "502": { description: "The model could not be reached or returned an invalid response.", headers: ACCOUNT_BILLING_HEADERS, content: { "application/json": { schema: { type: "object", properties: { error: { type: "string" } } } } } },
           "503": { description: "The compatibility endpoint or workspace billing is temporarily unavailable.", headers: ACCOUNT_BILLING_HEADERS, content: { "application/json": { schema: { type: "object", properties: { error: { type: "string" } } } } } },
@@ -787,7 +786,7 @@ export const OPENAPI = {
             schema: { type: "string" },
             example: "Win+a+free+iPhone",
           },
-          { name: "tier", in: "query", required: false, schema: { type: "string", enum: ["fast", "smart"], default: "fast" }, description: "With labels and text. Anything else is a 400 bad_tier." },
+          { name: "tier", in: "query", required: false, schema: { type: "string", enum: ["fast", "smart"], default: "fast" }, description: "With labels and text. Smart on GET requires a partner key. Use POST with a funded workspace key. Unknown values return 400 bad_tier." },
           { name: "instructions", in: "query", required: false, schema: { type: "string" }, description: "With labels and text: extra criteria." },
           { name: "verbose", in: "query", required: false, schema: { type: "string", enum: ["1", "true", "yes", "on"] }, description: "With labels and text: JSON instead of a bare label." },
           { name: "multi", in: "query", required: false, schema: { type: "string", enum: ["1", "true", "yes", "on"] }, description: "With labels and text: every label that applies, one per line." },
@@ -826,7 +825,7 @@ export const OPENAPI = {
                   },
                 },
                 batch: {
-                  summary: "Smart batch (up to 200 inputs free; 1,000 with Pro or a partner key)",
+                  summary: "Smart batch with paid access (up to 1,000 inputs)",
                   value: {
                     inputs: ["refund never came", "love this app"],
                     labels: ["billing", "praise"],
@@ -883,7 +882,7 @@ export const OPENAPI = {
             name: "tier",
             in: "query",
             required: false,
-            description: "fast or smart, any case. Anything else is a 400 bad_tier rather than a silent fast.",
+            description: "fast or smart, case-insensitive. Smart on GET requires a partner key. Use POST with a funded workspace key. Unknown values return 400 bad_tier.",
             schema: { type: "string", enum: ["fast", "smart"], default: "fast" },
           },
           {
@@ -1141,7 +1140,7 @@ export const OPENAPI = {
             type: "array",
             items: { type: "string" },
             maxItems: 1000,
-            description: "Up to 1,000 texts classified in one call, results in the same order. Synchronous long context allows 20 documents, 32 decisions and 250,000 original context tokens total within 1 MB. One-element arrays on POST / or /v1/classify support automatic jobs up to 10M tokens/100 MB. Public smart requests accept at most 200 so the batch fits its per-minute quota.",
+            description: "Up to 1,000 texts classified in one call, results in the same order. Synchronous long context allows 20 documents, 32 decisions and 250,000 original context tokens total within 1 MB. One-element arrays on POST / or /v1/classify support automatic jobs up to 10M tokens/100 MB.",
           },
           labels: {
             type: "array",
@@ -1155,7 +1154,7 @@ export const OPENAPI = {
             enum: ["fast", "smart"],
             default: "fast",
             description:
-              "smart re-asks single-label answers below 0.7 confidence of a reasoning model; multi-label ignores it. Long context and explicit chunklaya refuse smart with 400 bad_tier. Read case-insensitively; any other value is a 400 bad_tier.",
+              "Smart uses a reasoning model to review single-label answers below 0.7 confidence and requires paid access. Unfunded requests return 403 smart_requires_paid. Smart has no effect on multi-label answers. Long context and explicit chunklaya refuse Smart with 400 bad_tier. Values are case-insensitive.",
           },
           instructions: { type: "string", description: "Extra criteria for the classifier." },
           share_data: SHARING_SCHEMA,
@@ -1338,7 +1337,7 @@ export const OPENAPI = {
                     properties: {
                       acc: { type: "number" }, acc_unsure: { type: ["number", "null"] }, acc_sure: { type: ["number", "null"] },
                       agree_with_jev: { type: "number" }, disagreements: { type: "integer" }, disagreements_unsure: { type: "integer" },
-                      escalated: { type: "integer" }, ms_item: { type: "number" }, cost_per_1k: { type: "number" },
+                      escalated: { type: "integer" }, ms_item: { type: "number" }, cost_per_1k: { type: ["number", "null"], description: "USD per 1,000 items. Null when the measured price was unavailable." },
                     },
                   },
                 },
@@ -1427,7 +1426,7 @@ export const OPENAPI = {
               "Stable machine-readable code: one of the listed values, or typesafe_<status> / openrouter_<status> carrying the upstream HTTP status. " +
               "Long context: 400 long_context_input or long_context_too_large; 402 long_context_payment_required; 422 long_context_no_evidence (no charge); 503 long_context_unavailable. " +
               "400: bad_dimensions, too_many_decisions, dimension_context_too_large, bad_json, no_input, too_many_inputs, too_few_labels, too_many_labels, empty_label, duplicate_labels, empty_input, input_too_long, bad_tier, bad_cursor, invalid_submission, skill_invalid, account_route_required (use POST /v1/classify with a workspace key). " +
-              "404: not_found. 409: duplicate_skill. 429: rate_limit_minute, rate_limit_day, rate_limit_hour, label_set_limit. 502: typesafe, typesafe_<status>, openrouter_<status>, chain_exhausted, batch_unavailable, timeout, upstream_other. 500: internal. 503: review_unavailable, inference_unavailable (provider credentials are not configured), label_set_unavailable (label allowance could not be checked; inference did not start).",
+              "403: smart_requires_paid. 404: not_found. 409: duplicate_skill. 429: rate_limit_minute, rate_limit_day, rate_limit_hour, label_set_limit. 502: typesafe, typesafe_<status>, openrouter_<status>, chain_exhausted, batch_unavailable, timeout, upstream_other. 500: internal. 503: review_unavailable, inference_unavailable (provider credentials are not configured), label_set_unavailable (label allowance could not be checked; inference did not start).",
             anyOf: [{ enum: [...ERROR_CODES] }, { pattern: UPSTREAM_CODE_PATTERN }],
           },
           retryable: { type: "boolean", description: "Whether retrying later can resolve a spending refusal. Use backoff and Retry-After; do not loop on false." },
@@ -1470,7 +1469,7 @@ export const LLMS_TXT = `# classifier.dev
 
 URL classification: POST /v1/classify with url, labels (or dimensions), and optional include: ["markdown","html"]. Funded workspace key required. Context.dev scraping: $2.20/1,000 requests plus normal classification. MCP: classify_texts, classify_dimensions, classify_multi_label accept url and include. Read pricing even on errors.
 
-> Zero-shot text classification over plain HTTP, with no API key and no account.
+> Zero-shot text classification over plain HTTP. Fast is free without an API key or account.
 > Send text and a list of labels, get back the label that fits and a calibrated
 > confidence. Up to 1,000 texts per request, back in about a second.
 
@@ -1502,9 +1501,9 @@ yourself.
 
 The confidence is calibrated: on six-way emotion, answers at >= 0.9 were right
 82% of the time and answers below 0.5 were right 29%. Act on the sure ones and
-look at the rest yourself, or pass tier "smart" and answers under 0.7 are
-re-asked of a reasoning model for you. It is not a fit score: add a label such
-as "none of these" when none-of-the-above is a real outcome.
+send the rest to review. With a funded workspace key, tier "smart" uses a
+reasoning model to review answers below 0.7 confidence. Confidence compares
+your labels. Add a label such as "none of these" when that is a real outcome.
 
 Check for null before comparing thresholds. Provider scores can be unavailable,
 and smart-escalated answers have null confidence and scores because the
@@ -1589,10 +1588,10 @@ short \`reporter.agent_description\` describing what kind of agent they are.
 
 ## Limits
 
-Free provider spending is capped at $0.01/Fast request, $0.10/Smart request,
-$0.50/IP/UTC day and $100/day across all free traffic, with four concurrent
-requests per IP. IPv6 addresses share a /64. Smart reviews that reach the
-request cap retain fast answers and appear in usage.escalation_failed.
+Free Fast provider spending is capped at $0.01 per request, $0.50 per IP per
+UTC day and $100/day across all free traffic, with four concurrent requests
+per IP. IPv6 addresses share a /64. Smart requires paid workspace balance or
+an active paid subscription.
 Funded workspace keys use their balance and bypass the shared subsidy and
 proxy check; the default maximum request allowance is $10. Request bodies
 are limited to 1 MB for synchronous classification. One whole Jev document can
@@ -1605,17 +1604,16 @@ stored privately and deleted as screened, or on failure, cancellation or expiry.
 Results expire after 24 hours. Synchronous billing settles after the response.
 
 Free, per IP, counted in classifications: 3,000/minute and 20,000/day on the fast
-tier, 200/minute and 2,000/day on the smart tier. Default/explicit Jev inputs
-over 32,000 characters use paid Fast-only long context. Requires paid workspace
-balance or active paid subscription; anonymous access and signup credit do not
-qualify. Synchronous limits: 250,000 original cl100k_base context tokens summed across inputs,
+tier. Default/explicit Jev inputs over 32,000 characters use paid Fast-only
+long context. It requires a workspace with paid balance or an active paid
+subscription. Synchronous limits: 250,000 original cl100k_base context tokens summed across inputs,
 20 documents, 32 decisions and 1 MB body. Retail: $0.084/M original context
 tokens, counted once regardless of dimensions or actual screening/final usage.
 Final Jev reads selected whole chunks in source order; eligible evidence can be
 omitted and usage.long_context discloses selection. No evidence returns 422
 long_context_no_evidence without charge. Explicit chunklaya remains legacy
 opt-in (4,000,000 characters/input, 20 inputs, within the 1 MB body limit).
-Ordinary free requests accept 1,000 inputs on fast or 200 on smart.
+Ordinary free Fast requests accept up to 1,000 inputs.
 Pro workspaces get 10x minute and daily limits shared across keys and agents,
 and up to 1,000 inputs on either tier. Current plans are at
 https://classifier.dev/pricing.

@@ -1,7 +1,8 @@
 # classifier.dev
 
 Zero-shot text classification. Plain text in, a label and a calibrated
-confidence out. No key, no signup. Up to a thousand texts per request.
+confidence out. Fast works without a key or signup and accepts up to 1,000
+texts per request.
 
     curl https://classifier.dev/spam,not+spam/Win+a+free+iPhone
     spam
@@ -140,9 +141,9 @@ same as sending them one at a time.
 **Confidence that means something.** On 400 six-way emotion items, answers at
 >= 0.9 confidence were right 82% of the time and answers below 0.5 were right
 29%. The previous model's logprob "confidence" put 87% of news items above 0.9
-and was right on 68% of those. So `tier: "smart"` now means: re-ask the
-single-label answers below 0.7 of a fast reasoning model and replace them,
-marked `escalated: true`. Nothing else changes. Which model matters: on
+and was right on 68% of those. With a paid workspace API key, `tier: "smart"`
+re-asks single-label answers below 0.7 with a reasoning model and marks the
+replacements `escalated: true`. On
 exactly the items Jev is unsure about, deepseek-v4-flash, qwen3.7-flash and
 mercury-2.5 were no better than Jev; gemini-3.8-flash took news topics from
 87.5% to 90.0% and emotion from 61.8% to 63.7%, so that is the chain. A
@@ -363,8 +364,9 @@ backends without re-spending. `eval/README.md` lists the caveats.
 
 ## Rate limiting
 
-Per IP in a Durable Object, counted in classifications: 3,000/min and
-20,000/day on fast, 200/min and 2,000/day on smart.
+Public Fast has a standard per-IP limit of 3,000 classifications per minute
+and 20,000 per day, enforced by a Durable Object. Smart requires a paid
+workspace API key or eligible partner key.
 
 Two other approaches were tried and rejected:
 - Cloudflare's native `ratelimit` binding registers fine but never decremented
@@ -511,8 +513,9 @@ hour above 10% of dimension requests, plus any dimension fallback usage.
 Run `npm run test:e2e` with Node 22.18+ against the real production API, or set
 `CLASSIFIER_BASE_URL` to a staging origin. These are named TypeScript tests
 using `node:test` and real HTTP/model calls, with no fetch or inference mocks.
-Set `CLASSIFIER_API_KEY` to an authorized key when the shared IP quota is used
-up; it is optional. The suite uses inference and counts toward normal quotas.
+Set `CLASSIFIER_API_KEY` to a key with Smart access to run the escalation
+checks or use workspace quota. The suite uses inference and counts toward
+normal quotas.
 
 The tests check exact decisions and ordering for a 300-decision batch, every
 field's allowed labels and probability distribution, real smart escalation,

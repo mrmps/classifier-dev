@@ -62,8 +62,9 @@ WORKSPACE CONNECTIONS
   To attribute classification requests to your workspace, use a workspace API
   key in the Authorization: Bearer header on /mcp. The Default key and named
   keys work with both the API and MCP. Manage them at /app/keys; client-specific
-  setup is at /app/agents. The keyless examples below use public limits and do
-  not appear in your workspace's activity or usage.
+  setup is at /app/agents. Smart requires paid workspace balance or an active
+  paid subscription. The keyless examples below use public Fast limits and
+  do not appear in your workspace's activity or usage.
 
   For workspace setup in Claude Code:
 
@@ -465,9 +466,9 @@ EXAMPLES
 
 KEYS AND LIMITS
 
-  No key is needed for free use. Free limits are per IP and
-  counted in classifications, not requests: 3,000 a minute and 20,000 a day on
-  the fast tier, 200 a minute and 2,000 a day on smart. Every classification
+  Free Fast classification needs no key. Free limits are per IP and count
+  classifications: 3,000 a minute and 20,000 a day. Smart requires paid
+  workspace balance or an active paid subscription. Every classification
   response carries RateLimit-Limit and RateLimit-Policy, and RateLimit-Remaining
   once the limiter has been consulted (every 200 and 429); a 429 adds
   Retry-After. Workspace keys are metered against the workspace credit balance;
@@ -485,8 +486,8 @@ KEYS AND LIMITS
   x-typesafe-request-id, Retry-After and Retry-After-Ms are preserved. Workspace
   responses also expose x-request-id and x-billing-status (pending, settled, refunded or
   review). Successful workspace responses include x-billed-input-tokens,
-  x-smart-escalations and x-usage-cost-usd. The price is $${INPUT_PRICE_PER_MILLION.toFixed(3)} per million
-  base input tokens plus $${(ESCALATION_PRICE_PER_THOUSAND / 1000).toFixed(3)} per successful Smart escalation.
+  and x-usage-cost-usd. System One uses Fast. For Smart, send a funded workspace
+  key with POST /v1/classify or MCP.
 
 
 SANDBOX
@@ -555,7 +556,8 @@ export const PRICING = `classifier.dev pricing
 
 Try classifier.dev without an API key, account or card. Create a workspace when
 you want usage credits, named API keys, shared billing and usage by connection.
-Every plan includes fast and smart classification, REST, MCP and the CLI.
+Every plan includes Fast classification through REST, MCP and the CLI.
+Smart requires paid workspace balance or an active paid subscription.
 
 URL scraping costs $${(SCRAPE_PRICE * 1000).toFixed(2)}/1,000 provider-billed requests plus normal
 classification. Markdown and HTML are included on request at no extra cost.
@@ -576,12 +578,10 @@ FREE
   request are 1,000 classifications. Multi-label counts once per text, not per
   label.
 
-  Free provider spending is capped at $0.01 per Fast request, $0.10 per Smart
-  request, $0.50 per IP network per UTC day and $100 across everyone per UTC
-  day. Up to four free requests may run at once per IP; IPv6 addresses share
-  a /64 allowance. If Smart reviews reach the request cap, fast answers
-  remain and usage.escalation_failed counts missed reviews. Large inputs or
-  batches need a funded key.
+  Free provider spending is capped at $0.01 per request, $0.50 per IP network
+  per UTC day and $100 across everyone per UTC day. Up to four free requests
+  may run at once per IP and IPv6 addresses share a /64 allowance. Large inputs
+  or batches need a funded key.
   Free access pauses when the shared pool or verification capacity is spent;
   anonymous proxy networks require a funded key. Signup credit uses these
   same free limits. Synchronous request bodies are limited to 1 MB;
@@ -651,8 +651,8 @@ PAY AS YOU GO
                            optional calendar-month maximum
   Where                    https://classifier.dev/app/credits
 
-  Purchased funds never expire and are spent after any included plan
-  allowance. Balances update only after the payment is confirmed.
+  Purchased funds unlock Smart, never expire, and are spent after any
+  included plan allowance. Balances update after payment is confirmed.
 
 
 USAGE PRICES
@@ -686,7 +686,7 @@ USAGE PRICES
 
 INCLUDED ON EVERY PLAN
 
-  Fast and Smart classification with your own labels through REST, MCP or the CLI.
+  Fast classification with your own labels through REST, MCP or the CLI.
   Public requests use the public limits when no workspace key is sent;
   workspace keys charge the workspace balance. Every response reports its
   applicable rate limit and a 429 says how long to wait.
@@ -694,10 +694,11 @@ INCLUDED ON EVERY PLAN
 
 RATE LIMITS
 
-  Free Fast     3,000/minute; 20,000/day
-  Free Smart    200/minute; 2,000/day
-  Pro Fast      30,000/minute; 200,000/day
-  Pro Smart     2,000/minute; 20,000/day
+  Free Fast                    3,000/minute and 20,000/day
+  Pro / pay as you go Fast     30,000/minute and 200,000/day
+  Pro / pay as you go Smart    2,000/minute and 20,000/day
+  Scale Fast                   300,000/minute and 2,000,000/day
+  Scale Smart                  20,000/minute and 200,000/day
 
   Limits count classifications and are shared across workspace keys and
   agents. Public access is limited per IP. Anonymous traffic also shares a
@@ -732,8 +733,8 @@ WHY IT EXISTS
 WHAT IT RUNS ON
 
   The model is Jev, TypeSafe's decision model. It returns a calibrated
-  probability per label instead of generating text. The smart tier re-asks the
-  answers Jev was unsure about of a reasoning model. Both are measured on
+  probability per label instead of generating text. Paid Smart classification
+  sends uncertain answers to a reasoning model for review. Both are measured on
   public test sets at https://classifier.dev/benchmark, including how the
   service compares with calling Jev directly.
 

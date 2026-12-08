@@ -44,9 +44,9 @@ balance preservation, then removes only that temporary schema. It never writes
 to Autumn or Stripe.
 
 `npm run test:e2e:accounts` accepts `CLASSIFIER_ACCOUNT_API_KEY` and optionally
-`CLASSIFIER_BASE_URL` (defaults to production). Run it separately with a paid and
-a free account's disposable key. It makes small, billable Fast/Smart/MCP requests,
-checks settlement, invalid-request refunds, usage reads and authentication.
+`CLASSIFIER_BASE_URL` (defaults to production). Use a paid workspace's
+disposable key to exercise both Fast and Smart. The suite also checks MCP,
+settlement, invalid-request refunds, usage reads and authentication.
 Revoke disposable keys afterwards; never substitute a real customer's secret.
 
 ## Production verification — 2026-09-20

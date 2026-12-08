@@ -3,6 +3,11 @@
 All notable changes to the `classify` CLI. Semver; the API it talks to is
 versioned separately at https://classifier.dev.
 
+## Unreleased
+
+- `--smart` requires a paid workspace or eligible partner API key. Removed
+  the public Smart batching limits.
+
 ## 0.1.4 — 2026-10-04
 
 - Synchronous classifications share training data by default. `--no-share-data`

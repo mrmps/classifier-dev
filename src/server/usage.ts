@@ -1,4 +1,7 @@
 import { AppError, hashToken, now, parseCreditInteger, type AppEnv } from "./db";
+import { SMART_PAYMENT_MESSAGE, SpendingError } from "../spending/policy";
+
+export const FUNDED_WORKSPACE_SQL = "(paid_balance>0 OR (billing_plan IN ('pro','max','scale') AND reset_at::timestamptz>now()))";
 export interface Reservation {
   id: string;
   accountId: string;
@@ -12,7 +15,7 @@ export async function authorizeAndReserve(
   env: AppEnv,
   cost: number,
   itemCount = cost,
-  metadata?: { type?: string; meteringMode?: "credits" | "tokens"; reservationId?: string },
+  metadata?: { type?: string; meteringMode?: "credits" | "tokens"; reservationId?: string; requireFunding?: boolean },
 ): Promise<Reservation | null> {
   const token =
     request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "";
@@ -79,7 +82,11 @@ export async function authorizeAndReserve(
   }
   const results = await env.APP_DB.batch([
     env.APP_DB.prepare(
-      "INSERT INTO app_usage(id,account_id,agent_id,items,credits,status,created_at,paid_credits,usage_type,metering_mode) SELECT ?,?,?,?,?,?,?,GREATEST(0,?-(balance-paid_balance)),?,? FROM app_accounts WHERE id=? AND balance>=? AND NOT billing_hold AND EXISTS(SELECT 1 FROM app_agents WHERE id=? AND account_id=? AND status IN ('pending','connected'))",
+      `INSERT INTO app_usage(id,account_id,agent_id,items,credits,status,created_at,paid_credits,usage_type,metering_mode)
+      SELECT ?,?,?,?,?,?,?,GREATEST(0,?-(balance-paid_balance)),?,? FROM app_accounts
+      WHERE id=? AND balance>=? AND NOT billing_hold ${metadata?.requireFunding ? `AND ${FUNDED_WORKSPACE_SQL}` : ""}
+        AND EXISTS(SELECT 1 FROM app_agents WHERE id=? AND account_id=? AND status IN ('pending','connected'))
+      ${metadata?.requireFunding ? "FOR UPDATE OF app_accounts" : ""}`,
     ).bind(
       id,
       agent.account_id,
@@ -103,11 +110,14 @@ export async function authorizeAndReserve(
       "UPDATE app_agents SET used=used+? WHERE id=? AND EXISTS(SELECT 1 FROM app_usage WHERE id=?)",
     ).bind(cost, agent.id, id),
   ]);
-  if (!results[0].meta.changes)
-    throw new AppError(
-      403,
-      "Credential is paused or revoked, or the workspace balance is too low.",
-    );
+  if (!results[0].meta.changes) {
+    if (metadata?.requireFunding) {
+      const account = await env.APP_DB.prepare(`SELECT ${FUNDED_WORKSPACE_SQL} AS funded FROM app_accounts WHERE id=?`)
+        .bind(agent.account_id).first<{ funded: boolean }>();
+      if (!account?.funded) throw new SpendingError(403, "smart_requires_paid", SMART_PAYMENT_MESSAGE);
+    }
+    throw new AppError(403, "Credential is paused or revoked, or the workspace balance is too low.");
+  }
   // Reuse the account row already locked by reservation instead of making
   // classification pay another database round trip to look up its plan.
   return { id, accountId: agent.account_id, agentId: agent.id, cost,

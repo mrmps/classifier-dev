@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 const report = { runtime: 'workerd + SQLite Durable Objects', upstream: 'deterministic HTTP provider fixtures; no live inference', results: [] };
 await mkdir('captures', { recursive: true });
 
-let calls = 0, lookups = 0, release, jevUnavailable = false, expensiveSmart = false;
+let calls = 0, lookups = 0, release, jevUnavailable = false;
 let barrier = Promise.resolve();
 const modules = (await readdir('dist/server', { recursive: true })).filter(p => /\.(js|wasm)$/.test(p)).sort((a, b) => a === 'index.js' ? -1 : b === 'index.js' ? 1 : a.localeCompare(b)).map(p => ({ type: p.endsWith('.wasm') ? 'CompiledWasm' : 'ESModule', path: `dist/server/${p}` }));
 const mf = new Miniflare(convertV4MiniflareOptions({ workers: [{ name: "spending", modules, modulesRoot: 'dist/server', compatibilityDate: '2026-08-01', compatibilityFlags: ['nodejs_compat'],
@@ -16,7 +16,7 @@ const mf = new Miniflare(convertV4MiniflareOptions({ workers: [{ name: "spending
     calls++; await barrier;
     const body = await request.json();
     if (jevUnavailable && request.url.includes('typesafe.ai')) return WorkerResponse.json({ detail: { error_type: 'insufficient_credits' } }, { status: 402 });
-    if (request.url.includes('openrouter.ai')) return WorkerResponse.json({ model: body.model, usage: { cost: expensiveSmart ? 0.0072 : jevUnavailable ? 0.000001812 : 0.0007125, prompt_tokens: jevUnavailable ? 100 : 200, completion_tokens: expensiveSmart ? 1900 : jevUnavailable ? 1 : 150, prompt_tokens_details: { cached_tokens: 0 } }, choices: [{ message: { content: 'A' } }] });
+    if (request.url.includes('openrouter.ai')) return WorkerResponse.json({ model: body.model, usage: { cost: jevUnavailable ? 0.000001812 : 0.0007125, prompt_tokens: jevUnavailable ? 100 : 200, completion_tokens: jevUnavailable ? 1 : 150, prompt_tokens_details: { cached_tokens: 0 } }, choices: [{ message: { content: 'A' } }] });
     const answers = Object.fromEntries(Object.entries(body.questions).map(([id, q]) => { const keys = Object.keys(q.criteria); return [id, { choice: keys[0], confidence: 0.51, probabilities: Object.fromEntries(keys.map((k, i) => [k, i ? 0.49 : 0.51])) }]; }));
     return WorkerResponse.json({ model: 'jev-1.13.0', usage: { input_tokens: 100, output_tokens: 0 }, answers });
   },
@@ -87,36 +87,42 @@ try {
   assert.equal(statuses.filter(s => s === 429).length, 8);
   assert.equal(lookups, 1);
   report.results.push({ name: 'concurrent IPv6 aliases', statuses, providerCalls: calls, spurLookups: lookups });
-  const smart = await request('203.0.113.2', { inputs: ['Invoice question'], labels: ['billing', 'support'], tier: 'smart' });
-  assert.equal(smart.status, 200); const result = await smart.json();
-  assert.ok(JSON.stringify(result).includes('gemini'));
-  report.results.push({ name: 'free smart escalation', status: smart.status, model: 'google/gemini-3.8-flash' });
-  const longSmartBody = { inputs: ['Invoice question '.repeat(380)], labels: ['billing', 'support'], tier: 'smart' };
-  const longSmart = await request('203.0.113.6', longSmartBody);
-  assert.equal(longSmart.status, 200, await longSmart.text());
-  report.results.push({ name: 'free smart request beyond former JSON cutoff', bodyBytes: Buffer.byteLength(JSON.stringify(longSmartBody)), status: longSmart.status });
-  const smartGetUrl = new URL('https://classifier.dev/');
-  smartGetUrl.searchParams.set('labels', 'billing,support');
-  smartGetUrl.searchParams.set('text', longSmartBody.inputs[0]);
-  smartGetUrl.searchParams.set('tier', 'SMART');
-  const smartGet = await mf.dispatchFetch(smartGetUrl, { headers: { 'cf-connecting-ip': '203.0.113.8', accept: 'application/json' } });
-  assert.equal(smartGet.status, 200, await smartGet.clone().text());
-  const smartGetBody = await smartGet.json();
-  assert.equal(smartGetBody.tier, 'smart');
-  assert.equal(smartGetBody.escalated, true);
-  report.results.push({ name: 'free smart GET uses the same provider ceiling', status: smartGet.status });
-  expensiveSmart = true;
-  const partial = await request('203.0.113.7', { inputs: Array(20).fill('Invoice question'), labels: ['billing', 'support'], tier: 'smart' });
-  const partialBody = await partial.json();
-  assert.equal(partial.status, 200, JSON.stringify(partialBody));
-  assert.equal(partialBody.results.length, 20);
-  assert.ok(partialBody.usage.escalated > 0);
-  assert.ok(partialBody.usage.escalation_failed > 0);
-  assert.equal(partialBody.usage.escalated + partialBody.usage.escalation_failed, 20);
-  assert.equal(partialBody.results.filter(result => result.confidence !== null).length, partialBody.usage.escalation_failed);
-  expensiveSmart = false;
-  report.results.push({ name: 'smart reviews stop at provider ceiling and retain fast answers', status: partial.status,
-    escalated: partialBody.usage.escalated, escalationFailed: partialBody.usage.escalation_failed });
+  const smart = { input: 'Invoice question', labels: ['billing', 'support'], tier: 'SMART' };
+  const deniedSmart = [];
+  const callsBeforeDenied = calls;
+  for (const path of ['/v1/classify', '/', '/v1/classify/batch', '/sandbox/classify', '/v1/sandbox/classify']) {
+    const response = await request('203.0.113.2', smart, path);
+    assert.equal(response.status, 403, await response.clone().text());
+    assert.equal((await response.json()).code, 'smart_requires_paid');
+    deniedSmart.push({ method: 'POST', path, status: response.status });
+  }
+  for (const path of ['/?labels=billing,support&text=Invoice&tier=SMART', '/billing,support/Invoice?tier=smart']) {
+    const response = await mf.dispatchFetch(`https://classifier.dev${path}`, {
+      headers: { 'cf-connecting-ip': '203.0.113.2', accept: 'application/json' },
+    });
+    assert.equal(response.status, 403, await response.clone().text());
+    assert.equal((await response.json()).code, 'smart_requires_paid');
+    deniedSmart.push({ method: 'GET', path, status: response.status });
+  }
+  const mcp = await request('203.0.113.2', {
+    jsonrpc: '2.0', id: 1, method: 'tools/call',
+    params: { name: 'classify_texts', arguments: { inputs: [smart.input], labels: smart.labels, tier: 'smart' } },
+  }, '/mcp');
+  assert.equal(mcp.status, 200);
+  const { result: tool } = await mcp.json();
+  assert.equal(tool.isError, true);
+  assert.equal(tool.structuredContent.code, 'smart_requires_paid');
+  const systemOne = await request('203.0.113.2', {
+    state: 'Invoice', questions: { route: { type: 'choice', criteria: { billing: null, support: null } } }, tier: 'SMART',
+  }, '/v1/systemone');
+  assert.equal(systemOne.status, 400, await systemOne.clone().text());
+  assert.equal((await systemOne.json()).code, 'bad_tier');
+  assert.equal(calls, callsBeforeDenied);
+  const fast = await request('203.0.113.2', { ...smart, tier: 'fast' });
+  assert.equal(fast.status, 200, await fast.clone().text());
+  assert.equal((await fast.json()).usage.escalated, 0);
+  report.results.push({ name: 'public Smart denied before inference; Fast still works', rest: deniedSmart,
+    mcpCode: tool.structuredContent.code, systemOneStatus: systemOne.status, providerCallsForDenied: 0, fastStatus: fast.status });
   for (const path of ['/%76%31/skills', '/skills', '/v1/skills']) {
     assert.equal((await request('203.0.113.3', {}, path)).status, 404);
   }
@@ -126,6 +132,20 @@ try {
   const duplicate = await request('203.0.113.4', undefined, undefined, { 'idempotency-key': 'one' });
   assert.equal(duplicate.status, 409);
   report.results.push({ name: 'durable idempotency', first: first.status, duplicate: duplicate.status });
+  const rpcBatch = ['Invoice', 'Refund'].map((input, id) => ({
+    jsonrpc: '2.0', id, method: 'tools/call',
+    params: { name: 'classify_texts', arguments: { inputs: [input], labels: ['billing', 'support'] } },
+  }));
+  const mcpBatch = () => request('203.0.113.4', rpcBatch, '/mcp', { 'idempotency-key': 'classify-two' });
+  const beforeMcpBatch = calls;
+  const mcpBatchReply = await (await mcpBatch()).json();
+  assert.deepEqual(mcpBatchReply.map(reply => [reply.id, reply.result.isError]), [[0, undefined], [1, undefined]]);
+  assert.equal(calls, beforeMcpBatch + 2);
+  const replay = await (await mcpBatch()).json();
+  const replayCodes = replay.map(reply => reply.result.structuredContent.code);
+  assert.deepEqual(replayCodes, ['duplicate_request', 'duplicate_request']);
+  assert.equal(calls, beforeMcpBatch + 2);
+  report.results.push({ name: 'MCP spending keys are scoped to the batch call', successfulCalls: 2, replayCodes });
   const beforeLabels = calls;
   const labels = ['allow', 'deny'];
   const labelResponses = await Promise.all(Array.from({ length: 3 }, (_, index) => request(`203.0.113.${20 + index}`, {
@@ -163,25 +183,12 @@ try {
     decisionsAccepted: 200, providerCalls: afterLabels - beforeLabels, dimensionStatus: dimensionDenied.status, sdkStatus: sdkDenied.status, registry: storedLabels });
   const budgets = await mf.getDurableObjectNamespace('FREE_BUDGET', 'spending');
   const publicBudget = budgets.get(budgets.idFromName('free-spending'));
-  for (const [tier, amount, ip] of [['fast', 10_000_000, '203.0.113.90'], ['smart', 100_000_000, '203.0.113.91']]) {
-    const reservation = await publicBudget.fetch('https://budget/reserve', { method: 'POST', body: JSON.stringify({ ip, tier }) });
-    assert.equal(reservation.status, 200);
-    const hold = await reservation.json();
-    assert.equal(hold.amount, amount);
-    assert.equal((await publicBudget.fetch('https://budget/settle', { method: 'POST', body: JSON.stringify({ id: hold.id, used: 0 }) })).status, 200);
-  }
-  report.results.push({ name: 'free request provider ceilings', fastUsd: 0.01, smartUsd: 0.10 });
-  for (const [tier, count] of [['smart', 4], ['fast', 5]]) {
-    for (let i = 0; i < count; i++) {
-      const reservation = await publicBudget.fetch('https://budget/reserve', { method: 'POST', body: JSON.stringify({ ip: '203.0.113.88', tier }) });
-      assert.equal(reservation.status, 200);
-      const hold = await reservation.json();
-      assert.equal((await publicBudget.fetch('https://budget/settle', { method: 'POST', body: JSON.stringify({ id: hold.id, used: hold.amount }) })).status, 200);
-    }
-  }
-  const remainingSmart = await request('203.0.113.88', longSmartBody);
-  assert.equal(remainingSmart.status, 200, await remainingSmart.text());
-  report.results.push({ name: 'remaining daily allowance funds a smaller smart reservation', spentBeforeUsd: 0.45, status: remainingSmart.status });
+  const reservation = await publicBudget.fetch('https://budget/reserve', { method: 'POST', body: JSON.stringify({ ip: '203.0.113.90' }) });
+  assert.equal(reservation.status, 200);
+  const hold = await reservation.json();
+  assert.equal(hold.amount, 10_000_000);
+  assert.equal((await publicBudget.fetch('https://budget/settle', { method: 'POST', body: JSON.stringify({ id: hold.id, used: 0 }) })).status, 200);
+  report.results.push({ name: 'free request provider ceiling', fastUsd: 0.01 });
   for (let i = 0; i < 50; i++) {
     const reserved = await publicBudget.fetch('https://budget/reserve', { method: 'POST', body: JSON.stringify({ ip: '203.0.113.99' }) });
     assert.equal(reserved.status, 200);

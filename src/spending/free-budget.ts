@@ -73,7 +73,7 @@ export class FreeBudget {
     const [owner, prior] = await Promise.all([fingerprint(this.env, `${day}:${net}`), fingerprint(this.env, `${previous}:${net}`)]);
     const limits = policy(this.env);
     const id = crypto.randomUUID();
-    const ceiling = body.tier === "smart" ? limits.smartRequest : limits.fastRequest;
+    const ceiling = body.trustedSmart === true ? limits.trustedSmartRequest : limits.fastRequest;
     const daily = operator ? limits.operatorDaily : limits.daily;
     const ipDaily = operator ? limits.operatorDaily : limits.ipDaily;
     const reserve = async (commit: boolean) => this.state.storage.transaction(async tx => {

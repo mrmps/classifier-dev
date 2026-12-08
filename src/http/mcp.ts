@@ -56,7 +56,7 @@ export async function accountMcp(
               ...(original.headers.has("x-classifier-share-data") ? { "x-classifier-share-data": original.headers.get("x-classifier-share-data")! } : {}),
               authorization: original.headers.get("authorization") || "",
               "cf-connecting-ip": request.headers.get("cf-connecting-ip") || "",
-              ...(request.headers.get("idempotency-key") ? { "idempotency-key": request.headers.get("idempotency-key")! } : {}),
+              ...(original.headers.get("idempotency-key") ? { "idempotency-key": original.headers.get("idempotency-key")! } : {}),
             },
             body: JSON.stringify(body),
           }),

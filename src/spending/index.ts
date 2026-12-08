@@ -4,7 +4,7 @@ import { SpendingError, errorResponse, network, type SpendingEnv } from "./polic
 export { FreeBudget } from "./free-budget";
 export type { SpendingEnv } from "./policy";
 
-export async function withFreeSpending(request: Request, env: SpendingEnv, ctx: ExecutionContext, meter: Meter, execute: () => Promise<Response>, options: { tier: "fast" | "smart"; operator: boolean }): Promise<Response> {
+export async function withFreeSpending(request: Request, env: SpendingEnv, ctx: ExecutionContext, meter: Meter, execute: () => Promise<Response>, options: { trustedSmart: boolean; operator: boolean }): Promise<Response> {
   let hold: { id: string; amount: number; expires: number } | undefined;
   let admission: Promise<void> | undefined;
   const stub = () => {
@@ -14,7 +14,7 @@ export async function withFreeSpending(request: Request, env: SpendingEnv, ctx: 
   meter.beforeCall = () => admission ??= (async () => {
     const ip = request.headers.get("cf-connecting-ip") ?? "";
     if (!options.operator) network(ip);
-    const response = await stub().fetch("https://budget/reserve", { method: "POST", body: JSON.stringify({ ip, operator: options.operator, tier: options.tier, idempotency: request.headers.get("idempotency-key") ?? undefined }) });
+    const response = await stub().fetch("https://budget/reserve", { method: "POST", body: JSON.stringify({ ip, operator: options.operator, trustedSmart: options.trustedSmart, idempotency: request.headers.get("idempotency-key") ?? undefined }) });
     if (!response.ok) {
       const error = await response.json() as { error: string; code: string };
       throw new SpendingError(response.status, error.code, error.error, error);
@@ -24,7 +24,7 @@ export async function withFreeSpending(request: Request, env: SpendingEnv, ctx: 
   })();
   try {
     const result = await execute();
-    if (meter.permit?.error && !(options.tier === "smart" && result.ok && meter.permit.error.code === "request_spending_limit"))
+    if (meter.permit?.error && !(options.trustedSmart && result.ok && meter.permit.error.code === "request_spending_limit"))
       return errorResponse(meter.permit.error);
     // Some inference paths translate thrown provider errors; preserve admission errors.
     if (admission) await admission;

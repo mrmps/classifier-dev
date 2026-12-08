@@ -20,7 +20,7 @@ async function classify() {
   return worker.fetch(new Request("https://classifier.dev/v1/classify", {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ inputs: ["broken checkout", "missing feature"], labels: ["bug", "feature"], tier: "smart" }),
-  }), env, ctx);
+  }), env, ctx, { funded: true });
 }
 
 test("Smart preserves batch Jev tokens and adds every Gemini escalation including reasoning and cached input", async () => {

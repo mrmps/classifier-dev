@@ -1,6 +1,8 @@
 # classifier-dev (Python)
 
-Official client for [classifier.dev](https://classifier.dev): zero-shot text classification over HTTP, calibrated confidence per answer, no API key. Standard library only.
+The official [classifier.dev](https://classifier.dev) client for zero-shot text
+classification with calibrated confidence. Fast works without an API key.
+The SDK uses the standard library.
 
     pip install "classifier-dev @ git+https://github.com/mrmps/classifier-dev.git@python-v0.1.0#subdirectory=sdk/python"
 
@@ -14,12 +16,13 @@ for r in classify(["the checkout button does nothing", "love the new dark mode"]
     print(r.label, r.confidence)      # bug 0.99 / praise 0.97
 ```
 
-`Client(api_key=...)` for a partner key; `client.classify(..., tier="smart", multi=True, max_labels=2, instructions="...")`
-for the rest. `max_labels` validates and implies multi-label output. An unavailable
+For Smart, pass a paid workspace API key to `Client(api_key=...)` and call
+`client.classify(..., tier="smart", instructions="...")`.
+For multi-label output, use `multi=True` or set `max_labels`. An unavailable
 API score remains `None`. HTTP, transport and malformed-response failures raise
 `ClassifierError`: the API's message and stable `.code`
 with `.status`, `.retry_after` on 429, and `code == "network"` or `"timeout"` (status 0)
-when no answer came at all. Up to 1,000 texts per call (200 for public smart requests). Docs: https://classifier.dev/developers
+when no answer came at all. Up to 1,000 texts per call. Docs: https://classifier.dev/developers
 
 The install also puts a tiny `classify-py labels < lines` on the path, one
 `label<TAB>confidence<TAB>text` line per input; the full CLI is `npm i -g classifier-dev`.

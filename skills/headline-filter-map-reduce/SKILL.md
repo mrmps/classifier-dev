@@ -67,8 +67,8 @@ relevant       0.35  Saving another 100TB of RAM
 Act on the ends, spend the reasoning model on the middle.
 
 - **0.9 and above** — act. Drop the `not relevant`, queue the `relevant`.
-- **0.5 to 0.9** — re-ask with `--smart`, which re-runs answers under 0.7 on a
-  reasoning model and marks them `escalated`.
+- **0.5 to 0.9** — queue for review. With a paid API key in `CLASSIFY_API_KEY`,
+  use `--smart` to re-ask answers under 0.7 with a reasoning model.
 - **below 0.5** — do not drop these on a filter. Read them, or ask a person.
 
 ```

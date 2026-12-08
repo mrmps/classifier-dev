@@ -30,7 +30,7 @@ description: Route incoming support tickets to a team and an urgency in one call
 
 ## The API a skill calls
 
-classifier.dev is zero-shot text classification over plain HTTP. No key.
+classifier.dev is zero-shot text classification over HTTP. Fast works without an API key.
 
 ```
 POST https://classifier.dev/v1/classify
@@ -39,7 +39,7 @@ content-type: application/json
 {"inputs": ["text", ...],            up to 1,000 per ordinary request
  "labels": ["a", "b", ...],          2 to 100; descriptive names classify better
  "instructions": "extra criteria",   optional, one or two sentences
- "tier": "fast",                     fast (default) or smart
+ "tier": "fast",                     fast (default) or smart (paid API key required)
  "multi": true, "max_labels": 3}     optional: every label that applies
 ```
 
@@ -63,8 +63,8 @@ Response, in input order:
   likely first) and independent `scores` per label.
 - `confidence` is calibrated. Measured: answers at or above 0.9 were right
   82 to 92% of the time; answers under 0.5, 29 to 64%. Act on the sure ones,
-  route the rest to a person, a stronger model, or `tier: "smart"`, which
-  re-asks answers under 0.7 of a reasoning model (single-label only, slower).
+  route the rest to review. With a paid workspace API key, `tier: "smart"`
+  re-asks single-label answers under 0.7 with a reasoning model.
 - It is not out-of-distribution detection. If none-of-the-above is a real
   outcome, add a label such as `none of these`.
 - Scores express the model's choice among your labels; they do not validate the
@@ -74,8 +74,8 @@ Response, in input order:
   label; `?verbose=1` gives the JSON. `GET /?labels=a,b&text=...` is the same.
 - A rubric score is a choice over ordered labels: labels `1 low` ... `5 high`
   and the `scores` map is a distribution you can take the expected value of.
-- Limits per IP: 3,000 classifications a minute and 20,000 a day on fast,
-  200 and 2,000 on smart. A 429 carries `Retry-After`. Errors are
+- Standard public Fast limits per IP: 3,000 classifications a minute and
+  20,000 a day. A 429 carries `Retry-After`. Errors are
   `{"error": "...", "code": "too_few_labels"}`.
 - CLI: `npm i -g classifier-dev@0.1.3`, then `classify bug,feature,praise < items.txt`
   prints `label<TAB>confidence<TAB>text` per line; `--review 0.7` keeps only the

@@ -153,7 +153,7 @@ export function serverCard(origin: string, product: McpServer, docs: McpServer) 
   return {
     ...cardCore(origin, `${origin}/mcp`, product),
     kind: "product",
-    authentication: { type: "none", description: "Free classification needs no key. Optional Pro bearer keys give 10x rate limits per billing account; partner keys remain supported. RateLimit headers and 429s with Retry-After describe quotas." },
+    authentication: { type: "none", description: "Free Fast classification needs no key. Smart requires a funded workspace bearer key or a partner key. RateLimit headers and 429s with Retry-After describe quotas." },
     openapi: `${origin}/openapi.json`,
     relatedServers: [
       {
@@ -347,14 +347,16 @@ classifier.dev does not implement that spec's agent registration or token exchan
 
 ## Pick a method
 
-- **anonymous** — free, per IP: fast 3,000/minute and 20,000/day;
-  smart 200/minute and 2,000/day. No account or card. The TypeSafe SDK requires
+- **anonymous** — free Fast, per IP: 3,000/minute and 20,000/day. No account or card. The TypeSafe SDK requires
   an apiKey value, so use a non-empty placeholder such as "unused"; it is ignored.
 - **service_auth (workspace key)** — classifier_agent_ keys charge the workspace
   credit balance. Create and manage keys in /app/keys. Free workspaces have
-  the public ceilings, shared across keys. Paid plans raise them: Pro 10x, Scale 100x:
+  the public Fast ceilings, shared across keys. Smart requires paid workspace
+  balance or an active paid subscription. Signup credit alone uses Fast.
+  Paid plans raise them: Pro 10x, Scale 100x:
   fast 30,000/minute and 200,000/day; smart 2,000/minute and 20,000/day,
-  shared across keys and agents. Pro accepts up to 1,000 inputs per request.
+  shared across keys and agents. Funded workspaces without a subscription get
+  Pro limits. Use POST or MCP with a workspace key.
 - **service_auth (partner key)** — separately arranged limits;
   contact https://cal.com/michaelsf/coffee.
 

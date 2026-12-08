@@ -21,8 +21,8 @@ const env = {
 } as unknown as Env;
 const ctx = { waitUntil: () => {} } as unknown as ExecutionContext;
 const LONG = "The invoice was paid twice on Monday.\n\n".repeat(900); // 34,200 characters, over MAX_CHARS
-const request = (body: object, bindings = env) => worker.fetch(new Request("https://classifier.dev/v1/classify", {
-  method: "POST", body: JSON.stringify({ model: "chunklaya", ...body }) }), bindings, ctx);
+const request = (body: object, bindings = env, funded = false) => worker.fetch(new Request("https://classifier.dev/v1/classify", {
+  method: "POST", body: JSON.stringify({ model: "chunklaya", ...body }) }), bindings, ctx, { funded });
 
 type Call = { url: string; auth: string | null; body: { model: string; state: { id: string; text: string }[]; questions: Record<string, { type: string; criteria?: Record<string, null> }> } };
 
@@ -94,7 +94,7 @@ test("the long-document ceilings: characters, inputs per request, and no smart t
   const many = await request({ inputs: Array.from({ length: 21 }, () => LONG), labels: ["a", "b"] });
   expect(many.status).toBe(400);
   expect((await many.json() as { code: string }).code).toBe("too_many_inputs");
-  const smart = await request({ input: LONG, labels: ["a", "b"], tier: "smart" });
+  const smart = await request({ input: LONG, labels: ["a", "b"], tier: "smart" }, env, true);
   expect(smart.status).toBe(400);
   expect(await smart.json()).toMatchObject({ code: "bad_tier", error: expect.stringContaining("smart") });
   expect(calls).toHaveLength(0);

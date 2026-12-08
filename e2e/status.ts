@@ -46,6 +46,7 @@ const dataset = (table: string) => ({
 const env = {
   TYPESAFE_API_KEY: "PRIVATE_KEY",
   OPENROUTER_API_KEY: "PRIVATE_KEY",
+  ENTERPRISE_API_KEY: "paid-status-fixture",
   PRIVACY_SALT: "fixture",
   STATS: {
     get: async (k: string) => store.get(k) ?? null,
@@ -160,6 +161,7 @@ const classify = (tier = "fast") =>
     headers: {
       "content-type": "application/json",
       "cf-connecting-ip": "203.0.113.42",
+      ...(tier === "smart" ? { authorization: "Bearer paid-status-fixture" } : {}),
     },
     body: JSON.stringify({
       input: "PRIVATE INPUT",

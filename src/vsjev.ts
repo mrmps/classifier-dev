@@ -19,7 +19,7 @@ type Row = {
   disagreements_unsure: number;
   escalated: number;
   ms_item: number;
-  cost_per_1k: number;
+  cost_per_1k: number | null;
 };
 type Set = { n: number; unsure: number; rows: Record<string, Row> };
 
@@ -33,7 +33,7 @@ const SETS: { key: string; name: string; about: string }[] = [
 // the direct measurement; the fast run stays in the data and in the prose.
 const RUNS: { key: string; name: string }[] = [
   { key: "jev", name: "jev alone = classifier.dev fast" },
-  { key: "smart", name: "classifier.dev smart" },
+  { key: "smart", name: "classifier.dev smart (paid)" },
 ];
 
 /** An accuracy as the site prints it, so every surface rounds the same way. */
@@ -61,11 +61,6 @@ function wrap(text: string, width = 78): string[] {
 export const noiseFloor = (n: number, acc = 0.6) => 2 * Math.sqrt((acc * (1 - acc)) / n) * 100;
 const sets = () => SETS.filter((s) => VS_JEV.summary[s.key]);
 const row = (set: string, run: string) => VS_JEV.summary[set]?.rows[run];
-
-/** True when the smart tier beat Jev alone on every set measured. */
-export function smartWins() {
-  return sets().every((s) => (row(s.key, "smart")?.acc ?? 0) > (row(s.key, "jev")?.acc ?? 1));
-}
 
 /** The gain, in percentage points, per set — what the headline is allowed to say. */
 export function smartGain() {
@@ -102,16 +97,14 @@ export function vsJevText(full: boolean): string {
 
   const intro = full
     ? wrap(
-        "The fast tier is Jev, TypeSafe's decision model. The smart tier is Jev plus a " +
-          "reasoning model re-asking only the answers Jev put under 0.7 confidence. So the " +
-          "question this service has to answer is whether it beats calling Jev " +
-          `yourself. Two public test sets, ${n} items each, measured live ` +
-          `over the public API with no key on ${VS_JEV.measured}. "unsure" is accuracy on just ` +
-          "the items Jev was unsure about — the only ones the smart tier touches.",
+        "Fast uses Jev, TypeSafe's decision model. Paid Smart uses a reasoning " +
+          "model to review Jev answers below 0.7 confidence. " +
+          `Two public test sets, ${n} items each, measured live over the API on ${VS_JEV.measured}. ` +
+          `"Unsure" is accuracy on the items Jev put below 0.7 confidence.`,
       )
     : wrap(
-        "The model behind this service is Jev; the smart tier re-asks what Jev was unsure " +
-          `about. Same public test sets, ${n} items each, measured live on ${VS_JEV.measured}:`,
+        "Fast uses Jev. Paid Smart reviews uncertain Jev answers. " +
+          `Two public test sets, ${n} items each, measured live on ${VS_JEV.measured}:`,
       );
   const after = full
     ? [
@@ -119,14 +112,14 @@ export function vsJevText(full: boolean): string {
           "The fast tier is Jev, packed a thousand to a request, so the table shows one row for " +
             `both. Measured separately it scored the same within noise (fast ${fastAcc}), and ${disagree}. The smart tier re-asked ` +
             `${escalated} items and took about ${ms} ms per item amortised. Calling Jev ` +
-            `yourself costs about ${jevCost} per thousand and needs a TypeSafe key; this ` +
-            "service costs nothing and needs none.",
+            `yourself costs about ${jevCost} per thousand and needs a TypeSafe key. ` +
+            "Fast runs free without a key on classifier.dev.",
         ),
         "",
         ...wrap(
           `Read it with the noise in mind: on ${n} items, a gap under about ${floor} points ` +
             "overall is not evidence, and the unsure columns rest on fewer items still. " +
-            "Re-run: npm run vs-jev (eval/vs_jev.py).",
+            "To rerun Smart, use a funded workspace key (eval/vs_jev.py).",
         ),
       ]
     : wrap(

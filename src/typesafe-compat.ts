@@ -1,6 +1,7 @@
 import { providerFetch } from "./spending/permit";
 import { SpendingError } from "./spending/policy";
 import { normalizeLabels } from "./privacy";
+import { readTier } from "./query";
 /**
  * Wire-compatible TypeSafe API surface.
  *
@@ -19,8 +20,9 @@ function object(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
 }
 
-export function unsupportedSystemOneInput(value: unknown, imagesEnabled = false): { code: "bad_model" | "images_unsupported"; error: string } | null {
+export function unsupportedSystemOneInput(value: unknown, imagesEnabled = false): { code: "bad_model" | "bad_tier" | "images_unsupported"; error: string } | null {
   const body = object(value);
+  if (readTier(body?.tier) === "smart") return { code: "bad_tier", error: "Use POST /v1/classify with a funded workspace key for Smart classification." };
   if (body?.model === "dgemma") return { code: "bad_model", error: "This model is no longer available." };
   // Jev-Omni validates its own media, and reads it whether or not imajev is on.
   if (body?.model === "jev-omni") return null;

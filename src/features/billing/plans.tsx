@@ -164,7 +164,7 @@ export function Plans({
             <p className="text-sm text-muted-foreground">
               $0 per month ·{" "}
               {formatCreditsUsd(BILLING_PLANS.free.includedCredits)} once at
-              personal signup · 1 workspace seat. Teams do not receive free
+              personal signup · 1 workspace seat · Fast classification. Teams do not receive free
               signup credit.
             </p>
           </div>
@@ -234,6 +234,7 @@ export function Plans({
                   plan.seatLimit === null
                     ? "Unlimited workspace seats"
                     : `${plan.seatLimit} workspace seats`,
+                  "Smart classification",
                   "Agents and API access",
                   "Usage by connection",
                   "Usage charts and sampled activity",
@@ -275,7 +276,7 @@ export function Plans({
             </tbody>
           </table>
         </div>
-        <p className="text-sm text-muted-foreground">Smart reviews uncertain answers. You pay extra only for successful escalations. For example, 1 million input tokens with 50 Smart escalations cost $0.142.</p>
+        <p className="text-sm text-muted-foreground">Smart requires paid balance or an active paid subscription. You pay extra only for successful reviews of uncertain answers. For example, 1 million input tokens with 50 Smart escalations cost $0.142.</p>
         <p className="text-xs text-muted-foreground">Output tokens are free. Input usage includes text, labels and instructions. Retries, fallback routing and Smart model tokens add no separate charges. Pay-as-you-go top-ups and optional auto recharge live on the billing page.</p>
       </section>
 

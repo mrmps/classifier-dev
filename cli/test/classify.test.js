@@ -119,7 +119,7 @@ test("end to end against a mock API: single text, stdin, batching, count, 429 re
     assert.equal(r.out, "spam\n");
     assert.equal(r.code, 0);
 
-    r = await run(["--endpoint", url, "spam,ham", "-i", "be strict", "--smart"], "ham sandwich\nspam mail\nwhich?\n");
+    r = await run(["--endpoint", url, "spam,ham", "-i", "be strict", "--smart", "--api-key", "paid"], "ham sandwich\nspam mail\nwhich?\n");
     assert.deepEqual(r.out.trim().split("\n").map((l) => l.split("\t")[0]), ["ham", "spam", "spam"]);
     assert.equal(requests.at(-1).instructions, "be strict");
     assert.equal(requests.at(-1).tier, "smart");
@@ -146,11 +146,11 @@ test("end to end against a mock API: single text, stdin, batching, count, 429 re
     assert.equal(r.out, "ham\n");
     assert.match(r.err, /rate limited, retrying in 1s/);
 
-    const smartMany = Array.from({ length: 401 }, (_, i) => `smart ${i}`).join("\n");
     const smartBefore = requests.length;
-    r = await run(["--endpoint", url, "a,b", "--smart", "-q"], smartMany);
-    assert.equal(r.code, 0, r.err);
-    assert.ok(requests.slice(smartBefore).every((request) => request.inputs.length <= 200), "public smart batches stay within 200 classifications");
+    r = await run(["--endpoint", url, "a,b", "--smart", "--api-key", ""], "text\n");
+    assert.equal(r.code, 1);
+    assert.match(r.err, /--smart requires a paid workspace API key/);
+    assert.equal(requests.length, smartBefore);
   } finally {
     server.close();
   }
@@ -336,10 +336,10 @@ test("--smart reports answers the smart tier could not re-ask", async () => {
     usage: { classifications: b.inputs.length, escalated: 0, escalation_failed: b.inputs.length },
   }));
   try {
-    const r = await run(["a,b", "-s", "--endpoint", url], "one\ntwo\n");
+    const r = await run(["a,b", "-s", "--api-key", "paid", "--endpoint", url], "one\ntwo\n");
     assert.equal(r.code, 0);
     assert.match(r.err, /could not re-ask 2 uncertain answers/);
-    const m = await run(["a,b", "-s", "-m", "--endpoint", url], "one\n");
+    const m = await run(["a,b", "-s", "-m", "--api-key", "paid", "--endpoint", url], "one\n");
     assert.match(m.err, /--smart has no effect with --multi/);
   } finally { server.close(); }
 });
@@ -424,7 +424,7 @@ test("exhausted retries exit without sleeping after the final response", async (
   } finally { server.close(); }
 });
 
-test("CLASSIFY_BATCH rejects invalid values and caps smart batches", async () => {
+test("CLASSIFY_BATCH rejects invalid values and controls paid Smart batch size", async () => {
   const { server, requests, url } = await mockApi();
   try {
     for (const bad of ["0", "-1", "1.5", "NaN", "Infinity", "1001"]) {
@@ -432,12 +432,10 @@ test("CLASSIFY_BATCH rejects invalid values and caps smart batches", async () =>
       assert.equal(r.code, 1, bad);
       assert.match(r.err, /CLASSIFY_BATCH must be a whole number/);
     }
-    const r = await run(["a,b", "--smart", "--endpoint", url], "x\n", { CLASSIFY_BATCH: "500" });
-    assert.equal(r.code, 0, r.err);
-    const keyedMany = Array.from({ length: 401 }, () => "x").join("\n");
+    const keyedMany = Array.from({ length: 901 }, () => "x").join("\n");
     const before = requests.length;
     const keyed = await run(["a,b", "--smart", "--api-key", "partner", "--endpoint", url], keyedMany, { CLASSIFY_BATCH: "500" });
     assert.equal(keyed.code, 0, keyed.err);
-    assert.deepEqual(requests.slice(before).map((request) => request.inputs.length), [401], "partner-key smart calls keep their configured batch size");
+    assert.deepEqual(requests.slice(before).map((request) => request.inputs.length).sort((a, b) => a - b), [401, 500]);
   } finally { server.close(); }
 });

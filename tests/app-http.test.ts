@@ -462,6 +462,7 @@ test("insufficient provider bound and billing hold prevent any inference call", 
 });
 
 test("Smart bills actual Jev and Gemini cached/input/output tokens and emits one AE event", async () => {
+  await env.APP_DB.prepare("UPDATE app_accounts SET paid_balance=balance WHERE id='local-demo'").run();
   const points: unknown[] = [];
   env.ACCOUNT_AE = { writeDataPoint: (point) => points.push(point) };
   env.OPENROUTER_API_KEY = "openrouter-fixture";
@@ -525,6 +526,7 @@ test.each([
 });
 
 test.each(["fast", "smart"])("unconfigured %s Jev inference fails before spending and refunds", async tier => {
+  if (tier === "smart") await env.APP_DB.prepare("UPDATE app_accounts SET paid_balance=balance WHERE id='local-demo'").run();
   delete env.TYPESAFE_API_KEY;
   let calls = 0;
   globalThis.fetch = (async () => { calls++; return Response.json({ error: "Invalid credential" }, { status: 401 }); }) as typeof fetch;
@@ -537,6 +539,7 @@ test.each(["fast", "smart"])("unconfigured %s Jev inference fails before spendin
 });
 
 test("account Laya Smart charges only the actual review tokens", async () => {
+  await env.APP_DB.prepare("UPDATE app_accounts SET paid_balance=balance WHERE id='local-demo'").run();
   Object.assign(env, { LAYA_ENABLED: "true", BEAM_API_KEY: "fixture", OPENROUTER_API_KEY: "fixture", LIMITER: {
       idFromName: (name: string) => name,
       get: () => ({ fetch: async () => Response.json({ limited: false, remaining: 59 }) }),

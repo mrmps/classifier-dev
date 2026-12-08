@@ -357,9 +357,10 @@ test("normal batch and tier rejection cannot debit Laya quota", async () => {
     } }),
   } } as unknown as Env;
   const oversized = await request({ inputs: Array(201).fill(task.input), labels: task.labels, tier: "smart", processing: "bulk" }, bindings);
-  expect(oversized.status).toBe(400);
+  expect(oversized.status).toBe(403);
+  expect(await oversized.json()).toMatchObject({ code: "smart_requires_paid" });
   expect(debits).toHaveLength(0);
-  const blocked = await request({ input: task.input, labels: task.labels, tier: "smart" }, bindings);
+  const blocked = await request({ input: task.input, labels: task.labels }, bindings);
   expect(blocked.status).toBe(429);
   expect(debits.length).toBeGreaterThan(0);
   expect(debits.every(name => !name.startsWith("laya:"))).toBe(true);

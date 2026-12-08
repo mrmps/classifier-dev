@@ -123,8 +123,8 @@ findings between 0.5 and 0.9 in the job summary, where they cost nobody a
 notification. Below 0.5, say nothing. A bot that is wrong twice gets muted, so
 the threshold guards the job more than the diff.
 
-Latency is free in CI, so `"tier": "smart"` is worth it: it re-asks answers
-under 0.7 of a reasoning model. Six hunks took 1.8 seconds with one
+With a paid API key, `"tier": "smart"` re-asks answers under 0.7 with a
+reasoning model. Six hunks took 1.8 seconds with one
 escalation, against about 110ms on `fast`.
 
 ## Pitfalls

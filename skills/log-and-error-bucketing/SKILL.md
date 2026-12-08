@@ -120,8 +120,8 @@ still under 0.5: read those yourself.
 ## Step 4: the gates
 
 - **0.9 and above** — file the template under that cause.
-- **0.5 to 0.9** — file it, but show the exemplar in the report, or re-ask on
-  `--smart` (`"tier": "smart"`).
+- **0.5 to 0.9** — file it and show the exemplar in the report. With a paid
+  API key, you can re-ask with `--smart` (`"tier": "smart"`).
 - **below 0.5** — leave it in `unknown`; `--review 0.5` prints those rows.
 - **`confidence: null` with an `unscored` reason** — no comparable provider
   score is available, so leave the row for review. Scores do not validate the
