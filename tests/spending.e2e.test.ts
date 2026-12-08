@@ -315,14 +315,28 @@ test("funded HTTP classification skips Spur/free budget and bills the published 
   expect(s.stored.size).toBe(0);
 });
 
-test("public Smart requires funding before spending or provider admission", async () => {
-  const s = setup(); const calls = providers();
-  const response = await worker.fetch(request(undefined, undefined, { inputs: ["Invoice"], labels: ["billing", "support"], tier: "smart" }), s.env, s.ctx);
+test("Smart requires funding before provider admission, including with signup credit", async () => {
+  const s = setup();
+  const calls = providers();
+  const body = { inputs: ["Invoice"], labels: ["billing", "support"], tier: "SMART" };
+  const response = await worker.fetch(request(undefined, undefined, body), s.env, s.ctx);
   expect(response.status).toBe(403);
   expect(await response.json()).toMatchObject({ code: "smart_requires_paid" });
+
+  const env = { ...s.env, APP_DB: database(), APP_ACCOUNTS_ENABLED: "true", API_KEY_ENCRYPTION_KEY: "test-only-key-encryption-secret-32-characters" } as Env & AppEnv;
+  await provisionTestAccount(new Request("http://localhost/auth/demo", { headers: { origin: "http://localhost" } }), env);
+  const key = await performAction("local-demo", { type: "enroll", client: "Codex" }, env);
+  const before = await env.APP_DB.prepare("SELECT balance::text, paid_balance::text FROM app_accounts WHERE id='local-demo'").first();
+  for (const SPENDING_ENABLED of ["true", "false"]) {
+    const denied = await accountClassification(request(undefined, undefined, body, { authorization: `Bearer ${key.secret}` }), { ...env, SPENDING_ENABLED }, "API", s.ctx);
+    expect(denied?.status).toBe(403);
+    expect(await denied!.json()).toMatchObject({ code: "smart_requires_paid" });
+  }
   await s.flush();
   expect(calls).toHaveLength(0);
   expect(s.stored.size).toBe(0);
+  expect(await env.APP_DB.prepare("SELECT id FROM app_usage WHERE account_id='local-demo'").first()).toBeNull();
+  expect(await env.APP_DB.prepare("SELECT balance::text, paid_balance::text FROM app_accounts WHERE id='local-demo'").first()).toEqual(before);
 });
 
 test("an explicit provider credit refusal leaves the free allowance available for Fast fallback", async () => {
@@ -401,8 +415,9 @@ test("a current paid subscription uses its paid allowance without a purchased to
   await env.APP_DB.prepare("UPDATE app_accounts SET billing_plan='pro',reset_at=?,paid_balance=0 WHERE id='local-demo'").bind(new Date(Date.now()+86400000).toISOString()).run();
   const key = await performAction('local-demo', { type: 'enroll', client: 'Codex' }, env);
   providers();
-  const response = await accountClassification(request(undefined, undefined, undefined, { authorization: `Bearer ${key.secret}` }), env, 'API', s.ctx);
+  const response = await accountClassification(request(undefined, undefined, { input: "Invoice", labels: ["billing", "support"], tier: "SMART" }, { authorization: `Bearer ${key.secret}` }), env, 'API', s.ctx);
   expect(response?.status).toBe(200); await s.flush();
+  expect(response!.headers.get("ratelimit-limit")).toBe("2000");
   expect(s.stored.size).toBe(0);
 });
 
