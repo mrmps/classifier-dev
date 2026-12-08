@@ -35,9 +35,9 @@ UNSURE = 0.7  # the smart tier re-asks below this; mirrors ESCALATE_BELOW in src
 
 def post(url, body, api_key, timeout=300):
     headers = {"content-type": "application/json", "user-agent": "classifier-dev-eval/vs_jev"}
-    if api_key:
-        headers["authorization"] = f"Bearer {api_key}"
     req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers)
+    if api_key:
+        req.add_unredirected_header("Authorization", f"Bearer {api_key}")
     t = time.time()
     try:
         res = urllib.request.urlopen(req, timeout=timeout)
@@ -177,8 +177,12 @@ def main():
     # eval/data is gitignored (it holds the raw per-item runs), so the summary
     # the worker imports lives in src/, where it is tracked and deployed.
     doc = {"measured": time.strftime("%Y-%m-%d"), "summary": summary}
-    for path in (RESULTS / "vs-jev-summary.json", HERE.parent / "src" / "vs-jev.json"):
-        json.dump(doc, open(path, "w"), indent=1)
+    paths = [RESULTS / "vs-jev-summary.json"]
+    if args.dataset == "all" and args.tier == "both":
+        paths.append(HERE.parent / "src" / "vs-jev.json")
+    for path in paths:
+        with path.open("w") as output:
+            json.dump(doc, output, indent=1)
         print(f"written {path}")
 
 

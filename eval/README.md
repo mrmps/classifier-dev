@@ -16,12 +16,11 @@ the multi-label set.
 
 The deployed worker runs against `single.py`'s cached Jev measurements,
 or a fresh Jev run when `TYPESAFE_API_KEY` is set. Live Smart runs require
-a paid API key in `CLASSIFY_API_KEY`. Running without `--tier` uses both tiers. Reports accuracy overall and on the items Jev put
-under 0.7 confidence — the only items the smart tier touches — plus agreement
-with Jev, how many were re-asked, latency and cost. Writes the summary to
-`src/vs-jev.json` (tracked; `src/vsjev.ts` imports it), so the table on the
-site is the measurement, not a transcription of it. The raw per-item runs stay
-under `data/results/`, ignored like the rest of `data/`.
+a paid API key in `CLASSIFY_API_KEY`. The report shows overall accuracy,
+accuracy on Jev answers below 0.7 confidence, agreement with Jev, reviews,
+latency and cost. Raw results and the summary go in `data/results/`.
+Running both tiers on all datasets also refreshes the site's tracked
+`src/vs-jev.json`.
 
 ## Multi-label
 
