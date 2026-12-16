@@ -108,7 +108,7 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
       UPDATE app_agents a SET used=a.used+h.credits FROM held h,debited d WHERE a.id=h.agent_id AND d.id=h.account_id RETURNING a.id
     ) SELECT h.account_id,h.agent_id,h.credits,(o.funded OR o.sponsored) AS funded,o.billing_plan
       FROM held h JOIN admission o ON o.id=h.account_id JOIN agent k ON k.id=h.agent_id`)
-      .bind(env.SPONSORED_CLASSIFICATION_WORKSPACE_ID ?? null, keyHash, quote, CREDITS_PER_DOLLAR, quote,
+      .bind(env.SPONSORED_CLASSIFICATION_WORKSPACE_ID || null, keyHash, quote, CREDITS_PER_DOLLAR, quote,
         id, items, quote, now(), quote, `${source} · ${scrape ? "URL classification" : "Classification"}`, idempotencyHash, decisions,
         !!scrape, quote, smart || longContext || !!scrape)
       .first<{ account_id: string; agent_id: string; credits: number; funded: boolean; billing_plan: string }>();

@@ -238,11 +238,15 @@ try {
   await db.prepare("UPDATE app_accounts SET billing_hold=FALSE WHERE id='local-demo'").run();
   await db.prepare("UPDATE app_agents SET status='paused' WHERE account_id='local-demo'").run();
   assert.equal((await send(textRequest)).response.status, 403);
+  await db.prepare("UPDATE app_agents SET status='connected' WHERE account_id='local-demo'").run();
+  await db.prepare("UPDATE app_accounts SET balance=0 WHERE id='local-demo'").run();
+  Object.assign(env, { SPONSORED_CLASSIFICATION_WORKSPACE_ID: "" });
+  assert.equal((await send(textRequest)).response.status, 402);
   assert.equal(providerCalls, callsBeforeDenied);
   assert.equal((await grants()).results.length, 2);
   report.results.push({ name: "internal credit replenishes only the configured workspace", sponsored: sponsored.response.status,
     duplicateStatuses: repeated.map(result => result.response.status), otherWorkspace: denied.response.status,
-    otherBalance: otherBalance?.balance, heldWorkspace: 402, pausedKey: 403, grants: (await grants()).results });
+    otherBalance: otherBalance?.balance, heldWorkspace: 402, pausedKey: 403, disabledSponsorship: 402, grants: (await grants()).results });
 } finally {
   await mkdir("captures", { recursive: true });
   await writeFile(artifact, JSON.stringify(report, null, 2));
