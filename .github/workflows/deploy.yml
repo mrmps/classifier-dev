@@ -177,12 +177,13 @@ jobs:
           JEVOMNI_URL: ${{ secrets.JEVOMNI_URL }}
           JEVOMNI_TOKEN: ${{ secrets.JEVOMNI_TOKEN }}
           MARKET_DATABASE_URL: ${{ secrets.MARKET_DATABASE_URL }}
+          SPONSORED_CLASSIFICATION_WORKSPACE_ID: ${{ secrets.SPONSORED_CLASSIFICATION_WORKSPACE_ID }}
         run: |
           node --input-type=module -e '
             import { writeFileSync } from "node:fs";
-            const { DATABASE_URL, CHUNKLAYA_URL, CHUNKLAYA_TOKEN, JEVOMNI_URL, JEVOMNI_TOKEN, MARKET_DATABASE_URL } = process.env;
+            const { DATABASE_URL, CHUNKLAYA_URL, CHUNKLAYA_TOKEN, JEVOMNI_URL, JEVOMNI_TOKEN, MARKET_DATABASE_URL, SPONSORED_CLASSIFICATION_WORKSPACE_ID } = process.env;
             writeFileSync(process.env.RUNNER_TEMP + "/classifier-secrets.json",
-              JSON.stringify({ DATABASE_URL, ...(CHUNKLAYA_URL && CHUNKLAYA_TOKEN ? { CHUNKLAYA_URL, CHUNKLAYA_TOKEN } : {}), ...(JEVOMNI_URL && JEVOMNI_TOKEN ? { JEVOMNI_URL, JEVOMNI_TOKEN } : {}), ...(MARKET_DATABASE_URL ? { MARKET_DATABASE_URL } : {}) }), { mode: 0o600 });
+              JSON.stringify({ DATABASE_URL, ...(CHUNKLAYA_URL && CHUNKLAYA_TOKEN ? { CHUNKLAYA_URL, CHUNKLAYA_TOKEN } : {}), ...(JEVOMNI_URL && JEVOMNI_TOKEN ? { JEVOMNI_URL, JEVOMNI_TOKEN } : {}), ...(MARKET_DATABASE_URL ? { MARKET_DATABASE_URL } : {}), ...(SPONSORED_CLASSIFICATION_WORKSPACE_ID ? { SPONSORED_CLASSIFICATION_WORKSPACE_ID } : {}) }), { mode: 0o600 });
           '
           npx wrangler deploy --secrets-file "$RUNNER_TEMP/classifier-secrets.json"
 
