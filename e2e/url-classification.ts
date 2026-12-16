@@ -202,7 +202,11 @@ try {
   assert.equal(providerCalls, earlierCalls);
 
   Object.assign(env, { SPONSORED_CLASSIFICATION_WORKSPACE_ID: "local-demo" });
-  const sponsored = await send({ ...textRequest, tier: "smart" });
+  const smartWithoutFunding = await send({ ...textRequest, tier: "smart" });
+  assert.equal(smartWithoutFunding.response.status, 403);
+  assert.equal(smartWithoutFunding.data.code, "smart_requires_paid");
+  assert.equal(providerCalls, earlierCalls);
+  const sponsored = await send(textRequest);
   assert.equal(sponsored.response.status, 200, JSON.stringify(sponsored.data));
   assert.equal(sponsored.data.results[0].label, "renewing");
   const ledger = await db.prepare("SELECT account_id,status,paid_credits FROM app_usage WHERE id=?")
@@ -244,7 +248,8 @@ try {
   assert.equal((await send(textRequest)).response.status, 402);
   assert.equal(providerCalls, callsBeforeDenied);
   assert.equal((await grants()).results.length, 2);
-  report.results.push({ name: "internal credit replenishes only the configured workspace", sponsored: sponsored.response.status,
+  report.results.push({ name: "internal credit replenishes Fast classification only for the configured workspace", sponsored: sponsored.response.status,
+    smartWithoutFunding: smartWithoutFunding.response.status,
     duplicateStatuses: repeated.map(result => result.response.status), otherWorkspace: denied.response.status,
     otherBalance: otherBalance?.balance, heldWorkspace: 402, pausedKey: 403, disabledSponsorship: 402, grants: (await grants()).results });
 } finally {
