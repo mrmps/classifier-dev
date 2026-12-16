@@ -202,7 +202,7 @@ try {
   assert.equal(providerCalls, earlierCalls);
 
   Object.assign(env, { SPONSORED_CLASSIFICATION_WORKSPACE_ID: "local-demo" });
-  const sponsored = await send(textRequest);
+  const sponsored = await send({ ...textRequest, tier: "smart" });
   assert.equal(sponsored.response.status, 200, JSON.stringify(sponsored.data));
   assert.equal(sponsored.data.results[0].label, "renewing");
   const ledger = await db.prepare("SELECT account_id,status,paid_credits FROM app_usage WHERE id=?")
