@@ -193,6 +193,60 @@ try {
     assert.equal(scrapeCalls, calls);
   }
   report.results.push({ name: "insufficient balance and unfunded workspace incur no provider cost", status: "passed" });
+
+  const textRequest = { input: "This contract renews annually.", labels: ["renewing", "not-renewing"] };
+  await db.prepare("UPDATE app_accounts SET balance=0,paid_balance=0 WHERE id='local-demo'").run();
+  const sponsoredKey = secret;
+  const earlierCalls = providerCalls;
+  assert.equal((await send(textRequest)).response.status, 402);
+  assert.equal(providerCalls, earlierCalls);
+
+  Object.assign(env, { SPONSORED_CLASSIFICATION_WORKSPACE_ID: "local-demo" });
+  const sponsored = await send({ ...textRequest, tier: "smart" });
+  assert.equal(sponsored.response.status, 200, JSON.stringify(sponsored.data));
+  assert.equal(sponsored.data.results[0].label, "renewing");
+  const ledger = await db.prepare("SELECT account_id,status,paid_credits FROM app_usage WHERE id=?")
+    .bind(sponsored.response.headers.get("x-request-id")).first();
+  assert.deepEqual(ledger, { account_id: "local-demo", status: "completed", paid_credits: 0 });
+  const grants = () => db.prepare("SELECT account_id,credits,amount_cents FROM app_transactions WHERE kind='internal_credit'")
+    .all<{ account_id: string; credits: number; amount_cents: number }>();
+  const firstGrants = (await grants()).results;
+  assert.equal(firstGrants.length, 1);
+  assert.equal(firstGrants[0]?.account_id, "local-demo");
+  assert.equal(firstGrants[0]?.amount_cents, 0);
+  assert.ok(firstGrants[0]!.credits > 0);
+
+  // Exhaust the first grant and retry concurrently with the same idempotency key.
+  await db.prepare("UPDATE app_accounts SET balance=0 WHERE id='local-demo'").run();
+  const repeated = await Promise.all([send(textRequest, "sponsored-retry"), send(textRequest, "sponsored-retry")]);
+  assert.deepEqual(repeated.map(result => result.response.status).sort(), [200, 409]);
+  assert.equal((await grants()).results.length, 2);
+
+  await db.prepare("INSERT INTO app_accounts(id,email,name,reset_at,created_at) VALUES(?,?,?,?,?)")
+    .bind("other-workspace", "other@example.test", "Another workspace", new Date().toISOString(), new Date().toISOString()).run();
+  secret = String((await performAction("other-workspace", { type: "enroll", client: "Codex" }, env)).secret);
+  const callsBeforeDenied = providerCalls;
+  const denied = await send({ ...textRequest, workspaceId: "local-demo", accountId: "local-demo" });
+  assert.equal(denied.response.status, 402);
+  assert.equal(denied.data.code, "insufficient_balance");
+  const otherBalance = await db.prepare("SELECT balance FROM app_accounts WHERE id='other-workspace'").first();
+  assert.equal(otherBalance?.balance, 0);
+
+  secret = sponsoredKey;
+  await db.prepare("UPDATE app_accounts SET billing_hold=TRUE WHERE id='local-demo'").run();
+  assert.equal((await send(textRequest)).response.status, 402);
+  await db.prepare("UPDATE app_accounts SET billing_hold=FALSE WHERE id='local-demo'").run();
+  await db.prepare("UPDATE app_agents SET status='paused' WHERE account_id='local-demo'").run();
+  assert.equal((await send(textRequest)).response.status, 403);
+  await db.prepare("UPDATE app_agents SET status='connected' WHERE account_id='local-demo'").run();
+  await db.prepare("UPDATE app_accounts SET balance=0 WHERE id='local-demo'").run();
+  Object.assign(env, { SPONSORED_CLASSIFICATION_WORKSPACE_ID: "" });
+  assert.equal((await send(textRequest)).response.status, 402);
+  assert.equal(providerCalls, callsBeforeDenied);
+  assert.equal((await grants()).results.length, 2);
+  report.results.push({ name: "internal credit replenishes only the configured workspace", sponsored: sponsored.response.status,
+    duplicateStatuses: repeated.map(result => result.response.status), otherWorkspace: denied.response.status,
+    otherBalance: otherBalance?.balance, heldWorkspace: 402, pausedKey: 403, disabledSponsorship: 402, grants: (await grants()).results });
 } finally {
   await mkdir("captures", { recursive: true });
   await writeFile(artifact, JSON.stringify(report, null, 2));

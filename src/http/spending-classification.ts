@@ -13,7 +13,7 @@ import { boundedRequest } from "../spending";
 import { SMART_PAYMENT_MESSAGE, SpendingError, errorResponse, fingerprint, policy } from "../spending/policy";
 import { writeAccountAnalytics } from "../server/analytics/write";
 import { maybeAutoTopUp } from "../server/auto-top-up";
-import { rateLimitMultiplier } from "../lib/billing";
+import { CREDITS_PER_DOLLAR, rateLimitMultiplier } from "../lib/billing";
 import { typeSafeDecisionCount, unsupportedSystemOneInput } from "../typesafe-compat";
 import { FUNDED_WORKSPACE_SQL } from "../server/usage";
 import { readTier } from "../query";
@@ -83,20 +83,34 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
     const idempotencyHash = idem ? await fingerprint(env, `account-idempotency:${idem}`) : null;
     const reserveStarted = Date.now();
     const result = await env.APP_DB.prepare(`WITH owner AS (
-      SELECT a.id,a.balance,a.paid_balance,a.billing_plan,${FUNDED_WORKSPACE_SQL} AS funded,k.id AS agent_id FROM app_accounts a JOIN app_agents k ON k.account_id=a.id
+      SELECT a.id,a.balance,a.paid_balance,a.billing_plan,${FUNDED_WORKSPACE_SQL} AS funded,k.id AS agent_id,
+        COALESCE(a.id=?::text,FALSE) AS sponsored
+      FROM app_accounts a JOIN app_agents k ON k.account_id=a.id
       WHERE k.token_hash=? AND k.status IN ('pending','connected') AND NOT a.billing_hold FOR UPDATE OF a
+    ), admission AS (
+      SELECT *, CASE WHEN sponsored AND (balance<=0 OR balance-paid_balance<?::bigint)
+        THEN GREATEST(?::bigint,?::bigint-(balance-paid_balance),1-balance) ELSE 0 END AS internal_credits
+      FROM owner
     ), held AS (
       INSERT INTO app_usage(id,account_id,agent_id,items,credits,status,created_at,paid_credits,usage_type,metering_mode,idempotency_key,classifications)
       SELECT ?,id,agent_id,?,?::bigint,'pending',?,
-        GREATEST(0,?::bigint-(balance-paid_balance)),?,'tokens',?,?
-      FROM owner WHERE balance>0 AND ((funded AND NOT ?::boolean) OR balance>=?) AND (NOT ?::boolean OR funded) ON CONFLICT DO NOTHING RETURNING *
+        GREATEST(0,?::bigint-(balance+internal_credits-paid_balance)),?,'tokens',?,?
+      FROM admission WHERE sponsored OR (balance>0 AND ((funded AND NOT ?::boolean) OR balance>=?) AND (NOT ?::boolean OR funded))
+      ON CONFLICT DO NOTHING RETURNING *
+    ), credited AS (
+      INSERT INTO app_transactions(id,account_id,idempotency_key,kind,amount_cents,credits,created_at)
+      SELECT h.id,h.account_id,'classification-grant:'||h.id,'internal_credit',0,o.internal_credits,h.created_at
+      FROM held h JOIN admission o ON o.id=h.account_id WHERE o.internal_credits>0
     ), debited AS (
-      UPDATE app_accounts a SET balance=a.balance-h.credits,paid_balance=a.paid_balance-h.paid_credits
-      FROM held h WHERE a.id=h.account_id RETURNING a.id
+      UPDATE app_accounts a SET balance=a.balance+o.internal_credits-h.credits,paid_balance=a.paid_balance-h.paid_credits
+      FROM held h JOIN admission o ON o.id=h.account_id WHERE a.id=h.account_id RETURNING a.id
     ), agent AS (
       UPDATE app_agents a SET used=a.used+h.credits FROM held h,debited d WHERE a.id=h.agent_id AND d.id=h.account_id RETURNING a.id
-    ) SELECT h.account_id,h.agent_id,h.credits,o.funded,o.billing_plan FROM held h JOIN owner o ON o.id=h.account_id JOIN agent k ON k.id=h.agent_id`)
-      .bind(keyHash, id, items, quote, now(), quote, `${source} · ${scrape ? "URL classification" : "Classification"}`, idempotencyHash, decisions, !!scrape, quote, smart || longContext || !!scrape)
+    ) SELECT h.account_id,h.agent_id,h.credits,(o.funded OR o.sponsored) AS funded,o.billing_plan
+      FROM held h JOIN admission o ON o.id=h.account_id JOIN agent k ON k.id=h.agent_id`)
+      .bind(env.SPONSORED_CLASSIFICATION_WORKSPACE_ID || null, keyHash, quote, CREDITS_PER_DOLLAR, quote,
+        id, items, quote, now(), quote, `${source} · ${scrape ? "URL classification" : "Classification"}`, idempotencyHash, decisions,
+        !!scrape, quote, smart || longContext || !!scrape)
       .first<{ account_id: string; agent_id: string; credits: number; funded: boolean; billing_plan: string }>();
     if (!result) {
       const reason = await env.APP_DB.prepare(`SELECT k.status,a.billing_hold,

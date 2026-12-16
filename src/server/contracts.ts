@@ -31,7 +31,7 @@ export interface BillingSnapshot {
   transactions: Array<{
     id: string;
     createdAt: string;
-    kind: "top_up" | "subscription" | "auto_top_up";
+    kind: "top_up" | "subscription" | "auto_top_up" | "internal_credit" | "internal_credit_adjustment";
     amountCents: number;
     credits: number;
     status: "confirmed";

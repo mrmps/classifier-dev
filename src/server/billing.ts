@@ -42,7 +42,7 @@ export async function billingSnapshot(
     .bind(accountId)
     .all<{
       id: string;
-      kind: "top_up" | "subscription" | "auto_top_up";
+      kind: BillingSnapshot["transactions"][number]["kind"];
       amount_cents: number;
       credits: number;
       created_at: string;

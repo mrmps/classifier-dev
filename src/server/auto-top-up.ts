@@ -13,6 +13,7 @@ const FAILURE_COOLDOWN_MS = 60 * 60 * 1000;
  * so no sequence of concurrent settlements can double-charge or exceed the cap.
  * The wallet itself is only ever credited by invoice-verified reconciliation. */
 export async function maybeAutoTopUp(env: AutumnEnv, accountId: string): Promise<boolean> {
+  if (env.SPONSORED_CLASSIFICATION_WORKSPACE_ID && accountId === env.SPONSORED_CLASSIFICATION_WORKSPACE_ID) return false;
   if (env.APP_ACCOUNTS_ENABLED !== "true" || !env.AUTUMN_SECRET_KEY || !env.AUTUMN_TOPUP_PLAN_ID) return false;
   const now = new Date();
   const claim = await env.APP_DB.prepare(`INSERT INTO app_auto_topup_attempts(id,account_id,month,amount_cents,created_at)
@@ -65,7 +66,9 @@ export async function maybeAutoTopUp(env: AutumnEnv, accountId: string): Promise
 export async function sweepAutoTopUps(env: AutumnEnv): Promise<{ attempted: number }> {
   if (env.APP_ACCOUNTS_ENABLED !== "true" || !env.AUTUMN_SECRET_KEY || !env.AUTUMN_TOPUP_PLAN_ID) return { attempted: 0 };
   const candidates = await env.APP_DB.prepare(`SELECT id FROM app_accounts
-    WHERE auto_top_up_enabled=1 AND NOT billing_hold AND balance<auto_top_up_threshold_cents::bigint*1000 LIMIT 5`)
+    WHERE auto_top_up_enabled=1 AND NOT billing_hold AND balance<auto_top_up_threshold_cents::bigint*1000
+      AND id IS DISTINCT FROM ?::text LIMIT 5`)
+    .bind(env.SPONSORED_CLASSIFICATION_WORKSPACE_ID || null)
     .all<{ id: string }>();
   let attempted = 0;
   for (const candidate of candidates.results) {

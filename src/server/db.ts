@@ -129,6 +129,7 @@ export interface AppEnv extends AccountAnalyticsEnv {
   API_KEY_ENCRYPTION_KEY?: string;
   BILLING_SIGNING_KEY?: string;
   APP_ACCOUNTS_ENABLED?: string;
+  SPONSORED_CLASSIFICATION_WORKSPACE_ID?: string;
   API_KEY_RATE_LIMIT_MULTIPLIERS?: string;
   AUTUMN_SECRET_KEY?: string;
   AUTUMN_WEBHOOK_SECRET?: string;
