@@ -13,14 +13,13 @@ jobs:
         working-directory: cli
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           registry-url: https://registry.npmjs.org
+          package-manager-cache: false
       - run: node --test
       - run: |
           test "cli-v$(node -p 'require("./package.json").version')" = "${GITHUB_REF_NAME}" \
             || { echo "tag ${GITHUB_REF_NAME} does not match package.json"; exit 1; }
       - run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
