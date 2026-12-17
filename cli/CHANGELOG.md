@@ -3,7 +3,7 @@
 All notable changes to the `classify` CLI. Semver; the API it talks to is
 versioned separately at https://classifier.dev.
 
-## Unreleased
+## 0.1.5 — 2026-12-17
 
 - `--smart` requires a paid workspace or eligible partner API key. Removed
   the public Smart batching limits.
