@@ -1,3 +1,4 @@
+import { classifierLongEnabled, isClassifierLong, validateClassifierLong, LONG_REQUEST_BYTES } from "../classifier-long";
 import { imajevEnabled, isImageRequest } from "../imajev";
 import { isJevomniRequest } from "../jevomni";
 import { scrapeOptions, scrapeArticle, SCRAPE_NANODOLLARS, SCRAPE_PRICE, type Article } from "../scrape";
@@ -22,13 +23,23 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
   const requestStarted = Date.now();
   try {
     if (env.APP_ACCOUNTS_ENABLED !== "true") throw new AppError(503, "Account credentials are disabled.");
-    request = await boundedRequest(request);
-    const text = await request.clone().text();
+    const systemOne = new URL(request.url).pathname === "/v1/systemone";
+    const extended = systemOne && classifierLongEnabled(env);
+    request = await boundedRequest(request, extended ? LONG_REQUEST_BYTES : undefined);
+    const text = await (extended ? request : request.clone()).text();
     const requestReadAt = Date.now();
     let body: Record<string, unknown>;
     try { body = JSON.parse(text); } catch { throw new AppError(400, "Send valid JSON."); }
     if (!body || typeof body !== "object" || Array.isArray(body)) throw new AppError(400, "Send a JSON object.");
-    const systemOne = new URL(request.url).pathname === "/v1/systemone";
+    const classifierLong = systemOne && isClassifierLong(body);
+    if (classifierLong) {
+      if (!extended) throw new SpendingError(503, "classifier_long_unavailable", "Classifier Long is not enabled.");
+      validateClassifierLong(body);
+    } else if (extended) {
+      if (new TextEncoder().encode(text).length > 1_000_000)
+        throw new SpendingError(413, "payload_too_large", "The maximum request body is 1 MB.");
+      request = new Request(request.url, { method: "POST", headers: request.headers, body: text, signal: request.signal });
+    }
     const tier = systemOne ? "fast" : readTier(body.tier);
     const smart = tier === "smart";
     const unsupported = systemOne ? unsupportedSystemOneInput(body, imajevEnabled(env)) : null;
@@ -44,7 +55,7 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
         throw new SpendingError(400, "invalid_request", "items requires dimensions; use input or inputs for label classification.");
     }
     const inputs = body.inputs ?? body.items ?? body.input;
-    const items = new URL(request.url).pathname === "/v1/systemone" ? typeSafeDecisionCount(text) : Array.isArray(inputs) ? inputs.length : 1;
+    const items = classifierLong ? Object.keys(body.questions as object).length : systemOne ? typeSafeDecisionCount(text) : Array.isArray(inputs) ? inputs.length : 1;
     if (items < 1 || items > 10000) throw new AppError(400, "Invalid item count.");
     const limits = policy(env);
     const id = crypto.randomUUID();
@@ -75,7 +86,7 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
     }
     const trial = body.model === "laya" || body.model === "kev" || body.model === "chunklaya";
     const quotedCharge = contextTokens !== undefined ? longContextCharge(contextTokens)
-      : classificationCharge(trial ? 0 : 65536 * decisions, smart ? decisions : 0);
+      : classificationCharge(trial ? 0 : 65536 * (classifierLong ? 1 : decisions), smart ? decisions : 0);
     const classificationBound = scrape && longContextCharge(LONG_CONTEXT_MAX_TOKENS).nanodollars > quotedCharge.nanodollars
       ? longContextCharge(LONG_CONTEXT_MAX_TOKENS).nanodollars : quotedCharge.nanodollars;
     const quote = Number((classificationBound + BigInt(scrape ? SCRAPE_NANODOLLARS : 0) + 9999n) / 10000n);
@@ -110,7 +121,7 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
       FROM held h JOIN admission o ON o.id=h.account_id JOIN agent k ON k.id=h.agent_id`)
       .bind(tier === "fast" ? env.SPONSORED_CLASSIFICATION_WORKSPACE_ID || null : null, keyHash, quote, CREDITS_PER_DOLLAR, quote,
         id, items, quote, now(), quote, `${source} · ${scrape ? "URL classification" : "Classification"}`, idempotencyHash, decisions,
-        !!scrape, quote, smart || longContext || !!scrape)
+        !!scrape, quote, smart || longContext || classifierLong || !!scrape)
       .first<{ account_id: string; agent_id: string; credits: number; funded: boolean; billing_plan: string }>();
     if (!result) {
       const reason = await env.APP_DB.prepare(`SELECT k.status,a.billing_hold,
@@ -123,7 +134,7 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
       if (reason.request_id) throw new SpendingError(409, "duplicate_request", "This workspace already admitted the idempotency key.", { requestId: reason.request_id });
       if (smart && !reason.funded) throw new SpendingError(403, "smart_requires_paid", SMART_PAYMENT_MESSAGE);
       if (scrape && !reason.funded) throw new SpendingError(402, "scrape_payment_required", "URL scraping requires paid credits or an active paid subscription.");
-      if (longContext && !reason.funded) throw new SpendingError(402, "long_context_payment_required", "Long context requires a funded workspace: add paid credits or use an active paid subscription. Signup credit alone does not qualify.");
+      if ((longContext || classifierLong) && !reason.funded) throw new SpendingError(402, "long_context_payment_required", "Long context requires a funded workspace: add paid credits or use an active paid subscription. Signup credit alone does not qualify.");
       throw new SpendingError(402, "insufficient_balance", reason.billing_hold ? "Workspace billing is awaiting review; funds remain held." : "The workspace cannot fund a new request. Add funds to clear any debt or cover the free-credit reservation, or wait for in-flight reservations to settle.", { reservationUsd: quote / 100000 });
     }
     const meter = newMeter();
@@ -146,7 +157,7 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
         }
         request = new Request(request.url, { method: "POST", headers: request.headers, body: JSON.stringify(body), signal: request.signal });
       }
-      response = await worker.fetch(request, env as Env, ctx, { meter, account: { id: result.account_id, multiplier: rateLimitMultiplier(result.billing_plan, result.funded, keyHash, env.API_KEY_RATE_LIMIT_MULTIPLIERS) }, funded: result.funded });
+      response = await worker.fetch(request, env as Env, ctx, { meter, ...(classifierLong ? { longBody: body, spending: true } : {}), account: { id: result.account_id, multiplier: rateLimitMultiplier(result.billing_plan, result.funded, keyHash, env.API_KEY_RATE_LIMIT_MULTIPLIERS) }, funded: result.funded });
       if (permit?.error && !(response.ok && permit.error.code === "request_spending_limit")) response = errorResponse(permit.error);
     } catch (error) {
       response = error instanceof SpendingError ? errorResponse(error) : Response.json({ error: "Classification failed." }, { status: 502 });

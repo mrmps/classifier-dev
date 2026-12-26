@@ -48,7 +48,7 @@ export async function withFreeSpending(request: Request, env: SpendingEnv, ctx: 
     }
   }
 }
-export async function boundedRequest(request: Request): Promise<Request> {
+export async function boundedRequest(request: Request, limit = 1_000_000): Promise<Request> {
   if ((request.headers.get("idempotency-key")?.length ?? 0) > 200)
     throw new SpendingError(400, "invalid_request", "Idempotency-Key must contain at most 200 characters.");
   if (!request.body) return request;
@@ -59,7 +59,7 @@ export async function boundedRequest(request: Request): Promise<Request> {
     const { value, done } = await reader.read();
     if (done) break;
     size += value.byteLength;
-    if (size > 1_000_000) { await reader.cancel(); throw new SpendingError(413, "payload_too_large", "The maximum request body is 1 MB."); }
+    if (size > limit) { await reader.cancel(); throw new SpendingError(413, "payload_too_large", limit === 1_000_000 ? "The maximum request body is 1 MB." : "The maximum request body is 16 MiB."); }
     chunks.push(value);
   }
   const body = new Uint8Array(size); let offset = 0;

@@ -133,6 +133,40 @@ TYPESAFE SDK COMPATIBILITY
   credentials. GET /v1/models is public and does not spend quota or credits.
   The corresponding HTTP resources are POST /v1/systemone and GET /v1/models.
 
+LONG STATE WITH SYSTEM ONE
+
+  When GET /v1/models lists classifier-long, send POST /v1/systemone with
+  a funded workspace key and up to 16 MiB of UTF-8 JSON. For example,
+
+    {
+      "model": "classifier-long",
+      "state": "10:00 dispatch. 11:15 delivery confirmed. Deadline was noon.",
+      "questions": {
+        "done": {"type": "noul", "instructions": "Was delivery confirmed?"},
+        "status": {"type": "choice", "instructions": "What happened?",
+                   "criteria": {"delivered": null, "lost": null}},
+        "delay": {"type": "score", "instructions": "Rate the delay.",
+                  "criteria": ["on time", "one day late", "later"]}
+      }
+    }
+
+  State can be nonempty text, an object or an array. Ask 1 to 10 named
+  questions. Use up to 128 characters per name and 4096 per question
+  including its rubric. Choice takes 2 to 32 labels with text or null
+  descriptions. Score takes 2 to 10 ordered descriptions.
+
+  Each answer includes evidence, an array of up to three source excerpts.
+  Each excerpt has text, start (inclusive), end (exclusive) and score.
+  Offsets count Unicode code points in the text or compact JSON state.
+  The score estimates excerpt relevance. Check the excerpts before relying
+  on an answer. Evidence may be empty or miss relevant parts of the state.
+
+  The selector reads the full state and sends selected passages and
+  questions to TypeSafe. Usage and billing reflect the packed input
+  ($0.042 per million input tokens), including evidence selection questions.
+  Classifier.dev never saves these requests for training, even with
+  share_data enabled. Usage and billing metadata are recorded.
+
 IMAGE CLASSIFICATION
 
   Use POST /v1/systemone with model: "imajev-4b", one or two images and

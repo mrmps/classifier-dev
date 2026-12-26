@@ -135,6 +135,14 @@ const TYPESAFE_QUESTION = {
 const TYPESAFE_ANSWER = {
   type: "object",
   properties: {
+    evidence: {
+      type: "array", maxItems: 3,
+      description: "Classifier Long only. Selected excerpts with Unicode code point offsets in the text or compact JSON state. The end is exclusive. An empty array indicates no selected support.",
+      items: { type: "object", required: ["text", "start", "end", "score"], properties: {
+        text: { type: "string" }, start: { type: "integer", minimum: 0 }, end: { type: "integer", minimum: 1 },
+        score: { type: "number", minimum: 0, maximum: 1, description: "Excerpt selection probability." },
+      } },
+    },
     unknown_probability: { type: "number", minimum: 0, maximum: 1, description: "Imajev's calibrated probability that none of the options applies." },
     abstained: { type: "boolean", description: "Imajev requests a handoff; do not act on the selected choice when true." },
   },
@@ -1071,7 +1079,7 @@ export const OPENAPI = {
         properties: {
           share_data: SHARING_SCHEMA,
           state: TYPESAFE_ENTRY,
-          model: { type: "string", description: "A TypeSafe name or alias returned by GET /v1/models, imajev-4b for image decisions, or jev-omni for decisions over text, an image, audio or video." },
+          model: { type: "string", description: "A TypeSafe name or alias returned by GET /v1/models, imajev-4b for image decisions, or jev-omni for decisions over text, an image, audio or video. When listed, classifier-long accepts up to 16 MiB of JSON with 1 to 10 text questions for funded workspaces. It returns evidence and bills packed input tokens. These requests are never saved for training." },
           images: { type: "array", minItems: 1, maxItems: 2,
             items: { type: "string", pattern: "^data:image/(jpeg|png|webp);base64," },
             description: "Imajev-4B only: inline image bytes. Entire request is limited to 1 MB; no external URL fetches. Supports up to eight questions and 4096 processed tokens per question. Images and accompanying state are not retained for training." },
