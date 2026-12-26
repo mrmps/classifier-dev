@@ -5,8 +5,9 @@ import { setTimeout as wait } from "node:timers/promises";
 import { check, names } from "../uptime.mjs";
 
 const { QUEUE, SERVICE_URL, INVOKER } = process.env;
-const { key, pulse, ...beats } = JSON.parse(process.env.MONITOR_CONFIG);
+const { key, reasoning, pulse, ...beats } = JSON.parse(process.env.MONITOR_CONFIG);
 process.env.CLASSIFIER_MONITOR_KEY = key;
+if (reasoning) process.env.CLASSIFIER_SMART_MONITOR_KEY = reasoning;
 beats.health = pulse;
 const interval = { fast: 1, smart: 5, billing: 5, dashboard: 5, long: 15, image: 2, audio: 2, video: 2, health: 1 };
 

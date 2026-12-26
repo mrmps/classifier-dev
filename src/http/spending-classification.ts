@@ -1,4 +1,4 @@
-import { secretEquals } from "../secrets";
+import { isMonitorKey } from "../secrets";
 import { classifierLongEnabled, isClassifierLong, validateClassifierLong, LONG_REQUEST_BYTES } from "../classifier-long";
 import { imajevEnabled, isImageRequest } from "../imajev";
 import { isJevomniRequest } from "../jevomni";
@@ -147,7 +147,7 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
       throw new SpendingError(402, "insufficient_balance", reason.billing_hold ? "Workspace billing is awaiting review; funds remain held." : "The workspace cannot fund a new request. Add funds to clear any debt or cover the free-credit reservation, or wait for in-flight reservations to settle.", { reservationUsd: quote / 100000 });
     }
     const meter = newMeter();
-    if (env.MONITOR_KEY_SHA256) meter.synthetic = await secretEquals(keyHash, env.MONITOR_KEY_SHA256);
+    meter.synthetic = await isMonitorKey(keyHash, env.MONITOR_KEY_SHA256);
     const permit = result.funded ? new Permit(limits.paidRequest - (scrape ? SCRAPE_NANODOLLARS : 0), Date.now() + 90000) : undefined;
     if (permit) { meter.permit = permit; meter.beforeCall = async () => {}; }
     const started = Date.now();

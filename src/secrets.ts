@@ -75,3 +75,9 @@ export async function hmacHex(key: CryptoKey, msg: string): Promise<string> {
   const sig = await crypto.subtle.sign("HMAC", key, enc.encode(msg));
   return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
+
+export async function isMonitorKey(keyHash: string, digests?: string): Promise<boolean> {
+  if (!digests) return false;
+  const matches = await Promise.all(digests.split(",").map(digest => secretEquals(keyHash, digest)));
+  return matches.some(Boolean);
+}

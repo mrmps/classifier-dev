@@ -67,7 +67,7 @@ export async function check(name) {
   const start = performance.now();
   let status = 0;
   const result = code => ({ name, ok: !code, status, code, ms: Math.round(performance.now() - start) });
-  const key = process.env.CLASSIFIER_MONITOR_KEY;
+  const key = (name === "smart" && process.env.CLASSIFIER_SMART_MONITOR_KEY) || process.env.CLASSIFIER_MONITOR_KEY;
   if (name !== "health" && !key) return result("missing_key");
   const signal = AbortSignal.timeout(name === "long" ? 60_000 : 30_000);
   async function request(path, body, auth = true) {
