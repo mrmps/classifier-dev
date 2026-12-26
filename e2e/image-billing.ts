@@ -106,6 +106,46 @@ try {
   assert.equal(privateBusy.row?.status, "refunded");
   mode = "ok";
   let releaseQuota: ((value: Response) => void) | undefined;
+  const originalFetch = globalThis.fetch;
+  env.GEMINI_DECISION_API_KEY = "test-decision-key";
+  let invalid = false;
+  let received = 0;
+  globalThis.fetch = (async (url: string, init: RequestInit) => {
+    assert.equal(url, "https://generativelanguage.googleapis.com/v1beta/decisions");
+    const headers = new Headers(init.headers);
+    assert.equal(headers.get("x-goog-api-key"), "test-decision-key");
+    assert.equal(headers.has("authorization"), false);
+    const request = JSON.parse(String(init.body));
+    assert.equal(request.model, "gemini-decision-2");
+    assert.deepEqual(Object.keys(request).sort(), ["input", "model", "questions"]);
+    assert.equal(request.input[1].mime_type, ["image/png", "audio/m4a", "video/mp4", "image/png"][received++]);
+    return Response.json({
+      answers: { subject: { type: "choice", choice: "cat", confidence: 0.9, probabilities: { cat: 0.9, dog: 0.1 } } },
+      usage: { total_input_tokens: invalid ? null : 1138, total_output_tokens: 0 },
+    });
+  }) as typeof fetch;
+  try {
+    for (const payload of [body, ...["audio/mp4", "video/mp4"].map(type => ({
+      ...body, model: type === "audio/mp4" ? "jev-omni" : "gemini-decision-2",
+      images: undefined, media: [`data:${type};base64,aGVsbG8=`],
+    }))]) {
+      const media = await send(payload);
+      assert.equal(media.response.status, 200);
+      assert.equal(media.result.model, "gemini-decision-2");
+      assert.equal(media.response.headers.get("x-usage-cost-usd"), "0.000113800");
+      assert.deepEqual(media.row, { status: "completed", nano: "113800", tokens: 1138 });
+    }
+    assert.equal((await send({ ...body, images: ["https://example.com/image"] })).response.status, 400);
+    invalid = true;
+    const malformed = await send(body);
+    assert.equal(malformed.response.status, 502);
+    assert.equal(malformed.row?.status, "refunded");
+    assert.equal(received, 4);
+    assert.doesNotMatch(JSON.stringify(points), /PRIVATE|aGVsbG8|test-decision-key|classifier_agent_/);
+  } finally {
+    globalThis.fetch = originalFetch;
+    delete env.GEMINI_DECISION_API_KEY;
+  }
   let enteredQuota: (() => void) | undefined;
   env.LIMITER = { idFromName: (name: string) => name, get: () => ({ fetch: () => {
     enteredQuota?.();

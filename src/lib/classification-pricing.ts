@@ -1,5 +1,14 @@
 import type { ModelTokenUsage } from "../cost";
 
+export const MEDIA_MODEL = "gemini-decision-2";
+export const MEDIA_CONTEXT = 262_144;
+export const MEDIA_NANODOLLARS = 100;
+
+export function mediaCharge(tokens: number) {
+  if (!Number.isSafeInteger(tokens) || tokens < 1 || tokens > MEDIA_CONTEXT) throw new Error("Invalid media usage.");
+  return { version: "2026-12-26-gemini-decision-2", nanodollars: BigInt(tokens) * BigInt(MEDIA_NANODOLLARS) };
+}
+
 export const CLASSIFICATION_PRICING = {
   version: "2026-09-22-input-escalation-v1",
   inputNanodollars: 42,
@@ -40,7 +49,7 @@ export function classificationCharge(inputTokens: number, escalations: number) {
 
 export function classificationInputTokens(tokens: ModelTokenUsage[]): number | null {
   // Only answered primary calls count. Recovery and Smart provider costs are ours.
-  const primary = tokens.filter(row => row.provider === "typesafe" || row.provider === "vercel" || row.provider === "runpod");
+  const primary = tokens.filter(row => row.provider === "typesafe" || row.provider === "vercel" || row.provider === "runpod" || row.provider === "google");
   return primary.every(row => row.inputTokens !== null)
     ? primary.reduce((sum, row) => sum + row.inputTokens!, 0) : null;
 }

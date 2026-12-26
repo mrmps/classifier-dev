@@ -2,7 +2,7 @@ import { SHARING_DESCRIPTION } from "./training-data";
 import { SCRAPE_PRICE } from "./scrape";
 import { vsJevText } from "./vsjev";
 import { roadmapDoc } from "./newsletter";
-import { CLASSIFIER_LONG_MAX_QUESTIONS, CLASSIFIER_LONG_PRICE_USD, INPUT_PRICE_PER_MILLION, LONG_CONTEXT_PRICING } from "./lib/classification-pricing";
+import { MEDIA_NANODOLLARS, CLASSIFIER_LONG_MAX_QUESTIONS, CLASSIFIER_LONG_PRICE_USD, INPUT_PRICE_PER_MILLION, LONG_CONTEXT_PRICING } from "./lib/classification-pricing";
 import { LONG_CONTEXT_JOB_MAX_TOKENS } from "./long-context";
 
 export const SPENDING_LIMITS = `SPENDING LIMITS
@@ -196,14 +196,12 @@ ${CLASSIFIER_LONG_DOC}
 
 IMAGE CLASSIFICATION
 
-  Use POST /v1/systemone with model: "imajev-4b", one or two images and
-  one to eight Choice, Noul or Score questions. Send images as JPEG, PNG or
-  WebP base64 data URLs. External image URLs are not fetched. The entire JSON
-  request must fit 1 MB; state is limited to 32 KB and each question's processed
-  input to 4,096 tokens. Oversized requests are refused, never truncated.
+  POST /v1/systemone sends images, audio and video to Google Gemini Decision 2.
+  Use images for one or two JPEG, PNG or WebP files. Send inline base64 data
+  URLs. We do not fetch external media URLs.
 
     {
-      "model": "imajev-4b",
+      "model": "gemini-decision-2",
       "images": ["data:image/jpeg;base64,..."],
       "state": "",
       "questions": {
@@ -223,37 +221,18 @@ IMAGE CLASSIFICATION
       retry: { maxRetries: 0 }
     });
     const request = {
-      model: "imajev-4b", state: "", images: [imageDataUrl],
+      model: "gemini-decision-2", state: "", images: [imageDataUrl],
       questions: { subject: choice("Main subject?", { cat: null, dog: null }) }
     };
     const { answers } = await client.systemOne(request);
 
-  Answers retain the typed System One shape and add unknown_probability and
-  abstained. Treat abstained: true as a handoff, even when a choice is present.
-  Inference uses the pinned, merged Imajev-4B adapter on our RunPod GPU, one option
-  order, its shipped calibration, and no generated explanation or fallback.
-  Image requests are not retained for training, including when share_data is
-  true. Workspace billing uses all processed input tokens at $0.042/M;
-  output is free. The hourly GPU charge is separate from provider token costs.
+AUDIO AND VIDEO
 
-  Reuse the client's HTTPS connection for interactive calls. Image encoding,
-  upload, image size, number of questions, network distance and concurrency
-  all affect end-to-end latency. Server-Timing separates admission, the GPU
-  request, image decoding and inference; it is not a client latency measure.
-
-JEV-OMNI
-
-  Use POST /v1/systemone with model: "jev-omni" to ask Choice or Noul
-  questions about text plus, optionally, one image, one audio clip or one
-  video. It is chosen only by name: images sent without a model still go to
-  imajev-4b. Send the file in media as a base64 data URL:
-
-    image  PNG, JPEG, WebP or a still GIF
-    audio  WAV, MP3, AAC or Opus, up to 30 seconds
-    video  MP4 or WebM; 16 frames are sampled across the whole clip
+  Send a single file in media. Supported formats include WAV, MP3, M4A and
+  WebM audio, MP4 and WebM video, and PNG, JPEG, WebP and GIF images.
 
     {
-      "model": "jev-omni",
+      "model": "gemini-decision-2",
       "media": ["data:audio/mpeg;base64,..."],
       "state": "A customer voicemail.",
       "questions": {
@@ -266,26 +245,20 @@ JEV-OMNI
       }
     }
 
-  One media file and up to eight questions per request; Score questions are
-  not supported. State may be a string, an object whose keys questions can
-  name, or a list of {id, text} items, at most 32,000 characters each. The
-  whole request must fit 1 MB and media 900,000 base64 characters, so a WAV
-  fits about 21 seconds; compressed audio fits the full 30.
+  Send one to eight questions with text instructions. Choice accepts 2 to
+  255 labels. Score accepts 2 to 255 ordered descriptions. Noul returns the
+  probability of yes. Use letters, digits, underscores or hyphens for question
+  names (1 to 64 characters). The entire request must fit 1 MB. A media
+  data URL may contain up to 900,000 characters.
 
-  Input the model would silently cut is refused instead: audio over 30
-  seconds, and animated GIFs, which it would read as their first frame. Send
-  those as shorter audio or as video. A request that would read more than
-  65,536 tokens is refused with 413.
+  Existing media requests naming imajev-4b or jev-omni use Gemini Decision 2
+  and return its model name. Use confidence for review thresholds. Gemini
+  does not provide the old image model's abstained or unknown_probability.
 
-  Each question is one pass over everything sent, so asking several questions
-  about one video costs several times one. Measured per question: text ~60ms,
-  an image ~100ms, a 5-second clip ~160ms, a video ~2.5-3.5s, before network.
-  An image reads ~330 tokens, 30 seconds of audio ~800, a video ~4,200.
-
-  Workspace billing uses all processed input tokens at $0.042/M; output is
-  free. Requests are not retained for training, including when share_data is
-  true. Answers keep the typed System One shape; Jev-Omni does not report
-  unknown_probability or abstained.
+  Workspace billing is $${(MEDIA_NANODOLLARS / 1000).toFixed(2)} per million input tokens across the file,
+  state and questions. Output is free. We exclude media requests from training
+  even when share_data is true. Free media requests have a $0.03 provider
+  cost ceiling and share the standard daily limits.
 
 LAYA AND KEV
 

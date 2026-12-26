@@ -1,3 +1,4 @@
+import { MEDIA_MODEL, MEDIA_CONTEXT } from "../lib/classification-pricing";
 import { AppError, type AppDatabase } from "./db";
 import { JEV_ACCOUNT_MODEL, type ModelTokenUsage } from "../cost";
 import type { TokenRateCard } from "./token-pricing";
@@ -7,6 +8,7 @@ export function providerCallBound(card: TokenRateCard, provider: ModelTokenUsage
   // Each bound is the model's own context window, so a single call can never
   // reserve more than that model could physically consume.
   const inputLimit = provider === "typesafe" && model === JEV_ACCOUNT_MODEL ? 65_536
+    : provider === "google" && model === MEDIA_MODEL ? MEDIA_CONTEXT
     : provider === "beam" && model === "jev/laya" ? 512
     : provider === "beam" && model === "jev/kev" ? 8_192
     : provider === "runpod" && model === "imajev-4b" ? 32_768

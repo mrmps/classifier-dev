@@ -10,7 +10,7 @@ import { SCRAPE_PRICE } from "./scrape";
  * canonical document and nothing can drift between the three.
  */
 
-import { CLASSIFIER_LONG_MAX_QUESTIONS, CLASSIFIER_LONG_PRICE_USD } from "./lib/classification-pricing";
+import { MEDIA_NANODOLLARS, CLASSIFIER_LONG_MAX_QUESTIONS, CLASSIFIER_LONG_PRICE_USD } from "./lib/classification-pricing";
 import { CLASSIFIER_LONG_DOC, SPENDING_LIMITS, URL_CLASSIFICATION } from "./docs";
 import { SITE, SITE_UPDATED } from "./wellknown";
 import { codeLang } from "./ui";
@@ -667,7 +667,8 @@ PAY AS YOU GO
 
 USAGE PRICES
 
-  Input tokens           $${INPUT_PRICE_PER_MILLION.toFixed(3)} per million
+  Media requests         $${(MEDIA_NANODOLLARS / 1000).toFixed(2)} per million input tokens, including questions and state
+  Text input tokens      $${INPUT_PRICE_PER_MILLION.toFixed(3)} per million
   Smart escalations      +$${ESCALATION_PRICE_PER_THOUSAND.toFixed(2)} per 1,000
 
   Smart starts with Fast and reviews uncertain answers. You pay extra only
@@ -820,6 +821,10 @@ boolean "share_data": false, X-Classifier-Share-Data: false, or
 ?share_data=false on GET. This replaces the earlier opt-in policy and applies
 to new requests after this policy takes effect; earlier unretained content
 cannot be recovered.
+
+Media requests go to Google Gemini Decision 2, including the files, state,
+labels and questions. We exclude these requests from training even when
+share_data is enabled.
 
 Classifier Long is excluded from training even with share_data enabled.
 The selector reads the full state and forwards selected passages and

@@ -11,7 +11,7 @@ import { AGENT_PROMPT, JSON_LD, WEBMCP_SCRIPT } from "../home";
 import { esc } from "../ui";
 import { BILLING_PLANS, TOP_UP_MAX_CENTS, TOP_UP_MIN_CENTS, creditsToDollars } from "../lib/billing";
 import { LONG_REQUEST_BYTES } from "../classifier-long";
-import { CLASSIFICATION_PRICING, CLASSIFIER_LONG_PRICE_USD, CLASSIFIER_LONG_MAX_QUESTIONS, LONG_CONTEXT_PRICING } from "../lib/classification-pricing";
+import { MEDIA_NANODOLLARS, CLASSIFICATION_PRICING, CLASSIFIER_LONG_PRICE_USD, CLASSIFIER_LONG_MAX_QUESTIONS, LONG_CONTEXT_PRICING } from "../lib/classification-pricing";
 import { SCRAPE_NANODOLLARS } from "../scrape";
 import { LONG_CONTEXT_JOB_MAX_TOKENS } from "../long-context";
 import { ESCALATE_BELOW, MAX_INPUTS, TIERS } from "../index";
@@ -40,6 +40,7 @@ export function siteValues(): Record<string, string> {
     "plan.scale.rate": `${scale.rateLimitMultiplier}×`,
     "topup.min": usd(TOP_UP_MIN_CENTS / 100),
     "topup.max": usd(TOP_UP_MAX_CENTS / 100),
+    "rate.media": usd(MEDIA_NANODOLLARS / 1000, 2),
     "rate.input": perMillion(CLASSIFICATION_PRICING.inputNanodollars),
     "rate.smart": perThousand(CLASSIFICATION_PRICING.escalationNanodollars),
     "rate.long": perMillion(LONG_CONTEXT_PRICING.inputNanodollars),

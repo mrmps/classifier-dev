@@ -1,3 +1,4 @@
+import { MEDIA_CONTEXT, MEDIA_MODEL, MEDIA_NANODOLLARS } from "../lib/classification-pricing";
 import type { ModelTokenUsage } from "../cost";
 import type { PrivacyEnv } from "../privacy";
 
@@ -7,6 +8,7 @@ export interface SpendingEnv extends PrivacyEnv {
   FREE_DAILY_USD?: string;
   OPERATOR_DAILY_USD?: string;
   FREE_IP_DAILY_USD?: string;
+  FREE_MEDIA_REQUEST_USD?: string;
   FREE_REQUEST_USD?: string;
   TRUSTED_SMART_REQUEST_USD?: string;
   FREE_IP_CONCURRENCY?: string;
@@ -27,6 +29,7 @@ export function setting(value: string | undefined, fallback: number): number {
 export const nano = (usd: number) => Math.ceil(usd * 1e9);
 export function policy(env: SpendingEnv) {
   return {
+    mediaRequest: nano(setting(env.FREE_MEDIA_REQUEST_USD, 0.03)),
     fastRequest: nano(setting(env.FREE_REQUEST_USD, 0.01)),
     trustedSmartRequest: nano(setting(env.TRUSTED_SMART_REQUEST_USD, 0.10)),
     ipDaily: nano(setting(env.FREE_IP_DAILY_USD, 0.5)),
@@ -41,6 +44,7 @@ export function policy(env: SpendingEnv) {
 export type Provider = ModelTokenUsage["provider"];
 // Full provider context windows bound input without relying on token estimates.
 const models: Record<string, { context: number; input: number; output: number }> = {
+  [`google:${MEDIA_MODEL}`]: { context: MEDIA_CONTEXT, input: MEDIA_NANODOLLARS / 1000, output: 0 },
   "runpod:imajev-4b": { context: 32768, input: 0, output: 0 },
   // Our own pod, billed by the hour. The context is the token ceiling the pod
   // enforces before each forward pass (JEVOMNI_MAX_INPUT_TOKENS).

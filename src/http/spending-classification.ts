@@ -6,7 +6,8 @@ import { classificationPricing, withResponsePricing } from "../classification-us
 import worker, { type Env } from "../index";
 import { newMeter } from "../cost";
 import { AppError, hashToken, now, type AppEnv } from "../server/db";
-import { CLASSIFIER_LONG_CHARGE, classificationCharge, classificationInputTokens, longContextCharge } from "../lib/classification-pricing";
+import { usesGeminiMedia } from "../gemini-media";
+import { MEDIA_CONTEXT, mediaCharge, CLASSIFIER_LONG_CHARGE, classificationCharge, classificationInputTokens, longContextCharge } from "../lib/classification-pricing";
 import { isLongContextRequest, longContextInputTokens, LongContextError, LONG_CONTEXT_MAX_INPUTS, LONG_CONTEXT_MAX_DECISIONS, LONG_CONTEXT_MAX_TOKENS } from "../long-context";
 import { refundTokenReservation, settleTokenReservation } from "../server/token-ledger";
 import { Permit } from "../spending/permit";
@@ -47,7 +48,7 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
     }
     const tier = systemOne ? "fast" : readTier(body.tier);
     const smart = tier === "smart";
-    const unsupported = systemOne ? unsupportedSystemOneInput(body, imajevEnabled(env)) : null;
+    const unsupported = systemOne ? unsupportedSystemOneInput(body, !!env.GEMINI_DECISION_API_KEY || imajevEnabled(env)) : null;
     if (unsupported) throw new SpendingError(400, unsupported.code, unsupported.error);
     const scrape = scrapeOptions(body);
     if (scrape && new URL(request.url).pathname === "/v1/systemone") throw new SpendingError(400, "invalid_request", "Use /v1/classify for URL classification.");
@@ -89,8 +90,9 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
         throw new SpendingError(400, "long_context_too_large", `Long context supports at most ${LONG_CONTEXT_MAX_TOKENS.toLocaleString("en-US")} original context tokens per request.`);
       contextTokens = count;
     }
+    const media = systemOne && usesGeminiMedia(body, env);
     const trial = body.model === "laya" || body.model === "kev" || body.model === "chunklaya";
-    const quotedCharge = classifierLong ? CLASSIFIER_LONG_CHARGE
+    const quotedCharge = media ? mediaCharge(MEDIA_CONTEXT) : classifierLong ? CLASSIFIER_LONG_CHARGE
       : contextTokens !== undefined ? longContextCharge(contextTokens)
       : classificationCharge(trial ? 0 : 65536 * decisions, smart ? decisions : 0);
     const classificationBound = scrape && longContextCharge(LONG_CONTEXT_MAX_TOKENS).nanodollars > quotedCharge.nanodollars
@@ -172,7 +174,7 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
     const escalations = !response.ok || longContext || new URL(request.url).pathname === "/v1/systemone" ? 0 : payload?.usage?.escalated;
     const inputTokens = contextTokens ?? (trial ? 0 : classificationInputTokens(meter.tokens));
     const inferenceCharge = response.ok && inputTokens !== null && typeof escalations === "number" && Number.isSafeInteger(escalations) && escalations >= 0 && escalations <= decisions
-      ? classifierLong ? CLASSIFIER_LONG_CHARGE
+      ? media ? mediaCharge(inputTokens) : classifierLong ? CLASSIFIER_LONG_CHARGE
         : contextTokens !== undefined ? longContextCharge(contextTokens) : classificationCharge(inputTokens, escalations)
       : null;
     const charge = scrape
@@ -208,7 +210,7 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
     };
     ctx.waitUntil(settle());
     const headers = new Headers(response.headers);
-    if (systemOne && (classifierLong || isImageRequest(body) || isJevomniRequest(body))) headers.append("server-timing", `request_read;dur=${requestReadAt - requestStarted}, account_prepare;dur=${reserveStarted - requestReadAt}, account_reserve;dur=${started - reserveStarted}, account_admit;dur=${admissionMs}, api;dur=${Date.now() - requestStarted}`);
+    if (systemOne && (classifierLong || media || isImageRequest(body) || isJevomniRequest(body))) headers.append("server-timing", `request_read;dur=${requestReadAt - requestStarted}, account_prepare;dur=${reserveStarted - requestReadAt}, account_reserve;dur=${started - reserveStarted}, account_admit;dur=${admissionMs}, api;dur=${Date.now() - requestStarted}`);
     if (charge) {
       headers.set("x-billed-input-tokens", classifierLong ? "0" : String(inputTokens));
       headers.set("x-smart-escalations", String(escalations));

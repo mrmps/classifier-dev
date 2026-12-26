@@ -55,7 +55,7 @@ export function modelUsage(rows: Row[]) {
     grouped.set(model, row);
   }
   return [...grouped.values()].map(({providers, ms_sum, ...r}) => ({...r,
-    provider: [...new Set([...providers].map(provider => ({typesafe: "TypeSafe", beam: "Beam", vercel: "Vercel Gateway", openrouter: "OpenRouter", dgemma: "RunPod", chunklaya: "RunPod", runpod: "RunPod"})[provider] ?? provider))].join(", ") || "Not recorded",
+    provider: [...new Set([...providers].map(provider => ({typesafe: "TypeSafe", beam: "Beam", vercel: "Vercel Gateway", openrouter: "OpenRouter", dgemma: "RunPod", chunklaya: "RunPod", runpod: "RunPod", google: "Google"})[provider] ?? provider))].join(", ") || "Not recorded",
     avg_ms: r.ok + r.failures ? ms_sum / (r.ok + r.failures) : null,
     image_requests: r.modality_requests ? r.image_requests : null,
     images: r.modality_requests ? r.images : null,
