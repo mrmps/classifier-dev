@@ -119,9 +119,9 @@ describe(`real multidimensional API at ${base.origin}`, { concurrency: false, ti
   });
 
   test("legacy single-label and multi-label calls remain compatible", async () => {
-    const single = await post({ input: "Win a free iPhone now", labels: ["spam", "not spam"] });
+    const single = await post({ input: "I was charged twice for one invoice", labels: ["billing issue", "technical issue"] });
     record(single); assert.ok(Array.isArray(single.results)); record(single.results[0]);
-    assert.equal(single.results[0].label, "spam"); assert.equal(single.results[0].dimensions, undefined);
+    assert.equal(single.results[0].label, "billing issue"); assert.equal(single.results[0].dimensions, undefined);
     const multi = await post({ input: "The billing page is broken.", labels: ["billing", "bug", "praise"], multi: true });
     record(multi); assert.ok(Array.isArray(multi.results)); record(multi.results[0]);
     assert.ok(Array.isArray(multi.results[0].labels));
