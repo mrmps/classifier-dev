@@ -892,6 +892,7 @@
     );
   }
   function qt(e) {
+    attachmentVersion++;
     ((l.att = null),
       (l.ex = null),
       u(".file").forEach((t) => t.classList.remove("is-active")),
@@ -1243,6 +1244,7 @@ ${F(n.length - 2e3)} more lines`
       S());
   }
   function $e(e = {}) {
+    attachmentVersion++;
     ((o.top.style.height = ""),
       o.text.getAnimations().forEach((t) => t.cancel()),
       l.att && ((l.att = null), (o.slot.hidden = !0), (o.slot.innerHTML = ""), (o.text.hidden = !1)),
