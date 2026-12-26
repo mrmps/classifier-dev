@@ -1827,7 +1827,7 @@ const worker = {
       if (pageWantsHtml) {
         if (pageKey === "pricing") return html(pricingHtml(signedIn), 200, {}, origin);
         const heading = SITE_HEADINGS[pageKey] ?? pg.title;
-        const page = { path: `/${pageKey}`, heading, title: `${heading}, classifier.dev`, desc: pg.desc, doc: pg.doc, signedIn };
+        const page = { path: `/${pageKey}`, heading, title: pageKey === "about" ? heading : `${heading}, classifier.dev`, desc: pg.desc, doc: pg.doc, signedIn };
         return html(pageKey === "about" || pageKey === "contact" ? rowsPage(page) : docPage(page), 200, {}, origin);
       }
       return text(pg.doc, 200, { vary: "accept, user-agent", ...CACHE_HOUR });
