@@ -294,6 +294,12 @@ try {
     "surviving history failures stay visible",
   );
   chatQueryDown = false;
+  db.exec(`INSERT INTO classifier_events(timestamp,blob12,blob4,double16,double17)
+    VALUES(unixepoch(),'systemone','401',1,0),(unixepoch(),'systemone','401',0,0),(unixepoch(),'systemone','429',0,1)`);
+  s = await snapshot();
+  assert.equal(get(s, "systemone").failed, 2);
+  assert.equal(get(s, "systemone").rejected, 1);
+  assert.equal(get(s, "systemone").status, "outage");
   artifacts.capacity = s;
   for (const method of ["POST", "DELETE"])
     assert.equal((await nativeFetch(`${base}/status`, { method })).status, 405);

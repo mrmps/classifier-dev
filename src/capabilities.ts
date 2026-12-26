@@ -26,6 +26,8 @@ export async function readCapabilities(env: Env, minutes: number) {
     quantileWeighted(0.50)(double2, _sample_interval) AS p50_ms,
     quantileWeighted(0.95)(double2, _sample_interval) AS p95_ms,
     quantileWeighted(0.99)(double2, _sample_interval) AS p99_ms,
+    sum(double5 * _sample_interval) AS escalation_failed,
+    sum(double15 * _sample_interval) AS escalated,
     sum(if(double9 > 0, _sample_interval, 0)) AS fallback_count,
     sum(double16 * _sample_interval) AS provider_auth_errors,
     sum(double17 * _sample_interval) AS provider_quota_errors,
@@ -33,7 +35,8 @@ export async function readCapabilities(env: Env, minutes: number) {
     FROM classifier_events
     WHERE timestamp > toDateTime(now()) - INTERVAL '${minutes}' MINUTE
       AND blob12 != ''
-      AND (blob4 = '200' OR blob4 LIKE '5%' OR (blob4 = '429' AND blob7 IN ('${providerLimits.join("','")}')))
+      AND (blob4 = '200' OR blob4 LIKE '5%' OR double16 > 0 OR double17 > 0
+        OR (blob4 = '429' AND blob7 IN ('${providerLimits.join("','")}')))
     GROUP BY id`, AbortSignal.timeout(8000));
   return rows.map(row => {
     const id = String(row.id) as Capability;
@@ -46,6 +49,7 @@ export async function readCapabilities(env: Env, minutes: number) {
     return {
       id, name: capabilities[id], successful: metric("successful"), failed: metric("failed"),
       p50_ms: metric("p50_ms"), p95_ms: metric("p95_ms"), p99_ms: metric("p99_ms"),
+      escalation_failed: metric("escalation_failed"), escalated: metric("escalated"),
       fallback_count: metric("fallback_count"), provider_auth_errors: metric("provider_auth_errors"),
       provider_quota_errors: metric("provider_quota_errors"), usd: metric("usd"),
     };
