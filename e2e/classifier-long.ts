@@ -106,7 +106,14 @@ try {
   const payload = { state: "sample", questions, model };
   assert.equal(await listed(), false);
   assert.equal(await send(payload), 503);
-  env.CLASSIFIER_LONG_URL = fixture.url + "v1/systemone";
+  env.CLASSIFIER_LONG_URL = "https://inference.invalid/v1/systemone";
+  env.CLASSIFIER_LONG_BACKEND = {
+    async fetch(input) {
+      assert(input instanceof Request);
+      assert.equal(input.url, env.CLASSIFIER_LONG_URL);
+      return fetch(new URL("/v1/systemone", fixture.url), input);
+    },
+  };
   env.CLASSIFIER_LONG_KEY = "test-secret";
   assert.equal(await listed(), true);
   assert.equal(await send(payload, "classifier_agent_invalid"), 401);
@@ -138,6 +145,7 @@ try {
   assert.equal(calls, 4);
   assert.deepEqual(await db.prepare("SELECT balance::integer, paid_balance::integer FROM app_accounts WHERE id='local-demo'").first(), { balance: 100, paid_balance: 100 });
   if (process.env.CLASSIFIER_LONG_URL && process.env.CLASSIFIER_LONG_KEY) {
+    delete env.CLASSIFIER_LONG_BACKEND;
     env.CLASSIFIER_LONG_URL = process.env.CLASSIFIER_LONG_URL;
     env.CLASSIFIER_LONG_KEY = process.env.CLASSIFIER_LONG_KEY;
     const real = await client.systemOne({ model, state, questions });
