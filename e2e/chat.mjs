@@ -9,6 +9,7 @@ let modelCalls = 0, classifications = 0;
 const modules = (await readdir('dist/server', { recursive: true })).filter(p => /\.(js|wasm)$/.test(p)).sort((a, b) => a === 'index.js' ? -1 : b === 'index.js' ? 1 : a.localeCompare(b)).map(p => ({ type: p.endsWith('.wasm') ? 'CompiledWasm' : 'ESModule', path: `dist/server/${p}` }));
 const sse = delta => new WorkerResponse(`data: ${JSON.stringify({ choices: [{ delta }] })}\n\ndata: [DONE]\n\n`, { headers: { 'content-type': 'text/event-stream' } });
 const mf = new Miniflare(convertV4MiniflareOptions({ workers: [{ name: 'chat', modules, modulesRoot: 'dist/server', compatibilityDate: '2026-08-01', compatibilityFlags: ['nodejs_compat'],
+  assets: { directory: 'dist/client', routerConfig: { has_user_worker: true } },
   durableObjects: { FREE_BUDGET: { className: 'FreeBudget', useSQLite: true }, LIMITER: { className: 'RateLimiter', useSQLite: true } }, kvNamespaces: ['STATS'], r2Buckets: ['TRAINING_DATA'],
   bindings: { SPENDING_ENABLED: 'true', PRIVACY_SALT: 'fixture', SPUR_API_KEY: 'fixture', TYPESAFE_API_KEY: 'fixture', OPENROUTER_API_KEY: 'fixture', ENTERPRISE_API_KEY: 'fixture-enterprise' },
   outboundService: async request => {
@@ -94,25 +95,25 @@ try {
     const browser = async (...args) => (await run('agent-browser', ['--session', 'restore-chat-e2e', ...args])).stdout;
     const check = async condition => browser('eval', `if (!(${condition})) throw new Error('Browser assertion failed: ' + ${JSON.stringify(condition)}); true`);
     const capture = async path => {
-      await browser('wait', '--fn', 'getComputedStyle(document.querySelector("#chat")).transform === "matrix(1, 0, 0, 1, 0, 0)"');
+      await browser('wait', '--fn', 'document.querySelector("#chat.is-on") && getComputedStyle(document.querySelector("#chat")).transform === "none"');
       await browser('eval', 'document.fonts.ready.then(() => true)');
       await browser('screenshot', path);
     };
     const url = String(await mf.ready);
     await browser('open', url);
     await browser('set', 'viewport', '1440', '1000');
-    await browser('click', '.site-links [data-chat-open]');
+    await browser('click', '.chat-fab');
     await check('!document.querySelector("#chat").hidden');
     await capture('captures/desktop-chat.png');
     await browser('fill', '#chat textarea', 'Classify: Please refund my invoice. Labels: billing, support.');
     await browser('press', 'Enter');
     await browser('wait', '--text', 'The message is billing (90% confidence).');
-    await check('document.querySelector(".chat-tool .nm").textContent === "classify_texts"');
+    await check('document.querySelector(".ctool__name").textContent === "classify_texts"');
     await capture('captures/desktop-conversation.png');
     await browser('reload');
     await browser('wait', '--text', 'The message is billing (90% confidence).');
     await browser('press', 'Escape');
-    await check('document.querySelector("#chat").hidden');
+    await browser('wait', '--fn', 'document.querySelector("#chat").hidden');
     await browser('press', 'Control+i');
     await check('!document.querySelector("#chat").hidden');
     await browser('open', new URL('/docs', url).href);
@@ -138,8 +139,10 @@ try {
     await capture('captures/mobile-chat.png');
     await check('document.querySelector("#chat").getBoundingClientRect().right <= innerWidth');
     await browser('click', '[data-chat-close]');
-    await browser('click', '.site-menu summary');
-    await browser('click', '.site-menu-links a[href="/chat"]');
+    await browser('wait', '--fn', 'document.querySelector("#chat").hidden');
+    await browser('click', '#menu-btn');
+    await browser('click', '[data-push="product"]');
+    await browser('click', '#menu a[href="/chat"]');
     await check('!document.querySelector("#chat").hidden');
     await browser('close');
     report.results.push({ name: 'desktop/mobile chat, stream, persistence, clear, error, shortcut, mobile menu', status: 'passed', screenshots: ['desktop-chat.png', 'desktop-conversation.png', 'mobile-chat.png'] });

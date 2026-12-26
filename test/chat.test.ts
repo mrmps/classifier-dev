@@ -1,3 +1,4 @@
+import { siteHomeHtml as homeHtml } from "../src/site/home";
 // Run with: npm test
 //
 // The chat is a model with the MCP server's tools. What has to hold: the
@@ -9,7 +10,7 @@ import { afterEach, describe, expect, it } from "bun:test";
 import worker, { type Env } from "../src/index";
 import { parseMessages, toolsFor, systemPrompt, runTimeTool, TIME_TOOL, WEB_TOOLS, MAX_MESSAGES, CHAT_MAX_INPUTS } from "../src/chat";
 import { productServer, type ClassifyFn } from "../src/mcp";
-import { homeHtml, docHtml, benchmarkHtml } from "../src/home";
+import { docHtml, benchmarkHtml } from "../src/home";
 
 const realFetch = globalThis.fetch;
 afterEach(() => {
