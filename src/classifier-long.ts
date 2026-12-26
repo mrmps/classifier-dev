@@ -85,7 +85,7 @@ export async function classifierLongResponse(request: Request, env: ClassifierLo
   await meter.beforeCall?.("typesafe", CLASSIFIER_LONG, 0);
   const backend = env.CLASSIFIER_LONG_BACKEND;
   const response = await providerFetch(meter, "typesafe", CLASSIFIER_LONG, 0, env.CLASSIFIER_LONG_URL!, {
-    method: "POST", redirect: "error",
+    method: "POST", redirect: "manual",
     headers: { "content-type": "application/json", authorization: `Bearer ${env.CLASSIFIER_LONG_KEY}` },
     body: JSON.stringify({ model: CLASSIFIER_LONG, state: body.state, questions }),
     signal: request.signal,
