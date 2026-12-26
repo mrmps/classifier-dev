@@ -1,5 +1,5 @@
 import type { Env } from "./index";
-import { sql } from "./report";
+import { sql } from "./analytics-query";
 
 export const capabilities = {
   fast: "Fast classification",

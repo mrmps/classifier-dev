@@ -111,6 +111,16 @@ try {
   db.exec("UPDATE classifier_events SET double15=1 WHERE blob12='smart'");
   assert.equal((await check()).status, 200);
   assert.deepEqual(smart(), ["firing", "resolved"]);
+  const report = await nativeFetch(`http://127.0.0.1:${server.port}/report`, {
+    headers: { authorization: "Bearer preview-fixture" },
+  });
+  assert.equal(report.status, 200);
+  const digest = await report.text();
+  assert.match(digest, /99\.95%/);
+  assert.match(digest, /System One text.*0\.000%.*below target/);
+  assert.match(digest, /Smart classification.*100\.000%/);
+  assert.match(digest, /Video.*no requests/);
+  assert.match(digest, /estimated spend/);
   await mkdir("captures", { recursive: true });
   await writeFile("captures/customer-alerts.json", JSON.stringify({ posts, email }, null, 2));
   console.log("Customer alert delivery, deduplication and recovery passed");
