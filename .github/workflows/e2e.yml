@@ -1,10 +1,43 @@
 name: live API tests
 on:
   workflow_dispatch:
+    inputs:
+      jevomni_only:
+        description: Check the configured Jev-Omni origin without sending customer data
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
+  jevomni:
+    if: inputs.jevomni_only
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check Jev-Omni readiness
+        env:
+          JEVOMNI_URL: ${{ secrets.JEVOMNI_URL }}
+        run: |
+          node <<'JS'
+          const target = process.env.JEVOMNI_URL;
+          if (!target || !URL.canParse(target) || new URL(target).protocol !== "https:") {
+            throw new Error("Missing or invalid Jev-Omni origin");
+          }
+          fetch(new URL("/health", target), {
+            redirect: "manual", signal: AbortSignal.timeout(60000),
+            headers: { "user-agent": "classifier.dev" }
+          }).then(async response => {
+            const data = await response.json().catch(() => null);
+            const ready = response.ok && data?.ok === true && data?.model === "jev-omni";
+            console.log("Jev-Omni health HTTP", response.status, "ready", ready);
+            if (!ready) process.exitCode = 1;
+          }).catch(() => {
+            console.error("Jev-Omni health request failed before a valid response");
+            process.exitCode = 1;
+          });
+          JS
   e2e:
+    if: ${{ !inputs.jevomni_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
