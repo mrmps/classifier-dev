@@ -764,6 +764,7 @@
     },
     se = Symbol("skip");
   let M = null;
+  let attachmentVersion = 0;
   const fe = (e) =>
       e
         .split(/\r?\n/)
@@ -772,7 +773,7 @@
     nt = () => (l.att ? l.att.items : fe(o.text.value)),
     we = () => (l.instrOpen ? o.instr.value.trim() : ""),
     St = (e) => e.length > ee.chars || fe(e).length > ee.lines,
-    Le = () => JSON.stringify([l.att ? l.att.name : "", nt().slice(0, 1e3), l.labels, we()]),
+    Le = () => JSON.stringify([attachmentVersion, nt().slice(0, 1e3), l.labels, we()]),
     Sn = c("#hint-wrap");
   function k(e, t) {
     ((o.hint.textContent = e || ""), Sn.classList.toggle("is-open", !!e), e && !t && U(e));
@@ -858,6 +859,7 @@
     o.text.addEventListener("focus", Ie),
     o.text.addEventListener("blur", Ie));
   function ae(e, t = {}) {
+    attachmentVersion++;
     ((l.att = e),
       (l.ex = e.ex || null),
       e.ex || u(".file").forEach((r) => r.classList.remove("is-active")),
@@ -1153,6 +1155,7 @@ ${F(n.length - 2e3)} more lines`
   }
   function Rt(e) {
     me();
+    const selection = ++attachmentVersion;
     const aliases = { "audio/x-wav": "audio/wav", "audio/x-m4a": "audio/mp4", "audio/mp3": "audio/mpeg" };
     if (aliases[e.type]) e = new File([e], e.name, { type: aliases[e.type] });
     const t = (/^(image|audio|video)\//.exec(e.type) || [])[1];
@@ -1188,6 +1191,7 @@ ${F(n.length - 2e3)} more lines`
     if (e.size > 2e6) return k("That file is over 2 MB. Paste the first 1,000 lines instead.");
     e.text()
       .then((s) => {
+        if (selection !== attachmentVersion) return;
         if (s.includes("\0")) return k("That file isn't plain text. Try a .txt, .csv or .json file.");
         let a = fe(s);
         if (/\.json$/i.test(e.name))
@@ -1212,7 +1216,7 @@ ${F(n.length - 2e3)} more lines`
           U(`Attached ${e.name}, ${A(a.length, "item")}. Add labels next.`),
           requestAnimationFrame(() => o.input.focus()));
       })
-      .catch(() => k("Couldn't read that file."));
+      .catch(() => selection === attachmentVersion && k("Couldn't read that file."));
   }
   function me() {
     l.seq && ((l.preview = 0), l.token++, l.seq.skip(), (l.seq = null), ft(), _e(), O(!1), $e());
@@ -1277,6 +1281,7 @@ ${F(n.length - 2e3)} more lines`
       ((s.onload = () => t(s.result)), (s.onerror = n), s.readAsDataURL(e));
     });
   async function On(e) {
+    const instructions = we();
     const t = l.labels.slice(),
       n = Le();
     O(!0);
@@ -1286,7 +1291,7 @@ ${F(n.length - 2e3)} more lines`
     try {
       const i = await Dn(e.file),
         r = e.kind === "image",
-        d = we() || "Which label fits best?",
+        d = instructions || "Which label fits best?",
         g = {
           model: r ? "imajev-4b" : "jev-omni",
           [r ? "images" : "media"]: [i],
@@ -1322,8 +1327,9 @@ ${F(n.length - 2e3)} more lines`
         meta: null,
         media: e.media,
         labels: t,
-        instructions: we(),
-        results: [[v.choice ?? null, v.confidence ?? null]],
+        instructions,
+        abstained: v.abstained === true,
+        results: [v.abstained ? [null, null] : [v.choice ?? null, v.confidence ?? null]],
         ms: f,
         ex: null,
       });
@@ -1449,7 +1455,7 @@ ${F(n.length - 2e3)} more lines`
       s = R(e.kind)
         ? jt({ kind: e.kind, media: e.media }, `run__icon run__icon--${e.kind}`)
         : `<span class="run__icon run__icon--${e.kind}" aria-hidden="true"></span>`,
-      a = n
+      a = e.abstained ? "No answer" : n
         .map((i, r) => (e.counts[r] ? `${i} ${e.pcts[r]}` : ""))
         .filter(Boolean)
         .join(", ");
@@ -1457,7 +1463,7 @@ ${F(n.length - 2e3)} more lines`
         <span class="run__head">
           ${s}
           <span class="run__name">${h(e.name)}</span>
-          <span class="run__meta">${A(t, j(e.kind))}${e.ex?.rec.illustrative ? " \xB7 example scores" : e.ms == null ? "" : ` \xB7 ${Ce(e.ms)}`}</span>
+          <span class="run__meta">${e.abstained ? "No answer" : A(t, j(e.kind))}${e.ex?.rec.illustrative ? " \xB7 example scores" : e.ms == null ? "" : ` \xB7 ${Ce(e.ms)}`}</span>
           <span class="run__open">See all<svg class="i" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></span>
         </span>
         <span class="parts" aria-hidden="true">${n.map((i, r) => (e.counts[r] ? `<span class="part" style="--n:${e.counts[r]};--c:${te(r)}" data-part="${r}"><i class="part__bar"></i><span class="part__name"></span></span>` : "")).join("")}</span>
@@ -1516,7 +1522,7 @@ ${F(n.length - 2e3)} more lines`
           }),
         ));
     }
-    return (U(`${e.name}: ${A(e.items.length, j(e.kind))} sorted into ${e.labels.length} labels.`), wt(), n);
+    return (U(e.abstained ? `${e.name}: No answer` : `${e.name}: ${A(e.items.length, j(e.kind))} sorted into ${e.labels.length} labels.`), wt(), n);
   }
   async function ct(e, t) {
     const n = l.token,

@@ -63,7 +63,6 @@ test("the prices and limits on the page are the ones the service enforces", () =
   has("plan.pro.seats", String(BILLING_PLANS.pro.seatLimit));
   has("plan.scale.rate", `${BILLING_PLANS.scale.rateLimitMultiplier}×`);
   has("free.fast.rpm", TIERS.fast.rpm.toLocaleString("en-US"));
-  has("free.smart.daily", TIERS.smart.daily.toLocaleString("en-US"));
   has("max.inputs", MAX_INPUTS.toLocaleString("en-US"));
   has("smart.below", `${ESCALATE_BELOW * 100}%`);
   has("rate.input", "$0.042");

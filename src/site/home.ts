@@ -45,8 +45,6 @@ export function siteValues(): Record<string, string> {
     "rate.web": perThousand(SCRAPE_NANODOLLARS),
     "free.fast.rpm": count(TIERS.fast.rpm),
     "free.fast.daily": count(TIERS.fast.daily),
-    "free.smart.rpm": count(TIERS.smart.rpm),
-    "free.smart.daily": count(TIERS.smart.daily),
     "smart.below": `${Math.round(ESCALATE_BELOW * 100)}%`,
     "max.inputs": count(MAX_INPUTS),
     "long.tokens": words(LONG_CONTEXT_JOB_MAX_TOKENS),

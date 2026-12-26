@@ -131,7 +131,7 @@
       (o = null),
       m(),
       b(),
-      a && r.focus({ preventScroll: !0 }));
+      a && c.contains(document.activeElement) && r.focus({ preventScroll: !0 }));
   }
   let _ = null;
   function g(e) {
