@@ -137,49 +137,17 @@ const ALERT_CRON = "*/15 * * * *";
 // Smart tier: a fast answer below this confidence is re-asked of the reasoning chain.
 export const ESCALATE_BELOW = 0.7;
 
-/**
- * Each tier is a chain, not a single model. The primary is the cheapest thing
- * that clears the accuracy bar; the fallback is on a *different* provider so a
- * provider-side outage cannot take the tier down. Measured failure rate on a
- * single-provider primary was about 15%, and retries against the same provider
- * could not help.
- *
- * A model can also vanish outright: ling-2.6-flash was delisted upstream and
- * every fast request quietly paid a 404 and answered from the fallback for
- * weeks, at F1 0.546 against the 0.800 the docs advertised. `npm run bench`
- * exists to catch that, and the digest now reports which model actually served.
- *
- * Single-label and multi-label want different models, so the fast tier names
- * both. A single-label answer is one token, so a provider that returns
- * logprobs buys a real confidence score — only granite-4.0-h-micro and
- * deepseek-v4-flash do, of everything benchmarked. Multi-label answers carry no
- * confidence anyway, so that chain is free to pick on F1 and price alone.
- */
 export const TIERS = {
   fast: {
     // A full 1,000-input batch must not lock the caller out for the rest of
     // the minute; the daily cap is the real ceiling.
     rpm: 3000,
     daily: 20_000,
-    // Logprob-capable, in latency order. Losing this chain's scores is a
-    // visible product regression, so accuracy is traded for it deliberately.
+    // Both Fast fallback modes use the same models. Let OpenRouter choose
+    // among hosts that meet the spending permit's price and parameter limits.
     chain: [
-      { model: "ibm-granite/granite-4.0-h-micro", provider: "Cloudflare", maxTokens: 1, reasoning: false },
-      { model: "deepseek/deepseek-v4-flash", provider: "StreamLake", maxTokens: 1, reasoning: false },
-      { model: "inclusionai/ling-3.0-flash", provider: "Novita", maxTokens: 1, reasoning: false },
-    ],
-    // Measured by eval/bench.py, 7 cases x 3 runs, multi-label pipeline:
-    //   ling-3.0-flash   F1 0.799  1538ms  $0.008/1k   <- primary
-    //   mercury-2.5      F1 0.797   945ms  $0.038/1k
-    //   granite-4.2-8b   F1 0.704  1008ms  $0.036/1k
-    //   mistral-nemo     F1 0.729  2098ms  $0.016/1k
-    //   granite-4.0-h-micro F1 0.546 1575ms $0.017/1k  <- what shipped by accident
-    // The top two are within noise of each other on F1 and sit on different
-    // providers, which is exactly what a fallback pair should look like.
-    multiChain: [
-      { model: "inclusionai/ling-3.0-flash", provider: "Novita", maxTokens: 1, reasoning: false },
-      { model: "inception/mercury-2.5", provider: "Inception", maxTokens: 1, reasoning: false },
-      { model: "ibm-granite/granite-4.2-8b", provider: "DeepInfra", maxTokens: 1, reasoning: false },
+      { model: "ibm-granite/granite-4.2-8b", maxTokens: 1, reasoning: false },
+      { model: "deepseek/deepseek-v4-flash", maxTokens: 1, reasoning: false },
     ],
   },
   smart: {
@@ -196,7 +164,7 @@ export const TIERS = {
     // Frontier models do much better here (claude-fable-5.1: 71.3% / 91.8%)
     // but cost ~$2 per thousand escalations; the brief is fast and cheap.
     chain: [
-      { model: "google/gemini-3.8-flash", provider: undefined, maxTokens: 2000, reasoning: true },
+      { model: "google/gemini-3.8-flash", maxTokens: 2000, reasoning: true },
     ],
   },
 } as const;
@@ -205,18 +173,12 @@ type Tier = keyof typeof TIERS;
 /**
  * The models a tier is supposed to answer from. Anything else in the digest
  * means the chain is falling through — which is how a delisted primary hid for
- * weeks. Both fast chains count, since either can legitimately serve.
+ * weeks.
  */
 export function primaryModels(): string[] {
   // Jev answers as a versioned id ("jev-1.13.0") while we ask for "jev-latest",
   // so the digest matches it by prefix.
-  const out: string[] = ["jev", "laya"];
-  for (const tier of Object.keys(TIERS) as Tier[]) {
-    const t = TIERS[tier] as { chain: readonly ModelCfg[]; multiChain?: readonly ModelCfg[] };
-    out.push(t.chain[0].model);
-    if (t.multiChain) out.push(t.multiChain[0].model);
-  }
-  return out;
+  return ["jev", "laya", ...Object.values(TIERS).map(t => t.chain[0].model)];
 }
 
 const CORS = {
@@ -585,7 +547,7 @@ function parseLetter(s: string, n: number) {
   return letter && valid.includes(letter) ? letter : null;
 }
 
-type ModelCfg = { model: string; provider?: string; maxTokens: number; reasoning: boolean };
+type ModelCfg = { model: string; maxTokens: number; reasoning: boolean };
 type MultiOpts = { max?: number; strict?: boolean };
 type OpenRouterChoice = {
   message?: { content?: unknown };
@@ -624,6 +586,7 @@ function retryableModelFailure(status: number, malformedSuccess: boolean) {
 }
 
 class ProviderConfigurationError extends Error {}
+class ProviderRestriction extends Error {}
 
 async function callModel(
   env: Env,
@@ -637,9 +600,6 @@ async function callModel(
   if (!env.OPENROUTER_API_KEY) throw new ProviderConfigurationError("OpenRouter inference is not configured.");
   const body: Record<string, unknown> = {
     model: cfg.model,
-    // An unpinned entry means "any provider"; sending only:[undefined] pins it
-    // to nothing and the call fails.
-    ...(cfg.provider ? { provider: { only: [cfg.provider], allow_fallbacks: false } } : {}),
     messages: [
       {
         role: "system",
@@ -698,6 +658,7 @@ async function callModel(
       if (attempt < 2) await new Promise((r) => setTimeout(r, 300 * 2 ** attempt + Math.random() * 200));
       continue;
     }
+    if (res.status === 451) throw new ProviderRestriction();
     const parsed = await res.json().catch(() => null);
     const payload = recordValue(parsed) as OpenRouterPayload | null;
     const choice = payload?.choices?.[0];
@@ -763,12 +724,6 @@ async function callModel(
   throw new Error(last);
 }
 
-/** Single-label and multi-label can run different models; smart shares one chain. */
-function chainFor(tier: Tier, multi?: MultiOpts): readonly ModelCfg[] {
-  const t = TIERS[tier] as { chain: readonly ModelCfg[]; multiChain?: readonly ModelCfg[] };
-  return multi && t.multiChain ? t.multiChain : t.chain;
-}
-
 /** Walk the tier's chain; the first model that answers wins. */
 async function runChain(
   env: Env,
@@ -780,11 +735,11 @@ async function runChain(
   meter?: Meter,
 ) {
   let last: unknown;
-  for (const cfg of chainFor(tier, multi)) {
+  for (const cfg of TIERS[tier].chain) {
     try {
       return await callModel(env, cfg, input, labels, instructions, multi, meter);
     } catch (e) {
-      if (e instanceof SpendingError) throw e;
+      if (e instanceof SpendingError || e instanceof ProviderRestriction) throw e;
       last = e;
     }
   }
@@ -858,7 +813,8 @@ async function classifyOne(
       const keep = new Set(verified.labels ?? []);
       const narrowed = picked.filter((l) => keep.has(l));
       picked = narrowed;
-    } catch {
+    } catch (error) {
+      if (error instanceof ProviderRestriction) throw error;
       // Verification is an improvement, not a requirement; keep the sweep.
     }
   }
@@ -945,10 +901,11 @@ async function llmClassifyMany(
 async function escalate(env: Env, inputs: string[], labels: string[], instructions: string | undefined, results: Result[], meter?: Meter) {
   const idx = results.flatMap((r, i) => (r.confidence !== null && r.confidence < ESCALATE_BELOW ? [i] : []));
   let failed = 0;
+  let restricted = false;
   let next = 0;
   await Promise.all(
     Array.from({ length: Math.min(8, idx.length) }, async () => {
-      while (next < idx.length) {
+      while (!restricted && next < idx.length) {
         const i = idx[next++];
         try {
           const r =
@@ -963,6 +920,10 @@ async function escalate(env: Env, inputs: string[], labels: string[], instructio
             unscored: "reasoning model does not return comparable probabilities",
           };
         } catch (e) {
+          if (e instanceof ProviderRestriction) {
+            restricted = true;
+            return;
+          }
           // The fast answer stands; it was uncertain, not absent. Say so in
           // the logs, because a chain that fails every time looks identical
           // to a batch that was simply confident.
@@ -972,6 +933,7 @@ async function escalate(env: Env, inputs: string[], labels: string[], instructio
       }
     }),
   );
+  if (restricted) throw new ProviderRestriction();
   return failed;
 }
 
@@ -1019,6 +981,7 @@ async function classifyMany(
     } catch (e) {
       // A document too long for Jev is too long for the LLM chain as well: a
       // chunklaya failure is reported, never quietly answered by another model.
+      if (e instanceof JevError && e.status === 451) throw new ProviderRestriction();
       if (longContext || layaPlan || backend.id === "chunklaya" || e instanceof SpendingError || meter?.permit?.error) throw meter?.permit?.error ?? e;
       console.warn(`jev failed, falling back: ${(e as Error).message}`);
     }
@@ -1071,6 +1034,7 @@ async function classifyMatrix(env: Env, inputs: string[], dimensions: Dimension[
   } else if (keys) {
     try { jev = await classifyDimensions(keys, batches, meter, backend); }
     catch (e) {
+      if (e instanceof JevError && e.status === 451) throw new ProviderRestriction();
       if (backend.id === "chunklaya" || e instanceof SpendingError || meter.permit?.error) throw meter.permit?.error ?? e;
       console.warn(`dimensions Jev failed: ${(e as Error).message}`);
     }
@@ -2553,6 +2517,7 @@ const worker = {
         return fail(spending.message, spending.status, spending.code as ErrorCode,
           Object.fromEntries(response.headers), Date.now() - started, -1, await response.json() as Record<string, unknown>);
       }
+      if (e instanceof ProviderRestriction) return fail("The model provider cannot process this request for legal reasons.", 451, "provider_restricted", {}, Date.now() - started);
       if (e instanceof LongContextError) return fail(e.message, e.status, e.code, {}, Date.now() - started);
       if (longContext) return fail("Long-context inference failed; no classification was returned. Retry shortly.", 503, "long_context_unavailable", { "retry-after": "10" }, Date.now() - started);
       if (e instanceof LayaError) return fail(e.message, e.status,

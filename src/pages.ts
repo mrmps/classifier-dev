@@ -518,7 +518,8 @@ ERRORS
   400 codes: no_input, too_many_inputs, too_few_labels, too_many_labels,
   empty_label, duplicate_labels, empty_input, input_too_long, bad_tier,
   bad_json. 404: not_found. 429: rate_limit_minute, rate_limit_day (with
-  Retry-After). 502: typesafe or typesafe_<status> when the decision model
+  Retry-After). 451 provider_restricted means the provider refused the request
+  for legal reasons. Do not retry. 502: typesafe or typesafe_<status> when the decision model
   failed; openrouter_<status>, chain_exhausted or timeout when the fallback
   chain did; upstream_other. A 402 request_spending_limit means the batch
   needs fewer or shorter inputs, or a funded workspace key. Retry 502s with backoff.
@@ -835,8 +836,9 @@ WHAT IS SENT WHERE
 
   The texts and labels you send are forwarded to the model provider that
   answers the request — TypeSafe for the decision model, directly or through
-  Vercel AI Gateway, and for the smart tier's re-asked items, the reasoning
-  model's provider via OpenRouter. Synchronous classification retains content
+  Vercel AI Gateway. If the decision model is unavailable, the fallback model
+  receives the input via OpenRouter. Smart also uses OpenRouter for its
+  reasoning model on uncertain items. Synchronous classification retains content
   for training unless you opt out on the request. Workspace content logging,
   when enabled, is described below. The response identifies the model used (model, modelsUsed).
 
