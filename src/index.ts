@@ -16,9 +16,9 @@ import { HL_ORIGIN } from "./ui";
 import { SKILL_MD, skillIndex } from "./skill";
 import { DOCS, BENCHMARK } from "./docs";
 import { OPENAPI, LLMS_TXT, type ErrorCode } from "./openapi";
-import { FAVICON_SVG, ogPngBytes, UNFURLERS, unfurlHtml } from "./brand";
+import { FAVICON_SVG, UNFURLERS, unfurlHtml } from "./brand";
 import { siteHomeHtml, sitePolicy } from "./site/home";
-import { benchmarkHtml, docHtml } from "./home";
+import { benchmarkPage, docPage, rowsPage } from "./site/pages";
 import { handleMcp, productServer, docsServer, type ClassifyFn } from "./mcp";
 import { ABOUT, CONTACT, DEVELOPERS, MCP_SETUP, PRICING, PRIVACY, TERMS, isHeading, toMarkdown } from "./pages";
 import { AGENTS_MD } from "./agents";
@@ -249,12 +249,13 @@ const SECURITY = {
  * cached, and every script here is ours and fixed, so there is nothing to
  * thread through the builders and nothing to forget.
  */
+const SITE_HEADINGS: Record<string, string> = { developers: "Developers", "mcp-setup": "MCP setup", about: "About classifier.dev", contact: "Contact", privacy: "Privacy", terms: "Terms" };
 const SCRIPT = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g;
 const policies = new Map<string, string>();
 
 async function pagePolicy(body: string, siteOrigin?: string): Promise<string> {
   const scripts = [...body.matchAll(SCRIPT)].map((m) => m[1]);
-  const key = (siteOrigin ? `site:${siteOrigin}\u0000` : "") + scripts.join("\u0000");
+  const key = (body.includes(HL_ORIGIN) ? "hl:" : "") + (siteOrigin ? `site:${siteOrigin}\u0000` : "") + scripts.join("\u0000");
   const cached = policies.get(key);
   if (cached) return cached;
   const hashes = await Promise.all(
@@ -263,9 +264,9 @@ async function pagePolicy(body: string, siteOrigin?: string): Promise<string> {
       return `'sha256-${btoa(String.fromCharCode(...new Uint8Array(digest)))}'`;
     }),
   );
-  // The redesigned home page loads its own files from /site/ (src/site/home.ts says which).
+  // The public site loads its own files from /site/ (src/site/home.ts says which).
   if (siteOrigin) {
-    const policy = sitePolicy(siteOrigin, hashes);
+    const policy = sitePolicy(siteOrigin, body.includes(HL_ORIGIN) ? [...hashes, HL_ORIGIN] : hashes);
     if (policies.size < 64) policies.set(key, policy);
     return policy;
   }
@@ -1567,7 +1568,7 @@ const worker = {
       if (path === "v1/status") return json(snapshot, 200, headers);
       const representationHeaders = { ...headers, vary: "accept, user-agent, cookie" };
       if (path.endsWith(".md") || wantsMarkdown) return markdown(statusText(snapshot), 200, representationHeaders);
-      if (wantsHtml) return html(statusHtml(snapshot, signedIn), 200, representationHeaders);
+      if (wantsHtml) return html(statusHtml(snapshot, signedIn), 200, representationHeaders, origin);
       return text(statusText(snapshot), 200, representationHeaders);
     }
     if (req.method === "GET" && (path === "v1/health" || path === "health")) {
@@ -1823,19 +1824,12 @@ const worker = {
       const pg = PAGE_DOCS[pageKey];
       const md = () => toMarkdown(pg.doc, { title: `classifier.dev ${pg.title}`, canonical: `${origin}/${pageKey}`, description: pg.desc });
       if (path.endsWith(".md") || wantsMarkdown) return markdown(md(), 200, CACHE_HOUR);
-      if (pageWantsHtml)
-        return html(
-          pageKey === "pricing"
-            ? pricingHtml(signedIn)
-            : docHtml({
-                title: pg.title,
-                desc: pg.desc,
-                doc: pg.doc,
-                path: `/${pageKey}`,
-                here: pageKey,
-                signedIn,
-              }),
-        );
+      if (pageWantsHtml) {
+        if (pageKey === "pricing") return html(pricingHtml(signedIn), 200, {}, origin);
+        const heading = SITE_HEADINGS[pageKey] ?? pg.title;
+        const page = { path: `/${pageKey}`, heading, title: pageKey === "about" ? heading : `${heading}, classifier.dev`, desc: pg.desc, doc: pg.doc, signedIn };
+        return html(pageKey === "about" || pageKey === "contact" ? rowsPage(page) : docPage(page), 200, {}, origin);
+      }
       return text(pg.doc, 200, { vary: "accept, user-agent", ...CACHE_HOUR });
     }
 
@@ -1847,7 +1841,7 @@ const worker = {
       const items = await skills.list(env);
       const dynamic = { "cache-control": "public, max-age=60", vary: "accept, user-agent" };
       if (path.endsWith(".md") || wantsMarkdown) return markdown(skills.skillsMarkdown(items, origin), 200, dynamic);
-      if (pageWantsHtml) return html(skills.skillsHtml(items, signedIn), 200, dynamic);
+      if (pageWantsHtml) return html(skills.skillsHtml(items, signedIn), 200, dynamic, origin);
       return text(skills.skillsDoc(items), 200, dynamic);
     }
     const skillPage = req.method === "GET" && path.match(/^skills\/([a-z0-9-]{1,64})(\.md)?$/);
@@ -1858,7 +1852,7 @@ const worker = {
       if (skillPage[2] || wantsMarkdown) {
         return new Response(r.content, { headers: { "content-type": "text/markdown; charset=utf-8", "content-disposition": 'inline; filename="SKILL.md"', ...dynamic, ...CORS, ...SECURITY } });
       }
-      if (pageWantsHtml) return html(skills.skillHtml(r, signedIn), 200, dynamic);
+      if (pageWantsHtml) return html(skills.skillHtml(r, signedIn), 200, dynamic, origin);
       return text(skills.skillDoc(r), 200, dynamic);
     }
     if (path === skills.API_PATH || path.startsWith(`${skills.API_PATH}/`)) {
@@ -1960,17 +1954,17 @@ const worker = {
       try {
         const claim = await newsletter.verifyToken(env, token);
         if (!claim) return req.method === "GET" || form
-          ? html(newsletter.resultPage(false, "This confirmation link is invalid or expired. Subscribe again for a new link."), 400, privateHeaders)
+          ? html(newsletter.resultPage(false, "This confirmation link is invalid or expired. Subscribe again for a new link."), 400, privateHeaders, origin)
           : json({ error: "invalid or expired confirmation token; subscribe again" }, 400, privateHeaders);
-        if (req.method === "GET") return html(newsletter.confirmationPage(token as string, claim.wants, claim.desiredLatencyMs), 200, privateHeaders);
+        if (req.method === "GET") return html(newsletter.confirmationPage(token as string, claim.wants, claim.desiredLatencyMs), 200, privateHeaders, origin);
         const { email, wants, desiredLatencyMs } = claim;
         const added = await newsletter.subscribe(env, email, form ? "form" : "api", wants, desiredLatencyMs);
         if (added) ctx.waitUntil(newsletter.notify(env, email, form ? "form" : "api", wants, desiredLatencyMs).catch(() => console.error("subscription notification failed")));
-        return form ? html(newsletter.resultPage(true, "Email confirmed. Your request has been recorded."), 200, privateHeaders)
+        return form ? html(newsletter.resultPage(true, "Email confirmed. Your request has been recorded."), 200, privateHeaders, origin)
           : json({ ok: true, status: "confirmed", wants, ...(desiredLatencyMs !== null ? { desired_latency_ms: desiredLatencyMs } : {}) }, 200, privateHeaders);
       } catch {
         return req.method === "GET" || form
-          ? html(newsletter.resultPage(false, "Could not confirm just now. Try this link again shortly."), 503, privateHeaders)
+          ? html(newsletter.resultPage(false, "Could not confirm just now. Try this link again shortly."), 503, privateHeaders, origin)
           : json({ error: "could not confirm; retry shortly" }, 503, privateHeaders);
       }
     }
@@ -2002,12 +1996,12 @@ const worker = {
 
       if (!email) {
         return form
-          ? html(newsletter.resultPage(false, "That does not look like an email address."), 400)
+          ? html(newsletter.resultPage(false, "That does not look like an email address."), 400, {}, origin)
           : json({ error: "that does not look like an email address" }, 400);
       }
       if (wants.includes(newsletter.FASTER_INFERENCE_KEY) && desiredLatencyMs === null) {
         const message = `choose a desired latency from ${newsletter.MIN_DESIRED_LATENCY_MS} to ${newsletter.MAX_DESIRED_LATENCY_MS} ms`;
-        return form ? html(newsletter.resultPage(false, message), 400) : json({ error: message }, 400);
+        return form ? html(newsletter.resultPage(false, message), 400, {}, origin) : json({ error: message }, 400);
       }
 
       // Enough to stop a script filling the table, loose enough that a shared
@@ -2023,7 +2017,7 @@ const worker = {
       })();
       if (slow) {
         return form
-          ? html(newsletter.resultPage(false, "That was a lot of signups. Try again in a minute."), 429)
+          ? html(newsletter.resultPage(false, "That was a lot of signups. Try again in a minute."), 429, {}, origin)
           : json({ error: "too many signups from this address; try again in a minute" }, 429, {
               "retry-after": "60",
             });
@@ -2034,12 +2028,12 @@ const worker = {
       } catch (e) {
         console.error(e instanceof newsletter.Unavailable ? e.message : "confirmation email failed");
         return form
-          ? html(newsletter.resultPage(false, "Could not send confirmation just now. Try again shortly."), 503)
+          ? html(newsletter.resultPage(false, "Could not send confirmation just now. Try again shortly."), 503, {}, origin)
           : json({ error: "could not send confirmation; try again shortly" }, 503);
       }
 
       return form
-        ? html(newsletter.resultPage(true, "Check your inbox to confirm your subscription."), 202, { "cache-control": "no-store" })
+        ? html(newsletter.resultPage(true, "Check your inbox to confirm your subscription."), 202, { "cache-control": "no-store" }, origin)
         : json({ ok: true, status: "pending_confirmation", wants, ...(desiredLatencyMs !== null ? { desired_latency_ms: desiredLatencyMs } : {}) }, 202, { "cache-control": "no-store" });
     }
 
@@ -2072,7 +2066,7 @@ const worker = {
       if (path === "benchmark.md" || wantsMarkdown) {
         return markdown(toMarkdown(BENCHMARK, { title: "classifier.dev benchmark", canonical: `${origin}/benchmark`, description: "Measured accuracy, calibration, cost and latency." }));
       }
-      if (wantsHtml) return html(benchmarkHtml(signedIn));
+      if (wantsHtml) return html(benchmarkPage(BENCHMARK, signedIn), 200, {}, origin);
       return text(BENCHMARK, 200, { vary: "accept" });
     }
     if (path === "robots.txt") return text(robotsTxt(origin), 200, CACHE_HOUR);
@@ -2135,27 +2129,15 @@ const worker = {
         return text(`report failed: ${(e as Error).message}\n`, 500);
       }
     }
-    if (path === "favicon.svg") {
-      return new Response(FAVICON_SVG, {
-        headers: { "content-type": "image/svg+xml", "cache-control": "public, max-age=86400", ...CORS },
-      });
-    }
-    if (path === "favicon.ico") {
+    if (path === "favicon.svg" || path === "favicon.ico") {
       return new Response(FAVICON_SVG, {
         headers: { "content-type": "image/svg+xml", "cache-control": "public, max-age=86400", ...CORS },
       });
     }
     if (path === "og.png" || path === "og-v2.png" || path === "og-v3.png") {
-      return new Response(ogPngBytes(), {
-        headers: {
-          "content-type": "image/png",
-          // The versioned names are immutable by construction: new art gets a
-          // new number, which is what makes a crawler re-fetch it.
-          "cache-control": path === "og.png"
-            ? "public, max-age=86400"
-            : "public, max-age=31536000, immutable",
-          ...CORS,
-        },
+      return new Response(null, {
+        status: 302,
+        headers: { location: "/site/public/brand/og.png", "cache-control": "public, max-age=86400", ...CORS },
       });
     }
 

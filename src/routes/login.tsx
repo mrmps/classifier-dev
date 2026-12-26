@@ -1,3 +1,4 @@
+import { Brand } from "../components/ui/brand";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { Button } from "../components/ui/button";
 import { authReturnPath } from "../lib/auth-return-path";
@@ -19,9 +20,10 @@ function LoginError() {
   return (
     <main className="login-page">
       <section className="login-panel">
+        <Brand />
         <h1>We couldn’t sign you in.</h1>
         <p>Your sign-in link may have expired. Please try again.</p>
-        <Button render={<a href={`/api/auth/sign-in?returnTo=${encodeURIComponent(returnTo)}`} />}>Try again</Button>
+        <Button className="mb-2 h-11 w-full rounded-full border-black bg-black text-white hover:bg-neutral-800 sm:h-11" render={<a href={`/api/auth/sign-in?returnTo=${encodeURIComponent(returnTo)}`} />}>Try again</Button>
         <a href="/">Back to home</a>
       </section>
     </main>

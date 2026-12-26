@@ -20,7 +20,7 @@ export const Route = createRootRoute({
     links: [
       { rel: "stylesheet", href: stylesheet },
       { rel: "stylesheet", href: onboardingStyles },
-      { rel: "icon", href: "/favicon.svg" },
+      { rel: "icon", href: "/site/public/brand/favicon.svg" },
     ],
   }),
   component: RootDocument,

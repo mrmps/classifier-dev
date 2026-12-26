@@ -10,7 +10,8 @@ import { afterEach, describe, expect, it } from "bun:test";
 import worker, { type Env } from "../src/index";
 import { parseMessages, toolsFor, systemPrompt, runTimeTool, TIME_TOOL, WEB_TOOLS, MAX_MESSAGES, CHAT_MAX_INPUTS } from "../src/chat";
 import { productServer, type ClassifyFn } from "../src/mcp";
-import { docHtml, benchmarkHtml } from "../src/home";
+import { docPage, benchmarkPage } from "../src/site/pages";
+import { BENCHMARK } from "../src/docs";
 
 const realFetch = globalThis.fetch;
 afterEach(() => {
@@ -64,7 +65,7 @@ describe("the chat's tools", () => {
 
 describe("the page's scripts", () => {
   it("all parse: a backslash lost in a template literal once shipped a chat that could not send", () => {
-    const pages = [homeHtml({ chat: true }), docHtml({ title: "t", desc: "d", doc: "T\n\nbody", path: "/t", here: "t" }), benchmarkHtml()];
+    const pages = [homeHtml({ chat: true }), docPage({ title: "t", desc: "d", doc: "T\n\nbody", path: "/t", heading: "t" }), benchmarkPage(BENCHMARK)];
     for (const html of pages) {
       const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
       expect(scripts.length).toBeGreaterThan(0);

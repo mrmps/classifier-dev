@@ -1,27 +1,15 @@
-/**
- * The shared look: a markdown document rendered in a terminal.
- *
- * The syntax stays visible and unselectable, controls are bracketed and fill
- * on hover, and nothing is a card. One accent, the lavender of the mark;
- * two greys for chrome, a rule and a line; corners from the mark. Both
- * the public site and /admin are built from these tokens so the two cannot
- * drift apart.
- */
-
 export const esc = (s: unknown) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 
 export const BASE_CSS = `
 :root{
   /* One neutral ramp, named by job. Text steps down in four, the chrome in three. */
-  --bg:#0b0e14; --surface:#10141c;
+  --bg:#000; --surface:#111;
   --bright:#f5f5f5; --fg:#e5e5e5; --muted:#a3a3a3; --dim:#858585; --syntax:#525252;
   --rule:#20252e; --line:#323947;
   /* A field has to be found by its edge alone, so its edge clears 3:1 on the surface it sits in. */
   --line-strong:#5c6473;
-  /* One accent: the brand mark's purple, and the ink it prints in. Interactive
-     things are purple; a purple fill carries ink. Nothing else is coloured. */
-  --accent:#aa63ff; --accent-hover:#bb82ff; --ink:#190727;
+  --accent:#729bff; --accent-hover:#99baff; --ink:#000;
   --code-string:#c4b4ff;
   /* Two status colours: something went wrong, and, in a comparison, the
      better number. Neither means interactive. */
@@ -34,8 +22,6 @@ export const BASE_CSS = `
   /* The documents wrap at 78 columns; the page holds them to the same measure. */
   --measure:80ch;
 }
-@media (color-gamut:p3){:root{--accent:color(display-p3 .63 .40 1);--accent-hover:color(display-p3 .70 .52 1);
-  --ink:color(display-p3 .075 .018 .13)}}
 *{box-sizing:border-box}
 html{color-scheme:dark}
 /* Grayscale antialiasing, not subpixel. On a dark ground the subpixel method
@@ -46,7 +32,7 @@ html{color-scheme:dark}
    below the regular weight, and text under the base size steps its weight up
    (the dashboard's 11px axis labels and 12px tooltip are the two cases). */
 body{margin:0;background:var(--bg);color:var(--fg);
-  font:14px/1.625 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  font:14px/1.625 system-ui,sans-serif;
   -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 .page{padding:64px 16px}
 .doc{max-width:var(--measure);margin:0 auto}
@@ -56,37 +42,13 @@ h1{font-size:20px;font-weight:700;color:var(--bright);margin:0;letter-spacing:-.
   text-wrap:balance}
 h2{font-size:14px;font-weight:600;color:var(--fg);margin:0;text-wrap:balance}
 p{margin:0;text-wrap:pretty}
-/* Markdown syntax: visible, muted, never part of a copy. */
-.syn{user-select:none;color:var(--syntax)}
-.quote{border-inline-start:2px solid var(--line);padding-inline-start:12px;color:var(--muted)}
-.row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
-/* A bare bracket is the control's visible edge, so it sits on the text column
-   and its 6px of padding hangs into the gap; the gap is 6px wider to hold it.
-   A wrapped row then starts on the column too. */
-.row>.b:not(.cta){margin-inline-start:-6px}
-/* One focus ring for everything that can take focus: the accent, held off the
-   edge so it reads on a filled control as well as a bare one. */
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-/* The bracketed control. Hover fills it, exactly like a selected line.
-   min-height is the WCAG 2.5.8 target; the brackets alone are shorter than that. */
-.b{display:inline-flex;align-items:center;gap:6px;padding:0 6px;min-height:24px;color:var(--accent);
-  text-decoration:none;background:none;border:0;border-radius:var(--r-s);font:inherit;cursor:pointer;
-  -webkit-appearance:none;appearance:none;
-  transition-property:background-color,color;transition-duration:.1s;white-space:nowrap}
-.b .br{user-select:none;color:var(--syntax);transition:color .1s}
-.b.dim{color:var(--muted)}
-/* The page you are on: bright, with its brackets lit, and no fill — the fill is
-   for the one action on the page. */
-.b.on{color:var(--bright)}
-.b.on .br{color:var(--muted)}
-.b svg{width:15px;height:15px;flex:none}
 /* A bare URL is longer than a phone is wide; let it break rather than widen the page. */
 a.inline{color:var(--accent);text-decoration:none;padding:0 2px;border-radius:var(--r-s);
   transition-property:background-color,color;transition-duration:.1s;overflow-wrap:anywhere}
 /* Hover only where a pointer can actually hover, so a tap does not stick. */
 @media (hover:hover){
-  .b:hover,a.inline:hover{background:var(--accent);color:var(--ink)}
-  .b:hover .br{color:var(--ink);opacity:.55}
+  a.inline:hover{background:var(--accent);color:var(--ink)}
   details>summary:hover{color:var(--fg)}
 }
 .note{border-inline-start:2px solid var(--fg);padding-inline-start:12px;color:var(--muted)}
@@ -129,21 +91,6 @@ details[open]>summary::before{content:"▾ ";color:var(--syntax)}
     animation-iteration-count:1 !important;scroll-behavior:auto !important}
 }
 `;
-
-
-export const COPY_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>`;
-
-/** A bracketed control — the one interactive idiom on either page. */
-export function btn(
-  label: string,
-  opts: { href?: string; cls?: string; icon?: string; attrs?: string; type?: "button" | "submit" } = {},
-) {
-  const inner = `<span class="br">[</span>${opts.icon ?? ""}<span class="lbl">${esc(label)}</span><span class="br">]</span>`;
-  const cls = `b${opts.cls ? ` ${opts.cls}` : ""}`;
-  return opts.href
-    ? `<a class="${cls}" href="${opts.href}"${opts.attrs ?? ""}>${inner}</a>`
-    : `<button type="${opts.type ?? "button"}" class="${cls}"${opts.attrs ?? ""}>${inner}</button>`;
-}
 
 /**
  * Which language a code block is in, read off the block itself rather than
@@ -206,24 +153,3 @@ addEventListener("DOMContentLoaded", () => {
   }
 });
 </script>`;
-
-/* The theme: the site's greys and its one accent, nothing else. Names and
-   keywords step up to bright; strings carry a wash of the accent; comments
-   step down to dim. Everything else keeps the body colour. */
-export const HL_CSS = `
-pre>code{font:inherit;color:inherit;background:none;padding:0}
-.hljs-keyword,.hljs-built_in,.hljs-type,.hljs-title,.hljs-literal,.hljs-number{color:var(--bright);font-weight:600}
-.hljs-string,.hljs-attr,.hljs-meta{color:var(--code-string)}
-.hljs-comment,.hljs-doctag{color:var(--dim)}
-.hljs-variable,.hljs-params,.hljs-punctuation,.hljs-operator,.hljs-property{color:inherit}
-`;
-
-export function page(o: { title: string; head?: string; css?: string; body: string; script?: string }) {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0b0e14">
-<title>${esc(o.title)}</title>
-${o.head ?? ""}
-<style>${BASE_CSS}${o.css ?? ""}</style></head>
-<body>${o.body}${o.script ?? ""}</body></html>`;
-}

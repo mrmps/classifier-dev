@@ -23,8 +23,9 @@ import type { Env } from "./index";
 import { jevAsk, jevKeys, type Question } from "./jev";
 import { addUsd, type Meter } from "./cost";
 import { callerId } from "./privacy";
-import { esc, btn, page } from "./ui";
-import { renderBlocks, renderDoc, NAV, FOOT, META, COPY_SCRIPT, HOME_CSS } from "./home";
+import { esc } from "./ui";
+import { blocks as renderBlocks, COPY, parse } from "./site/doc";
+import { sitePage } from "./site/shell";
 import { toMarkdown } from "./pages";
 import { SITE } from "./wellknown";
 import { blocked, clean, frontmatter, MAX_SKILL_CHARS, scan, warnings, type Finding } from "./skillscan";
@@ -656,32 +657,22 @@ export const skillsMarkdown = (items: Summary[], origin: string) =>
 
 // ---------------------------------------------------------------- HTML
 
-const SKILLS_CSS = `
-/* The board: rank, name and score on one line, the summary under the name.
-   Rows are grouped by space alone; no rule, no header row. */
-.board{list-style:none;margin:0;padding:0}
-.board li{display:grid;grid-template-columns:3ch 1fr auto;column-gap:12px;align-items:baseline}
-.board li+li{margin-top:20px}
-.board .n{color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
-.board .name{color:var(--accent);text-decoration:none;font-weight:600;padding:0 2px;margin:0 -2px;border-radius:var(--r-s)}
-.board .score{color:var(--bright);font-weight:600;font-variant-numeric:tabular-nums}
-.board .sum{grid-column:2/4;color:var(--muted);margin-top:2px}
-@media (hover:hover){.board .name:hover{background:var(--accent);color:var(--ink)}}
-.gates{list-style:none;margin:0;padding:0}
-.gates li{display:grid;grid-template-columns:3ch 1fr;column-gap:12px}
-.gates li+li{margin-top:12px}
-.gates .n{color:var(--dim);text-align:right}
-.gates b{color:var(--bright);font-weight:600}
-.rules>.body{margin-top:12px;padding-inline-start:12px;border-inline-start:2px solid var(--rule)}
-.rules>.body>*+*{margin-top:14px}
-.skill pre.md{white-space:pre-wrap;word-break:break-word}
-.rev td:first-child{color:var(--muted);padding-right:20px}
-.rev td:last-child{text-align:left;white-space:normal}
-`;
+function directoryPage(path: string, title: string, desc: string, doc: string, signedIn: boolean,
+  replacements: Record<string, string | ((lines: string[]) => string)>) {
+  const { lede, sections } = parse(doc);
+  const content = sections.map(({ id, title, body }) => {
+    const replacement = Object.hasOwn(replacements, id) ? replacements[id] : undefined;
+    if (replacement) return typeof replacement === "function" ? replacement(body) : replacement;
+    return `<section id="${id === "submit-one" ? "submit" : id}"><h2>${esc(title)}</h2>${renderBlocks(body)}</section>`;
+  }).join("");
+  return sitePage({ title: `${title} · classifier.dev`, desc, path, kind: "skills", signedIn,
+    body: `<article class="darticle directory"><header><h1 class="t-title">${esc(title)}</h1>
+      <p class="t-lede">${esc(desc)}</p></header>${renderBlocks(lede)}${content}</article>` });
+}
 
 function leaderboardHtml(items: Summary[]) {
   if (!items.length) {
-    return `<p>No skills listed yet.</p><p class="lead">The first one to pass all three gates goes here.</p><p class="row">${btn("submit one", { href: "#submit", cls: "dim" })}</p>`;
+    return `<p>No skills listed yet.</p><p class="lead">The first one to pass all three gates goes here.</p><p class="row"><a class="btn btn--sm" href="#submit">submit one</a></p>`;
   }
   const rows = items
     .map(
@@ -699,32 +690,22 @@ const GATES_HTML = `<ol class="gates">
 
 export function skillsHtml(items: Summary[], signedIn = false): string {
   const doc = skillsDoc(items);
-  const board = `<section id="leaderboard"><h2><span class="syn">## </span>Leaderboard</h2>${leaderboardHtml(items)}
+  const board = `<section id="leaderboard"><h2>Leaderboard</h2>${leaderboardHtml(items)}
     <p class="lead">The score is usefulness, novelty, clarity and safety, out of 100. Nothing under safety 8 is listed.</p>
-    <p class="row">${btn("JSON", { href: `/${API_PATH}`, cls: "dim" })}</p></section>`;
-  const gates = `<section><h2><span class="syn">## </span>How a skill gets in</h2>${GATES_HTML}
+    <p class="row"><a class="btn btn--sm" href="/${API_PATH}">JSON</a></p></section>`;
+  const gates = `<section><h2>How a skill gets in</h2>${GATES_HTML}
     <p class="lead">Each is a gate. Fail one and the review stops there and says why.</p></section>`;
   const rules = (body: string[]) =>
     `<section><details class="rules"><summary>The rules in full</summary><div class="body">${renderBlocks(body)}</div></details></section>`;
-  return page({
-    title: "skills · classifier.dev",
-    head: META("classifier.dev skills", PAGE_DESC, `/${SKILLS_PATH}`),
-    css: HOME_CSS + SKILLS_CSS,
-    body: `${NAV("skills", signedIn)}<div class="page"><main><article class="doc prose">
-  <header><h1><span class="syn"># </span>classifier.dev skills</h1></header>
-  <p class="quote">${esc(PAGE_DESC)}</p>
-  ${renderDoc(doc, true, { LEADERBOARD: board, "HOW A SKILL GETS IN": gates, "THE RULES IN FULL": rules }).replace('<section><h2><span class="syn">## </span>Submit one</h2>', '<section id="submit"><h2><span class="syn">## </span>Submit one</h2>')}
-  ${FOOT}
-</article></main></div>`,
-    script: COPY_SCRIPT,
-  });
+  return directoryPage(`/${SKILLS_PATH}`, "Skills", PAGE_DESC, doc, signedIn,
+    { leaderboard: board, "how-a-skill-gets-in": gates, "the-rules-in-full": rules });
 }
 
 export function skillHtml(r: SkillRecord, signedIn = false): string {
   const doc = skillDoc(r);
   const j = r.review.judge;
-  const review = `<section><h2><span class="syn">## </span>Review</h2>
-    <div class="scroll"><table class="rev"><tbody>
+  const review = `<section><h2>Review</h2>
+    <div class="dtable"><table class="rev"><tbody>
       <tr><td>Score</td><td><b>${r.review.score}</b> / 100</td></tr>
       <tr><td>Safety</td><td>${j.safety} / 10</td></tr>
       <tr><td>Usefulness</td><td>${j.usefulness} / 10</td></tr>
@@ -736,21 +717,11 @@ export function skillHtml(r: SkillRecord, signedIn = false): string {
       ${r.source ? `<tr><td>Source</td><td><a class="inline" href="${esc(r.source)}" rel="nofollow noopener ugc">${esc(r.source)}</a></td></tr>` : ""}
     </tbody></table></div>
     <p class="quote">${esc(j.summary)}</p></section>`;
-  const skill = `<section class="skill"><h2><span class="syn">## </span>The skill</h2>
-    <div class="block"><pre class="md">${esc(r.content)}</pre>
-    <p class="row">${btn("copy", { cls: "dim", attrs: ' data-copy="1"' })}${btn("raw", { href: `/${SKILLS_PATH}/${esc(r.slug)}.md`, cls: "dim" })}</p></div></section>`;
-  return page({
-    title: `${r.name} · classifier.dev skills`,
-    head: META(`${r.name} · classifier.dev skills`, r.description.slice(0, 300), `/${SKILLS_PATH}/${r.slug}`),
-    css: HOME_CSS + SKILLS_CSS,
-    body: `${NAV("skills", signedIn)}<div class="page"><main><article class="doc prose">
-  <header><h1><span class="syn"># </span>${esc(r.name)}</h1></header>
-  <p class="quote">${esc(r.description)}</p>
-  ${renderDoc(doc, true, { REVIEW: review, "THE SKILL": skill })}
-  ${FOOT}
-</article></main></div>`,
-    script: COPY_SCRIPT,
-  });
+  const skill = `<section class="skill"><h2>The skill</h2>
+    <div class="codeblock"><pre class="md">${esc(r.content)}</pre>
+    <p class="row">${COPY}<a class="btn btn--sm" href="/${SKILLS_PATH}/${esc(r.slug)}.md">raw</a></p></div></section>`;
+  return directoryPage(`/${SKILLS_PATH}/${r.slug}`, r.name, r.description, doc, signedIn,
+    { review, "the-skill": skill });
 }
 
 /** The JSON view of one skill: the record, with the review, and where its raw text is. */
