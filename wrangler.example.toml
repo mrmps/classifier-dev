@@ -35,6 +35,11 @@ keep_bindings = ["secret_text", "secret_key", "vpc_service"]
 [triggers]
 crons = ["0 15 * * *", "0 21 * * *", "0 3 * * *", "*/15 * * * *"]
 
+# Calls to another Worker in this account must use a service binding.
+[[services]]
+binding = "CLASSIFIER_LONG_BACKEND"
+service = "classifier-long-inference"
+
 [[kv_namespaces]]
 binding = "STATS"
 id = "YOUR_KV_NAMESPACE_ID"

@@ -5,6 +5,7 @@ import { SpendingError } from "./spending/policy";
 
 export interface ClassifierLongEnv {
   CLASSIFIER_LONG_URL?: string;
+  CLASSIFIER_LONG_BACKEND?: Pick<Fetcher, "fetch">;
   CLASSIFIER_LONG_KEY?: string;
   APP_ACCOUNTS_ENABLED?: string;
   SPENDING_ENABLED?: string;
@@ -82,12 +83,13 @@ export async function classifierLongResponse(request: Request, env: ClassifierLo
     if (record(q) && q.type === "noul" && q.criteria === null) delete q.criteria;
   }
   await meter.beforeCall?.("typesafe", CLASSIFIER_LONG, 0);
+  const backend = env.CLASSIFIER_LONG_BACKEND;
   const response = await providerFetch(meter, "typesafe", CLASSIFIER_LONG, 0, env.CLASSIFIER_LONG_URL!, {
     method: "POST", redirect: "error",
     headers: { "content-type": "application/json", authorization: `Bearer ${env.CLASSIFIER_LONG_KEY}` },
     body: JSON.stringify({ model: CLASSIFIER_LONG, state: body.state, questions }),
     signal: request.signal,
-  }).catch(error => {
+  }, backend ? (input, init) => backend.fetch(new Request(input, init)) : fetch).catch(error => {
     if (error instanceof SpendingError) throw error;
     throw new SpendingError(502, "classifier_long_unavailable", "Classifier Long could not complete the request.");
   });
