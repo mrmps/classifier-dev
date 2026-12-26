@@ -1,7 +1,7 @@
 import type { Env } from "./index";
 import { sql } from "./report";
-import { FOOT, HOME_CSS, META, NAV } from "./home";
-import { esc, page } from "./ui";
+import { sitePage } from "./site/shell";
+import { esc } from "./ui";
 
 export type ServiceStatus = "operational" | "degraded" | "outage" | "unknown";
 type Row = Record<string, unknown>;
@@ -347,38 +347,28 @@ export function statusHtml(s: StatusSnapshot, signedIn = false) {
     )
     .join("");
   const affected = s.history.filter((b) => b.failed || b.escalation_failed);
-  return page({
-    title: "Status · classifier.dev",
-    head: META("classifier.dev status", description, "/status"),
-    script:
-      '<script>setInterval(function(){if(!document.hidden&&!document.querySelector("details[open]"))location.reload()},60000)</script>',
-    css: `${HOME_CSS}
-.status{max-width:960px;--warning:#e8bf6a}.status>*+*{margin-top:44px}.status h1{font-size:30px;line-height:1.2;letter-spacing:-.03em}.status-intro p{margin-top:10px;color:var(--muted);max-width:64ch}
-.status-summary{display:flex;align-items:flex-start;gap:16px;padding-block:12px}.status-summary>i{width:12px;height:12px;margin-top:12px;flex:none;border-radius:50%;background:var(--dim)}
-.status-summary.operational>i{background:var(--good)}.status-summary.degraded>i{background:var(--warning)}.status-summary.outage>i{background:var(--bad)}.status-summary h2{font-size:26px;letter-spacing:-.03em;color:var(--bright)}.status-summary p{margin-top:6px;color:var(--muted)}
-.status-meta{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:18px;color:var(--dim);font-size:12px}.status-meta a{color:var(--accent)}
-.status-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}.status-metrics dt{color:var(--muted);font-size:12px;min-height:20px}.status-metrics dd{margin:7px 0 0;color:var(--bright);font-size:28px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.status-metrics small{font-size:12px;color:var(--dim)}
-.status-table{width:100%;border-collapse:collapse}.status-table th,.status-table td{padding:22px 12px;vertical-align:top;text-align:start;border:0}.status-table th{padding-inline-start:0;width:32%;font-weight:500}.status-table td:last-child{padding-inline-end:0;text-align:end}.status-table tbody tr+tr{border-top:1px solid var(--rule)}
-.component-name{color:var(--bright)}.component-detail{display:block;margin-top:5px;color:var(--dim);font-size:12px;font-weight:400}.state{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}.state i{width:6px;height:6px;border-radius:50%;background:var(--dim)}.state.unknown{color:var(--muted)}.state.operational{color:var(--good)}.state.operational i{background:var(--good)}.state.degraded{color:var(--warning)}.state.degraded i{background:var(--warning)}.state.outage{color:var(--bad)}.state.outage i{background:var(--bad)}.numeric{font-variant-numeric:tabular-nums}
-.history-heading{display:flex;justify-content:space-between;align-items:center;gap:16px}.history-heading h2{font-size:18px;color:var(--bright)}.history-heading span{font-size:12px;color:var(--dim)}.history-bars{display:flex;gap:3px;height:40px;margin-top:20px}.history-bar{flex:1;min-width:0;border-radius:2px;background:var(--line)}.history-bar.operational{background:var(--good)}.history-bar.degraded{background:var(--warning)}.history-bar.outage{background:var(--bad)}.history-labels{display:flex;justify-content:space-between;color:var(--dim);font-size:12px;margin-top:10px}.history-legend{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:18px;font-size:12px}.history-note{margin-top:16px;color:var(--muted);font-size:12px}.status details{margin-top:20px}.status summary{cursor:pointer;color:var(--accent)}.status details ul{padding-inline-start:20px;color:var(--muted);font-size:12px}.status-explanation{color:var(--muted);font-size:12px;max-width:85ch}.status-explanation p+p{margin-top:12px}.telemetry-note{color:var(--warning)}
-@media(max-width:480px){.status-metrics dt{min-height:40px}}
-@media(max-width:700px){.status>*+*{margin-top:32px}.status-table,.status-table tbody,.status-table tr,.status-table th,.status-table td{display:block;width:100%}.status-table tr{position:relative;padding:20px 0}.status-table th,.status-table td{padding:0}.status-table td{margin-top:12px}.status-table td:last-child{text-align:start}.status-table .numeric{font-size:12px;color:var(--dim)}.status-table .numeric .component-detail{display:inline;margin-inline-start:8px}.status-table .numeric .component-detail::before{content:"· ";margin-inline-end:4px}.history-bars{gap:1px}.status-metrics{gap:12px}.status-metrics dd{font-size:23px}.status-summary h2{font-size:22px}.status-summary{gap:12px}}
-`,
-    body: `${NAV("status", signedIn)}<div class="page"><main class="doc status" id="main">
-<header class="status-intro"><h1>Service status</h1><p>How classifier.dev is handling real requests.</p></header>
+  return sitePage({
+    title: "Status, classifier.dev",
+    path: "/status",
+    kind: "status",
+    desc: description,
+    signedIn,
+    body: `<section class="sec pg-head"><div class="rail">
+<div class="pg-head__copy"><h1 class="t-hero pg-head__title">Service status</h1>
 <section aria-label="Current status"><div class="status-summary ${s.status}"><i aria-hidden="true"></i><div><h2>${headline}</h2><p>${statusUnavailable ? "Request analytics could not be read; health is unverified." : s.status === "outage" ? "Classification requests are failing." : s.status === "degraded" ? "Some requests or Smart escalations failed in the last 15 minutes." : s.status === "unknown" ? "There is not enough recent request data to report service health." : "Observed requests are succeeding. Quiet components remain unverified."}</p></div></div>
-<div class="status-meta"><span>Updated <time datetime="${s.generated_at}">${time(s.generated_at)}</time></span><span>Last 15 minutes · refreshes every minute</span><a href="/status">Refresh status</a><a href="/v1/status">JSON</a></div>
-${s.unavailable.length ? '<p class="telemetry-note history-note">Some request analytics are unavailable. Affected components and history are unverified.</p>' : ""}</section>
-<dl class="status-metrics" aria-label="Classification API in the last 15 minutes"><div><dt>API requests</dt><dd>${count(api.requests)}</dd></div><div><dt>API success rate</dt><dd>${rate(api)}</dd></div><div><dt>Mean API response</dt><dd>${api.avg_ms === null ? "—" : count(api.avg_ms)}${api.avg_ms === null ? "" : "<small> ms</small>"}</dd></div></dl>
-<section aria-label="Components"><table class="status-table"><caption class="sr">Components in the last 15 minutes. Success rates exclude rejected or stopped requests.</caption><tbody>${rows}</tbody></table></section>
-<section aria-label="Request history"><div class="history-heading"><h2>Last 24 hours</h2><span>15-minute intervals</span></div>${
+<div class="status-meta"><span>Updated <time datetime="${s.generated_at}">${time(s.generated_at)}</time></span><span>Last 15 minutes · refreshes every minute</span><a class="inline" href="/status">Refresh status</a><a class="inline" href="/v1/status">JSON</a></div>
+${s.unavailable.length ? '<p class="telemetry-note history-note">Some request analytics are unavailable. Affected components and history are unverified.</p>' : ""}</section></div></div></section>
+<div class="rail status">
+<dl class="cells status-metrics" aria-label="Classification API in the last 15 minutes"><div class="cell"><dt>API requests</dt><dd>${count(api.requests)}</dd></div><div class="cell"><dt>API success rate</dt><dd>${rate(api)}</dd></div><div class="cell"><dt>Mean API response</dt><dd>${api.avg_ms === null ? "—" : count(api.avg_ms)}${api.avg_ms === null ? "" : "<small> ms</small>"}</dd></div></dl>
+<section class="cell" aria-label="Components"><table class="status-table"><caption class="sr">Components in the last 15 minutes. Success rates exclude rejected or stopped requests.</caption><tbody>${rows}</tbody></table></section>
+<section class="cell" aria-label="Request history"><div class="history-heading"><h2>Last 24 hours</h2><span>15-minute intervals</span></div>${
       historyUnavailable
         ? '<p class="history-note">History unavailable. Request analytics could not be read.</p>'
         : `<div class="history-bars" role="img" aria-label="${affected.length} intervals with observed failures; grey intervals have no conclusive request evidence.">${bars}</div><div class="history-labels"><span>${time(new Date(new Date(s.generated_at).getTime() - 86_400_000).toISOString())} yesterday</span><span>Now</span></div>
 <div class="history-legend"><span class="state operational"><i aria-hidden="true"></i>No issues observed</span><span class="state degraded"><i aria-hidden="true"></i>Failures observed</span><span class="state outage"><i aria-hidden="true"></i>Requests failing</span><span class="state unknown"><i aria-hidden="true"></i>${historyIncomplete ? "Unverified" : "No evidence"}</span></div>${historyIncomplete ? '<p class="history-note">History is incomplete. Some request analytics could not be read.</p>' : ""}`
     }
 ${affected.length ? `<details><summary>View ${affected.length} ${affected.length === 1 ? "interval" : "intervals"} with failures</summary><ul>${affected.map((b) => `<li>${esc(b.at.replace("T", " ").replace(".000Z", " UTC"))}: ${count(b.failed)} service failures, ${count(b.escalation_failed)} failed escalations</li>`).join("")}</ul></details>` : ""}</section>
-<section class="status-explanation" aria-label="How status is measured"><p>Based on recorded classification and chat outcomes, with sampling-adjusted estimates and up to a few minutes of reporting delay. No recent traffic means no evidence, never a health check passed.</p><p>A failed Smart escalation is degraded even when the API returns HTTP 200 with the first model’s answer. Escalation success counts begin with this status page’s release. API success rates exclude rejected requests${api.rejected === null ? "" : ` (${count(api.rejected)} recorded)`}, including validation, credit and quota limits. Chat excludes invalid, rate-limited and stopped turns.</p><p>This page measures request completion, not answer accuracy, login or billing. <a class="inline" href="/contact">Report a problem →</a></p></section>
-${FOOT}</main></div>`,
+<section class="cell status-explanation" aria-label="How status is measured"><p>Based on recorded classification and chat outcomes, with sampling-adjusted estimates and up to a few minutes of reporting delay. No recent traffic means no evidence, never a health check passed.</p><p>A failed Smart escalation is degraded even when the API returns HTTP 200 with the first model’s answer. Escalation success counts begin with this status page’s release. API success rates exclude rejected requests${api.rejected === null ? "" : ` (${count(api.rejected)} recorded)`}, including validation, credit and quota limits. Chat excludes invalid, rate-limited and stopped turns.</p><p>This page measures request completion, not answer accuracy, login or billing. <a class="inline" href="/contact">Report a problem →</a></p></section>
+</div><script defer src="/site/status.js"></script>`,
   });
 }

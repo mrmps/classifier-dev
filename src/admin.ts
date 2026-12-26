@@ -485,7 +485,7 @@ function shell(title: string, body: string, extra = "") {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
-<meta name="theme-color" content="#0b0e14">
+<meta name="theme-color" content="#000000">
 <title>${esc(title)}</title><style>${STYLE}</style></head>
 <body>${body}${extra}</body></html>`;
 }

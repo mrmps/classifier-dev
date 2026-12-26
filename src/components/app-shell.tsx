@@ -1,6 +1,7 @@
 import { BILLING_PLANS } from "@/lib/billing";
 import { type OrganizationActionHandler } from "@/features/organizations/workspace-switcher";
 import { useEffect, useState, type ReactNode } from "react";
+import { Brand } from "./ui/brand";
 import { Sidebar } from "./sidebar";
 import { SidebarProvider, SidebarTrigger } from "./ui/sidebar";
 import { TooltipProvider } from "./ui/tooltip";
@@ -75,8 +76,9 @@ export function AppShell({
           onOrganizationAction={onOrganizationAction}
         />
         <div className="flex min-w-0 flex-1 flex-col bg-background">
-          <div className="flex h-12 items-center px-6 md:hidden">
+          <div className="flex h-12 items-center justify-between px-6 md:hidden">
             <SidebarTrigger />
+            <a href="/" aria-label="classifier.dev home"><Brand /></a>
           </div>
           <main id="main" tabIndex={-1} className="page-content w-full">
             {children}

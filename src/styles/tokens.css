@@ -2,8 +2,9 @@
 :root {
   --app-content-width: 1096px;
   --radius: 0.625rem;
-  --font-sans: Inter, sans-serif;
-  --font-mono: ui-monospace, monospace;
+  --font-sans: "Funnel Sans", system-ui, sans-serif;
+  --font-display: "BIZ UDPMincho", Georgia, serif;
+  --font-mono: "Fragment Mono", ui-monospace, monospace;
   --brand: var(--primary);
   --brand-ink: var(--foreground);
   --brand-soft: var(--secondary);

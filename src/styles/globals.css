@@ -12,9 +12,27 @@
 }
 @layer components {
   @font-face {
-    font-family: Inter;
-    src: url("/fonts/Inter-Variable-latin.woff2") format("woff2");
-    font-weight: 100 900;
+    font-family: "BIZ UDPMincho";
+    src: url("/site/fonts/biz-udpmincho-400.woff2") format("woff2");
+    font-weight: 400;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Funnel Sans";
+    src: url("/site/fonts/funnel-sans-400.woff2") format("woff2");
+    font-weight: 400;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Funnel Sans";
+    src: url("/site/fonts/funnel-sans-500.woff2") format("woff2");
+    font-weight: 500 700;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Fragment Mono";
+    src: url("/site/fonts/fragment-mono-400.woff2") format("woff2");
+    font-weight: 400;
     font-display: swap;
   }
   * {
@@ -24,12 +42,7 @@
     margin: 0;
     background: var(--background);
     color: var(--foreground);
-    font-family:
-      Inter,
-      -apple-system,
-      BlinkMacSystemFont,
-      "Segoe UI",
-      sans-serif;
+    font-family: var(--font-sans);
     font-size: 14px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
@@ -105,36 +118,11 @@
     gap: 10px;
   }
   .brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
-    font-size: 18px;
-    font-weight: 590;
-    letter-spacing: -0.65px;
-  }
-  .brand-domain {
-    font-weight: 440;
-    color: var(--foreground-muted);
-  }
-  .brand-mark {
-    width: 25px;
-    height: 25px;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    justify-content: center;
-    padding: 3px;
-  }
-  .brand-mark i {
-    height: 4px;
-    background: var(--brand);
-    border-radius: 2px;
-  }
-  .brand-mark i:nth-child(2) {
-    width: 72%;
-  }
-  .brand-mark i:nth-child(3) {
-    width: 46%;
+    display: block;
+    width: 136px;
+    aspect-ratio: 7380.6 / 1089.8;
+    background-color: currentColor;
+    mask: url("/site/public/brand/wordmark.svg") center / contain no-repeat;
   }
 
   .page-content {
@@ -299,7 +287,7 @@
     font-size: 11px;
   }
   .code-panel pre {
-    font-family: ui-monospace, SFMono-Regular, monospace;
+    font-family: var(--font-mono);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     font-size: 10px;
@@ -412,36 +400,36 @@
     }
   }
   .login-page {
-    min-height: 100vh;
+    min-height: 100svh;
     display: flex;
-    flex-direction: column;
-    background: radial-gradient(
-      ellipse at 50% 45%,
-      var(--brand-soft) 0%,
-      transparent 53%
-    );
+    color: #0a0a0a;
+    background: white;
   }
   .login-panel {
-    width: min(430px, calc(100% - 44px));
+    width: min(420px, calc(100% - 44px));
     margin: auto;
     text-align: center;
-    padding: 45px 0;
+    padding: 44px 0;
+  }
+  .login-panel .brand {
+    margin: 0 auto 40px;
   }
   .login-panel h1 {
-    font-size: 38px;
-    letter-spacing: -1.5px;
-    font-weight: 540;
+    font: 400 clamp(26px, 6vw, 32px) / 1.2 var(--font-display);
+    letter-spacing: -0.02em;
   }
   .login-panel > p {
-    font-size: 13px;
-    color: var(--foreground-muted);
-    max-width: 340px;
-    margin: 21px auto 27px;
+    text-wrap: balance;
+    font-size: 16px;
+    color: #5c5c5a;
+    margin: 16px auto 28px;
   }
-  .login-panel > [data-slot="button"] {
-    width: 100%;
-    height: 44px;
-    font-size: 13px;
+  .login-panel > a {
+    display: block;
+    line-height: 44px;
+  }
+  .login-panel > a:hover {
+    text-decoration: underline;
   }
   .theme-changing *,
   .theme-changing *::before,

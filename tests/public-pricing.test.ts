@@ -1,11 +1,10 @@
 import { siteHomeHtml as homeHtml } from "../src/site/home";
 import { expect, test } from "bun:test";
-import { HOME_CSS, NAV } from "../src/home";
-import { CHAT_CSS } from "../src/chatui";
+import { readFileSync } from "node:fs";
 import { BILLING_PLANS, formatCreditsUsd } from "../src/lib/billing";
 import { PRICING } from "../src/pages";
 import { pricingHtml } from "../src/pricingui";
-import { BASE_CSS } from "../src/ui";
+
 import worker, { type Env } from "../src/index";
 
 const ctx = {
@@ -28,10 +27,10 @@ test("public navigation exposes pricing and the WorkOS entry points", () => {
 });
 
 test("authenticated navigation replaces account entry points with the dashboard", () => {
-  const html = NAV("home", true);
+  const html = pricingHtml(true);
   expect(html).toContain('href="/app">Dashboard</a>');
   expect(html).not.toContain('href="/login"');
-  expect(html).not.toContain('href="/auth/sign-up"');
+  expect(html).not.toContain('class="nav__login" href="/login"');
 });
 
 test("the public worker renders authenticated navigation as a cookie variant", async () => {
@@ -50,39 +49,41 @@ test("the public worker renders authenticated navigation as a cookie variant", a
 });
 
 test("chat stays above public navigation", () => {
-  const headerLayer = Number(/\.site-header\{[^}]*z-index:(\d+)/.exec(HOME_CSS)?.[1]);
-  const chatLayer = Number(/\.chat\{[^}]*z-index:(\d+)/.exec(CHAT_CSS)?.[1]);
+  const css = ["styles", "signal"].map(name => readFileSync(new URL(`../public/site/${name}.css`, import.meta.url), "utf8")).join("\n");
+  const headerLayer = Number(/\.nav\{[^}]*z-index:(\d+)/.exec(css)?.[1]);
+  const chatLayer = Number(/\.chat\{[^}]*z-index:(\d+)/.exec(css)?.[1]);
   expect(headerLayer).toBeGreaterThan(0);
   expect(headerLayer).toBeLessThan(chatLayer);
-  expect(homeHtml({chat: true})).toContain('id="chat" aria-label="Chat">');
+  expect(pricingHtml()).toContain('id="chat" aria-label="Chat"');
 });
 
-test("the open mobile menu removes the newsletter dock from view and interaction", () => {
-  const mobileMenuCss = HOME_CSS.slice(
-    HOME_CSS.indexOf("@media(max-width:1024px)"),
-    HOME_CSS.indexOf("@media(max-width:420px)"),
-  );
-  expect(mobileMenuCss).toMatch(/body:has\(\.site-menu\[open\]\)\s+\.dock\s*\{\s*display:\s*none\s*;?\s*\}/);
+test("the mobile menu starts closed and links to pricing", () => {
+  const html = pricingHtml();
+  expect(html).toContain('aria-expanded="false" aria-controls="menu"');
+  expect(html).toContain('class="menu" id="menu" hidden');
+  expect(html).toContain('class="menu__row" href="/pricing"');
 });
 
-test("desktop navigation uses one compact control row and a wide-gamut purple accent", () => {
-  expect(HOME_CSS).toMatch(/\.site-link,\.site-action\{[^}]*min-height:36px[^}]*line-height:1/);
-  expect(HOME_CSS).toMatch(/\.site-action\.primary\{min-height:36px/);
-  expect(HOME_CSS).toMatch(/\.site-actions\{display:flex;align-items:center;gap:8px\}/);
-  expect(BASE_CSS).toContain("--accent:#aa63ff; --accent-hover:#bb82ff");
-  expect(BASE_CSS).toContain("--accent:color(display-p3 .63 .40 1)");
+test("desktop navigation uses the shared site theme and actions", () => {
+  const html = pricingHtml();
+  expect(html).toContain('href="/site/signal.css"');
+  expect(html).toContain('class="nav__actions"');
+  expect(html).toContain('href="/login">Log in</a>');
 });
 
 test("pricing renders workspace plans and Pro rate limits", () => {
   const html = pricingHtml();
-  expect(html).toContain("simple plans with upfront usage");
-  expect(html).toContain("10× rate limits");
-  expect(html).toContain('class="plan-grid"');
-  expect(html).toContain('class="plan-action" href="/auth/sign-up"');
-  expect(html).toContain(`$${BILLING_PLANS.pro.priceCents / 100}`);
-  expect(html).toContain(formatCreditsUsd(BILLING_PLANS.pro.includedCredits));
-  expect(html).toContain("$0.042 / million");
-  expect(html).toContain("+$2.00 / 1,000");
+  expect(html).toContain('aria-label="Plans"');
+  expect(html).toContain('value="plan.pro.rate">10×</data> rate limits');
+  expect(html).toContain('class="cells cells--4 plans"');
+  expect(html).toContain('href="/auth/sign-up">Start for free');
+  expect(html).toContain(`value="plan.pro.price">$${BILLING_PLANS.pro.priceCents / 100}</data>`);
+  expect(html).toContain('value="plan.pro.included">$20</data>');
+  expect(html).toContain('value="rate.input">$0.042</data>');
+  expect(html).toContain('value="rate.smart">$2</data>');
+  expect(html).toContain('value="rate.classifier-long">$0.001</data>');
+  expect(html).toContain('href="/docs#classifier-long"');
+  expect(html).toContain('<td class="n">Paid only</td>');
   expect(html).toContain('href="/auth/sign-up?returnTo=/app/plans"');
   expect(html).not.toContain("classifier_pro_");
   expect(html).toContain("30,000/min · 200,000/day");

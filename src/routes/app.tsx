@@ -1,3 +1,4 @@
+import { Brand } from "../components/ui/brand";
 import { Button } from "../components/ui/button";
 import {
   createFileRoute,
@@ -16,9 +17,10 @@ export const Route = createFileRoute("/app")({
   errorComponent: ({ error }) => (
     <main className="login-page">
       <section className="login-panel">
+        <Brand />
         <h1>Your workspace awaits.</h1>
         <p>{error instanceof Error ? error.message : "Please try again."}</p>
-        <Button render={<a href="/login" />}>Continue to sign in</Button>
+        <Button className="mb-2 h-11 w-full rounded-full border-black bg-black text-white hover:bg-neutral-800 sm:h-11" render={<a href="/login" />}>Continue to sign in</Button>
       </section>
     </main>
   ),
