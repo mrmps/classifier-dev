@@ -29,6 +29,7 @@ jobs:
         env:
           NEON_MIGRATION_TEST_URL: ${{ secrets.NEON_MIGRATION_TEST_URL }}
       - run: bun e2e/newsletter.ts
+      - run: bun e2e/customer-alerts.ts
       - run: node --test
         working-directory: cli
       - name: Verify paid reservations with concurrent PostgreSQL connections
