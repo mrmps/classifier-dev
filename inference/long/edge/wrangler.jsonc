@@ -1,0 +1,16 @@
+{
+  "name": "classifier-long-inference",
+  "main": "worker.js",
+  "compatibility_date": "2026-08-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "containers": [{
+    "class_name": "LongInference",
+    "image": "../Dockerfile",
+    "max_instances": 1,
+    "instance_type": "standard-3"
+  }],
+  "durable_objects": { "bindings": [{ "class_name": "LongInference", "name": "INFERENCE" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LongInference"] }]
+}

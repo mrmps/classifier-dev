@@ -10,7 +10,8 @@ import { SCRAPE_PRICE } from "./scrape";
  * canonical document and nothing can drift between the three.
  */
 
-import { SPENDING_LIMITS, URL_CLASSIFICATION } from "./docs";
+import { CLASSIFIER_LONG_MAX_QUESTIONS, CLASSIFIER_LONG_PRICE_USD } from "./lib/classification-pricing";
+import { CLASSIFIER_LONG_DOC, SPENDING_LIMITS, URL_CLASSIFICATION } from "./docs";
 import { SITE, SITE_UPDATED } from "./wellknown";
 import { codeLang } from "./ui";
 import { BILLING_PLANS, formatCreditsUsd } from "./lib/billing";
@@ -296,6 +297,8 @@ QUICKSTART
     });
 
 
+${CLASSIFIER_LONG_DOC}
+
 COMING SOON
 
   Private inference is being built on the same call shape:
@@ -479,9 +482,10 @@ KEYS AND LIMITS
 
   POST /v1/systemone counts named questions rather than HTTP requests. A
   placeholder uses the public fast-tier quota per IP. A classifier_agent_ key
-  uses the workspace's shared quota and credit balance; returned TypeSafe token
-  usage determines the charge, and Pro gets the same 10x allowance as the REST
-  and MCP APIs. GET /v1/models does not spend quota or credits. TypeSafe-native
+  uses the workspace's shared quota and credit balance. Classifier Long has a
+  flat request price. Other models charge for input tokens. Pro gets the same
+  10x allowance as the REST and MCP APIs. GET /v1/models does not spend
+  quota or credits. TypeSafe-native
   validation, rate-limit and service errors retain their status and body;
   x-typesafe-request-id, Retry-After and Retry-After-Ms are preserved. Workspace
   responses also expose x-request-id and x-billing-status (pending, settled, refunded or
@@ -559,6 +563,10 @@ you want usage credits, named API keys, shared billing and usage by connection.
 Every plan includes Fast classification through REST, MCP and the CLI.
 Smart requires paid workspace balance or an active paid subscription.
 
+Classifier Long costs $${CLASSIFIER_LONG_PRICE_USD} per successful request for up to
+${CLASSIFIER_LONG_MAX_QUESTIONS} questions on one trace or document. Requires a funded workspace.
+See https://classifier.dev/docs#classifier-long for the System One example.
+
 URL scraping costs $${(SCRAPE_PRICE * 1000).toFixed(2)}/1,000 provider-billed requests plus normal
 classification. Markdown and HTML are included on request at no extra cost.
 Requires funded access and enough balance for the up-front reservation.
@@ -584,8 +592,9 @@ FREE
   or batches need a funded key.
   Free access pauses when the shared pool or verification capacity is spent;
   anonymous proxy networks require a funded key. Signup credit uses these
-  same free limits. Synchronous request bodies are limited to 1 MB;
-  funded whole-document uploads allow 10M tokens and 100 MB.
+  same free limits. Synchronous requests allow 1 MB by default. Funded
+  workspaces can send 16 MiB to classifier-long or upload a whole Jev
+  document of up to 10M tokens and 100 MB.
 
 
 PRO
@@ -811,6 +820,10 @@ boolean "share_data": false, X-Classifier-Share-Data: false, or
 to new requests after this policy takes effect; earlier unretained content
 cannot be recovered.
 
+Classifier Long is excluded from training even with share_data enabled.
+The selector reads the full state and forwards selected passages and
+questions to TypeSafe. Usage and billing metadata are recorded.
+
 Successful classifier label names are retained for 90 days as one aggregate
 record per label set, without caller identity or source text. Signed-in
 workspaces store account details, API keys and usage records so you can manage
@@ -891,7 +904,8 @@ PUBLIC SERVICE LOGS
   Its shared label-set fingerprint can associate label names with pseudonymous
   usage records. Label names may themselves contain information you supply.
   Dimension definitions remain fingerprint-only. TypeSafe choice requests with
-  one distinct label set use the same registry. The caller is a keyed hash of
+  one distinct label set use the same registry, excluding Classifier Long.
+  The caller is a keyed hash of
   the IP that changes daily, so a record cannot be
   read back to an address or followed across days. The address itself serves
   the per-IP limits while the request is in flight and is not written down.
@@ -1100,6 +1114,7 @@ export const isHeading = (l: string) => /^[A-Z][A-Z0-9 ,/()'-]{2,}$/.test(l) && 
 
 /** The heading in sentence case, keeping the acronyms and product names the docs use. */
 export function headingTitle(line: string): string {
+  if (line === "CLASSIFIER LONG") return "Classifier Long";
   return (line.charAt(0) + line.slice(1).toLowerCase())
     .replace(/\b(cli|api|mcp|json|ndjson|url|http|rfc|vs|chatgpt|a2a|ard)\b/gi, (m) => (m.toLowerCase() === "chatgpt" ? "ChatGPT" : m.toUpperCase()))
     .replace(/\bClaude code\b/, "Claude Code")

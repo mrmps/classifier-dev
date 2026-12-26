@@ -10,7 +10,52 @@ texts per request.
     curl "https://classifier.dev/?labels=spam,not+spam&text=Win+a+free+iPhone"   # same call, query form
     spam
 
-Single Cloudflare Worker. No database, no framework, no build step beyond esbuild.
+## Classifier Long
+
+Ask up to 10 questions about one trace or document in a single
+[System One request](https://classifier.dev/docs#classifier-long). Use a
+[funded workspace key](https://classifier.dev/app/keys). The entire JSON
+request can be up to 16 MiB and costs $0.001 on success.
+
+```js
+import { readFile } from "node:fs/promises";
+import { TypeSafeClient, noul, choice, score } from "@typesafe-ai/sdk";
+
+const client = new TypeSafeClient({
+  apiKey: process.env.CLASSIFIER_API_KEY,
+  baseURL: "https://classifier.dev",
+});
+const { answers } = await client.systemOne({
+  model: "classifier-long",
+  state: await readFile("trace.jsonl", "utf8"),
+  questions: {
+    reran: noul("Were tests rerun?"),
+    outcome: choice("What was the final result?", { passed: null, failed: null }),
+    checks: score("How complete was testing?", ["no tests", "partial run", "all tests passed"]),
+  },
+});
+console.log(answers.outcome.choice, answers.outcome.evidence);
+```
+
+The selector scans the state and sends selected passages and questions to
+TypeSafe. Each answer can cite up to three excerpts. Check the passages
+before relying on the answer. An empty evidence array means no passage was
+selected. Classifier Long requests are excluded from training.
+
+To host the backend, install `inference/long/requirements.txt` and run
+`python -m uvicorn server:app` from `inference/long` with `TYPESAFE_API_KEY`
+and a private `CLASSIFIER_LONG_KEY`. Configure the Worker with the same
+service key and `CLASSIFIER_LONG_URL` pointing to the backend's HTTPS
+`/v1/systemone` endpoint. Both workspace accounts and spending must be enabled.
+
+The Cloudflare container deploys separately. From `inference/long`, run
+`bash prepare.sh` with uv and npm installed, then run
+`../../../node_modules/.bin/wrangler deploy --secrets-file "$SECRETS_FILE"`
+from `edge/` with Docker running. Supply those two backend secrets in a
+private JSON file outside the checkout. Set the repository secrets
+`CLASSIFIER_LONG_URL` and `CLASSIFIER_LONG_KEY` before deploying the main Worker.
+Run `bun e2e/classifier-long.ts` with the same URL and key to verify the live
+backend through a local ledger.
 
 ## CLI
 

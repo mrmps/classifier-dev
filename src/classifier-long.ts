@@ -1,3 +1,4 @@
+import { CLASSIFIER_LONG_MAX_QUESTIONS } from "./lib/classification-pricing";
 import { addJevCost, addTokens, type Meter } from "./cost";
 import { providerFetch } from "./spending/permit";
 import { SpendingError } from "./spending/policy";
@@ -28,14 +29,36 @@ function record(value: unknown): value is Record<string, unknown> {
 const probability = (value: unknown) => typeof value === "number" && value >= 0 && value <= 1;
 const nonnegativeInteger = (value: unknown): value is number => Number.isSafeInteger(value) && Number(value) >= 0;
 
+function inputError(message: string): never {
+  throw new SpendingError(400, "classifier_long_input", message);
+}
+
 export function validateClassifierLong(body: Record<string, unknown>) {
-  if (!Object.hasOwn(body, "state") || Object.keys(body).some(k => !["model", "questions", "state", "share_data"].includes(k)) ||
-      !record(body.questions) || !Object.keys(body.questions).length || Object.keys(body.questions).length > 10 ||
-      Object.values(body.questions).some(q => !record(q) || !["noul", "choice", "score"].includes(String(q.type)) ||
-        (q.type === "choice" && (!record(q.criteria) || Object.keys(q.criteria).length < 2)) ||
-        (q.type === "score" && (!Array.isArray(q.criteria) || q.criteria.length < 2))))
-    throw new SpendingError(400, "invalid_request", "Send state and 1 to 10 named Noul, Choice or Score questions.");
-  return body.questions;
+  const { state, questions } = body;
+  if (Object.keys(body).some(k => !["model", "questions", "state", "share_data"].includes(k)))
+    inputError("Send only model, state, questions and optional share_data.");
+  if (!(typeof state === "string" ? state.trim() : Array.isArray(state) ? state.length : record(state) && Object.keys(state).length))
+    inputError("State must be nonempty text, an object or an array.");
+  if (!record(questions) || !Object.keys(questions).length || Object.keys(questions).length > CLASSIFIER_LONG_MAX_QUESTIONS)
+    inputError(`Send 1 to ${CLASSIFIER_LONG_MAX_QUESTIONS} named questions.`);
+  for (const [name, q] of Object.entries(questions)) {
+    if (name.length > 256 || !name.trim() || Array.from(name).length > 128 || !record(q) ||
+        typeof q.instructions !== "string" || !q.instructions.trim() ||
+        Object.keys(q).some(k => !["type", "instructions", "criteria"].includes(k)))
+      inputError("Each named question needs type and text instructions. Limit names to 128 characters.");
+    const c = q.criteria;
+    if (q.type === "choice") {
+      if (!record(c) || Object.keys(c).length < 2 || Object.keys(c).length > 32 ||
+          Object.entries(c).some(([label, description]) => !label.trim() || !(description === null || typeof description === "string")))
+        inputError("Choice requires 2 to 32 labels with text or null descriptions.");
+    } else if (q.type === "score") {
+      if (!Array.isArray(c) || c.length < 2 || c.length > 10 || c.some(v => typeof v !== "string" || !v.trim()))
+        inputError("Score requires 2 to 10 ordered text criteria.");
+    } else if (q.type !== "noul" || c != null) {
+      inputError("Use choice, score or noul. Omit criteria for noul.");
+    }
+  }
+  return questions;
 }
 
 function validAnswer(answer: unknown, question: unknown): boolean {
@@ -64,11 +87,14 @@ export async function classifierLongResponse(request: Request, env: ClassifierLo
     headers: { "content-type": "application/json", authorization: `Bearer ${env.CLASSIFIER_LONG_KEY}` },
     body: JSON.stringify({ model: CLASSIFIER_LONG, state: body.state, questions }),
     signal: request.signal,
+  }).catch(error => {
+    if (error instanceof SpendingError) throw error;
+    throw new SpendingError(502, "classifier_long_unavailable", "Classifier Long could not complete the request.");
   });
   if (!response.ok) {
     if ([400, 413, 422].includes(response.status))
-      throw new SpendingError(response.status, "classifier_long_input", "Check the state size and question format.");
-    throw new SpendingError(response.status === 429 ? 429 : 502, "classifier_long_unavailable", "Classifier Long could not complete the request.");
+      throw new SpendingError(response.status, "classifier_long_input", "Check the 16 MiB request limit and the 4,096 character limit per question including criteria.");
+    throw new SpendingError([429, 503].includes(response.status) ? response.status : 502, "classifier_long_unavailable", "Classifier Long could not complete the request.");
   }
   const reply: unknown = await response.json().catch(() => null);
   const answers = record(reply) && reply.answers;

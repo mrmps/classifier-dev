@@ -6,11 +6,11 @@ import { classificationPricing, withResponsePricing } from "../classification-us
 import worker, { type Env } from "../index";
 import { newMeter } from "../cost";
 import { AppError, hashToken, now, type AppEnv } from "../server/db";
-import { classificationCharge, classificationInputTokens, longContextCharge } from "../lib/classification-pricing";
+import { CLASSIFIER_LONG_CHARGE, classificationCharge, classificationInputTokens, longContextCharge } from "../lib/classification-pricing";
 import { isLongContextRequest, longContextInputTokens, LongContextError, LONG_CONTEXT_MAX_INPUTS, LONG_CONTEXT_MAX_DECISIONS, LONG_CONTEXT_MAX_TOKENS } from "../long-context";
 import { refundTokenReservation, settleTokenReservation } from "../server/token-ledger";
 import { Permit } from "../spending/permit";
-import { boundedRequest } from "../spending";
+import { boundedRequest, boundedText } from "../spending";
 import { SMART_PAYMENT_MESSAGE, SpendingError, errorResponse, fingerprint, policy } from "../spending/policy";
 import { writeAccountAnalytics } from "../server/analytics/write";
 import { maybeAutoTopUp } from "../server/auto-top-up";
@@ -25,8 +25,12 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
     if (env.APP_ACCOUNTS_ENABLED !== "true") throw new AppError(503, "Account credentials are disabled.");
     const systemOne = new URL(request.url).pathname === "/v1/systemone";
     const extended = systemOne && classifierLongEnabled(env);
-    request = await boundedRequest(request, extended ? LONG_REQUEST_BYTES : undefined);
-    const text = await (extended ? request : request.clone()).text();
+    let text: string, size = 0;
+    if (extended) ({ text, size } = await boundedText(request, LONG_REQUEST_BYTES));
+    else {
+      request = await boundedRequest(request);
+      text = await request.clone().text();
+    }
     const requestReadAt = Date.now();
     let body: Record<string, unknown>;
     try { body = JSON.parse(text); } catch { throw new AppError(400, "Send valid JSON."); }
@@ -34,9 +38,10 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
     const classifierLong = systemOne && isClassifierLong(body);
     if (classifierLong) {
       if (!extended) throw new SpendingError(503, "classifier_long_unavailable", "Classifier Long is not enabled.");
+      text = "";
       validateClassifierLong(body);
     } else if (extended) {
-      if (new TextEncoder().encode(text).length > 1_000_000)
+      if (size > 1_000_000)
         throw new SpendingError(413, "payload_too_large", "The maximum request body is 1 MB.");
       request = new Request(request.url, { method: "POST", headers: request.headers, body: text, signal: request.signal });
     }
@@ -85,8 +90,9 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
       contextTokens = count;
     }
     const trial = body.model === "laya" || body.model === "kev" || body.model === "chunklaya";
-    const quotedCharge = contextTokens !== undefined ? longContextCharge(contextTokens)
-      : classificationCharge(trial ? 0 : 65536 * (classifierLong ? 1 : decisions), smart ? decisions : 0);
+    const quotedCharge = classifierLong ? CLASSIFIER_LONG_CHARGE
+      : contextTokens !== undefined ? longContextCharge(contextTokens)
+      : classificationCharge(trial ? 0 : 65536 * decisions, smart ? decisions : 0);
     const classificationBound = scrape && longContextCharge(LONG_CONTEXT_MAX_TOKENS).nanodollars > quotedCharge.nanodollars
       ? longContextCharge(LONG_CONTEXT_MAX_TOKENS).nanodollars : quotedCharge.nanodollars;
     const quote = Number((classificationBound + BigInt(scrape ? SCRAPE_NANODOLLARS : 0) + 9999n) / 10000n);
@@ -121,7 +127,7 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
       FROM held h JOIN admission o ON o.id=h.account_id JOIN agent k ON k.id=h.agent_id`)
       .bind(tier === "fast" ? env.SPONSORED_CLASSIFICATION_WORKSPACE_ID || null : null, keyHash, quote, CREDITS_PER_DOLLAR, quote,
         id, items, quote, now(), quote, `${source} · ${scrape ? "URL classification" : "Classification"}`, idempotencyHash, decisions,
-        !!scrape, quote, smart || longContext || classifierLong || !!scrape)
+        classifierLong || !!scrape, quote, smart || longContext || classifierLong || !!scrape)
       .first<{ account_id: string; agent_id: string; credits: number; funded: boolean; billing_plan: string }>();
     if (!result) {
       const reason = await env.APP_DB.prepare(`SELECT k.status,a.billing_hold,
@@ -166,7 +172,9 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
     const escalations = !response.ok || longContext || new URL(request.url).pathname === "/v1/systemone" ? 0 : payload?.usage?.escalated;
     const inputTokens = contextTokens ?? (trial ? 0 : classificationInputTokens(meter.tokens));
     const inferenceCharge = response.ok && inputTokens !== null && typeof escalations === "number" && Number.isSafeInteger(escalations) && escalations >= 0 && escalations <= decisions
-      ? contextTokens !== undefined ? longContextCharge(contextTokens) : classificationCharge(inputTokens, escalations) : null;
+      ? classifierLong ? CLASSIFIER_LONG_CHARGE
+        : contextTokens !== undefined ? longContextCharge(contextTokens) : classificationCharge(inputTokens, escalations)
+      : null;
     const charge = scrape
       ? (response.ok && inferenceCharge === null ? null : { version: "2026-09-24-url-v1", nanodollars: (inferenceCharge?.nanodollars ?? 0n) + BigInt(scrapeCharged ? SCRAPE_NANODOLLARS : 0) })
       : inferenceCharge;
@@ -200,9 +208,9 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
     };
     ctx.waitUntil(settle());
     const headers = new Headers(response.headers);
-    if (systemOne && (isImageRequest(body) || isJevomniRequest(body))) headers.append("server-timing", `request_read;dur=${requestReadAt - requestStarted}, account_prepare;dur=${reserveStarted - requestReadAt}, account_reserve;dur=${started - reserveStarted}, account_admit;dur=${admissionMs}, api;dur=${Date.now() - requestStarted}`);
+    if (systemOne && (classifierLong || isImageRequest(body) || isJevomniRequest(body))) headers.append("server-timing", `request_read;dur=${requestReadAt - requestStarted}, account_prepare;dur=${reserveStarted - requestReadAt}, account_reserve;dur=${started - reserveStarted}, account_admit;dur=${admissionMs}, api;dur=${Date.now() - requestStarted}`);
     if (charge) {
-      headers.set("x-billed-input-tokens", String(inputTokens));
+      headers.set("x-billed-input-tokens", classifierLong ? "0" : String(inputTokens));
       headers.set("x-smart-escalations", String(escalations));
       headers.set("x-usage-cost-usd", (Number(charge.nanodollars) / 1e9).toFixed(9));
     }

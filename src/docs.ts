@@ -2,7 +2,7 @@ import { SHARING_DESCRIPTION } from "./training-data";
 import { SCRAPE_PRICE } from "./scrape";
 import { vsJevText } from "./vsjev";
 import { roadmapDoc } from "./newsletter";
-import { INPUT_PRICE_PER_MILLION, LONG_CONTEXT_PRICING } from "./lib/classification-pricing";
+import { CLASSIFIER_LONG_MAX_QUESTIONS, CLASSIFIER_LONG_PRICE_USD, INPUT_PRICE_PER_MILLION, LONG_CONTEXT_PRICING } from "./lib/classification-pricing";
 import { LONG_CONTEXT_JOB_MAX_TOKENS } from "./long-context";
 
 export const SPENDING_LIMITS = `SPENDING LIMITS
@@ -15,9 +15,10 @@ export const SPENDING_LIMITS = `SPENDING LIMITS
   Anonymous proxy traffic requires a funded key. Unfunded workspace keys
   share the free limits. Funded work uses its workspace balance, outside
   the shared free budget, with a default $10 maximum request allowance.
-  Synchronous request bodies are limited to 1 MB; whole-document jobs allow
-  100 MB (see TEN-MILLION-TOKEN JOBS). A supplied Idempotency-Key prevents
-  re-execution: synchronous repeated keys receive 409, not a cached response;
+  Synchronous bodies allow 1 MB by default and 16 MiB for classifier-long.
+  Whole-document jobs allow 100 MB (see TEN-MILLION-TOKEN JOBS).
+  A supplied Idempotency-Key prevents re-execution. Synchronous repeated
+  keys receive 409, not a cached response;
   whole-document UUID keys return the same job. Free keys
   are scoped to the IP and UTC day; workspace keys are scoped to the account.`;
 
@@ -63,6 +64,62 @@ export const URL_CLASSIFICATION = `SCRAPE AND CLASSIFY A URL
   Article text is never silently truncated. Request source and article content
   are not stored in the usage ledger. MCP accepts url and include on
   classify_texts, classify_dimensions and classify_multi_label.`;
+
+export const CLASSIFIER_LONG_DOC = `CLASSIFIER LONG
+
+  Ask up to ${CLASSIFIER_LONG_MAX_QUESTIONS} questions about one agent trace or document. Send up to
+  16 MiB of UTF-8 JSON to POST /v1/systemone with model "classifier-long".
+  Each successful request costs $${CLASSIFIER_LONG_PRICE_USD} for all questions combined.
+  Set CLASSIFIER_API_KEY to a key from https://classifier.dev/app/keys.
+  Your workspace needs paid balance or an active subscription. Signup
+  credit alone does not qualify.
+
+    curl https://classifier.dev/v1/systemone \\
+      -H "Authorization: Bearer $CLASSIFIER_API_KEY" \\
+      -H "Content-Type: application/json" \\
+      -d '{
+        "model": "classifier-long",
+        "state": "Tests failed. Patched auth. Reran tests. All passed.",
+        "questions": {
+          "reran": {"type": "noul", "instructions": "Were tests rerun?"},
+          "outcome": {
+            "type": "choice", "instructions": "What was the final result?",
+            "criteria": {"passed": null, "failed": null}
+          },
+          "checks": {
+            "type": "score", "instructions": "How complete was testing?",
+            "criteria": ["no tests", "partial run", "all tests passed"]
+          }
+        }
+      }'
+
+  Replace state with nonempty text, a JSON object or an array. For a large
+  request, save the entire JSON body to request.json and replace -d and its
+  argument with --data-binary @request.json. The same model works with the
+  TypeSafe SDK's systemOne call.
+
+  Each question needs a name of up to 128 characters and text instructions.
+  Use up to 4,096 characters per question including its rubric. Read the result
+  under answers using the name you supplied.
+
+    answers.reran.noul      Probability of yes, from 0 to 1
+    answers.outcome.choice  One of 2 to 32 labels with text or null descriptions
+    answers.checks.score    Decimal between 0 and the last criterion index
+                            for 2 to 10 ordered text descriptions
+
+  Each answer also includes evidence, up to three excerpts with text, start,
+  end and a relevance score. Offsets count Unicode code points in the text
+  or compact JSON state, including start and excluding end. Send a string
+  to preserve exact source offsets. Check the excerpts before relying on
+  a decision. Evidence can be empty or miss relevant parts of the state.
+
+  The selector scans the full state and sends selected passages and questions
+  to TypeSafe. Classifier.dev never saves these requests for training, even
+  with share_data enabled. Usage and billing metadata are recorded.
+  usage.input_tokens counts packed input, including evidence questions.
+  x-billed-input-tokens is zero because the price is per request. The
+  x-usage-cost-usd header reports the charge.
+`;
 
 export const DOCS = `classifier.dev
 
@@ -126,46 +183,14 @@ TYPESAFE SDK COMPATIBILITY
     classifier_agent_...
       A workspace key from https://classifier.dev/app/keys. Requests use the
       workspace's shared quota and credit balance. Free workspaces keep the
-      same ceilings; Pro workspaces get 10x limits and Scale 100x. Charges use TypeSafe's
-      returned token usage and appear in workspace usage history.
+      same ceilings. Pro workspaces get 10x limits and Scale 100x. Charges
+      use returned token usage except for flat-rate classifier-long.
 
   Do not put a real TypeSafe API key here: classifier.dev never forwards caller
   credentials. GET /v1/models is public and does not spend quota or credits.
   The corresponding HTTP resources are POST /v1/systemone and GET /v1/models.
 
-LONG STATE WITH SYSTEM ONE
-
-  When GET /v1/models lists classifier-long, send POST /v1/systemone with
-  a funded workspace key and up to 16 MiB of UTF-8 JSON. For example,
-
-    {
-      "model": "classifier-long",
-      "state": "10:00 dispatch. 11:15 delivery confirmed. Deadline was noon.",
-      "questions": {
-        "done": {"type": "noul", "instructions": "Was delivery confirmed?"},
-        "status": {"type": "choice", "instructions": "What happened?",
-                   "criteria": {"delivered": null, "lost": null}},
-        "delay": {"type": "score", "instructions": "Rate the delay.",
-                  "criteria": ["on time", "one day late", "later"]}
-      }
-    }
-
-  State can be nonempty text, an object or an array. Ask 1 to 10 named
-  questions. Use up to 128 characters per name and 4096 per question
-  including its rubric. Choice takes 2 to 32 labels with text or null
-  descriptions. Score takes 2 to 10 ordered descriptions.
-
-  Each answer includes evidence, an array of up to three source excerpts.
-  Each excerpt has text, start (inclusive), end (exclusive) and score.
-  Offsets count Unicode code points in the text or compact JSON state.
-  The score estimates excerpt relevance. Check the excerpts before relying
-  on an answer. Evidence may be empty or miss relevant parts of the state.
-
-  The selector reads the full state and sends selected passages and
-  questions to TypeSafe. Usage and billing reflect the packed input
-  ($0.042 per million input tokens), including evidence selection questions.
-  Classifier.dev never saves these requests for training, even with
-  share_data enabled. Usage and billing metadata are recorded.
+${CLASSIFIER_LONG_DOC}
 
 IMAGE CLASSIFICATION
 
@@ -894,14 +919,15 @@ TRAINING-DATA RETENTION AND OPT-OUT
 
 PRIVACY
 
-  Your text is retained for training by default unless you set share_data: false. It goes to
+  Classifier Long requests are excluded from training. For standard text
+  requests, set share_data: false to opt out of training. Text goes to
   the model provider for classification. Per-request analytics record a
   keyed fingerprint of the label set, plus the tier, model, latency, status and
   coarse country. Successful simple and multi-label classifier names are also
   kept for 90 days in a separate aggregate registry with no caller identity or
   source text. Its shared fingerprint lets operators associate label names
   with pseudonymous usage records. The same collection applies to TypeSafe
-  choice requests with one distinct label set.
+  choice requests with one distinct label set, excluding Classifier Long.
 
 
 Built by @michael_chomsky — https://x.com/michael_chomsky

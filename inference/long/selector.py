@@ -3,7 +3,7 @@
 from collections import Counter
 from functools import lru_cache
 from pathlib import Path
-import math, re
+import math, os, re
 import numpy as np
 from huggingface_hub import snapshot_download
 from safetensors.numpy import load_file
@@ -11,12 +11,16 @@ import json
 import tiktoken
 
 
+REPO = "minishlab/potion-base-8M"
+REVISION = "bf8b056651a2c21b8d2565580b8569da283cab23"
+
+
 @lru_cache(maxsize=1)
 def weights():
     path = Path(
-        snapshot_download(
-            "minishlab/potion-base-8M",
-            revision="bf8b056651a2c21b8d2565580b8569da283cab23",
+        os.environ.get("POTION_DIR") or snapshot_download(
+            REPO,
+            revision=REVISION,
             allow_patterns=["tokenizer.json", "model.safetensors"],
         )
     )

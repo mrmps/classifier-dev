@@ -256,6 +256,7 @@ export const HOME_TEMPLATE = String.raw`<!doctype html>
         <h2 class="t-title" id="inputs-title" data-words>Fully multimodal</h2>
         <p class="t-body">Send text, images, audio or video and get one of your labels back. Web pages and long documents work too.</p>
       </div>
+      <a class="btn btn--soft btn--sm" href="#classifier-long"><svg class="i" aria-hidden="true"><use href="#i-file-json"/></svg>Classify an agent trace<svg class="i i-go" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
     </div>
     <div class="cells bento">
       <div class="cell input input--text" data-rise>
@@ -613,8 +614,82 @@ print(res.json()["results"])</pre>
       <div class="cells rates">
         <div class="cell rate"><p class="rate__fig"><data value="rate.input">$0.042</data></p><p class="rate__tag">per million input tokens</p></div>
         <div class="cell rate"><p class="rate__fig"><data value="rate.smart">$2</data></p><p class="rate__tag">per 1,000 Smart mode reviews</p></div>
-        <div class="cell rate"><p class="rate__fig"><data value="rate.long">$0.084</data></p><p class="rate__tag">per million tokens in long documents</p></div>
+        <div class="cell rate"><p class="rate__fig"><data value="rate.long">$0.084</data></p><p class="rate__tag">per million original tokens with Jev long context</p></div>
         <div class="cell rate"><p class="rate__fig"><data value="rate.web">$2.20</data></p><p class="rate__tag">per 1,000 web pages, plus classification</p></div>
+      </div>
+    </div>
+    <div class="api" id="classifier-long" data-rise>
+      <div class="api__side">
+        <span class="side-ico"><svg class="i" aria-hidden="true"><use href="#i-file-json"/></svg></span>
+        <h3 class="cell__title">Classifier Long</h3>
+        <p class="cell__body">Ask up to <data value="classifier-long.questions">10</data> questions about one agent trace or document. Get labels, probabilities or scores with source excerpts when available.</p>
+        <p class="cell__body"><data value="rate.classifier-long">$0.001</data> per successful request, up to <data value="classifier-long.mib">16</data> MiB of JSON. Use a workspace key with a paid plan or top-up.</p>
+        <a class="btn btn--sm btn--tint" href="/docs#classifier-long"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Classifier Long docs<svg class="i i-go" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+      </div>
+      <div class="api__main">
+        <div class="code-win">
+          <div class="code-win__bar">
+            <div class="tabs tabs--code" role="tablist" aria-label="Classifier Long language" data-tabs="long-lang">
+              <button role="tab" id="llt-curl" aria-controls="llp-curl" aria-selected="true"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>curl</button>
+              <button role="tab" id="llt-js" aria-controls="llp-js" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#si-javascript"/></svg>JavaScript</button>
+              <button role="tab" id="llt-py" aria-controls="llp-py" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#si-python"/></svg>Python</button>
+              <span class="tabs__glider" aria-hidden="true"></span>
+            </div>
+            <button class="copy copy--code" data-copy-active="long-lang" aria-label="Copy Classifier Long code"><span class="swap-ico" aria-hidden="true"><svg class="i i-copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="i i-check" aria-hidden="true"><use href="#i-check"/></svg></span><span class="swap"><span>Copy</span><span>Copied</span></span></button>
+          </div>
+          <div class="tab-panels code-win__panels">
+            <pre role="tabpanel" tabindex="0" style="white-space:pre-wrap;overflow-wrap:anywhere" id="llp-curl" aria-labelledby="llt-curl">curl https://classifier.dev/v1/systemone \
+  -H "Authorization: Bearer $CLASSIFIER_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "classifier-long",
+    "state": "All 12 tests passed.",
+    "questions": {
+      "verified": {
+        "type": "noul",
+        "instructions": "Did tests pass?"
+      }
+    }
+  }'</pre>
+            <pre role="tabpanel" tabindex="0" style="white-space:pre-wrap;overflow-wrap:anywhere" id="llp-js" aria-labelledby="llt-js" hidden>import { readFile } from "node:fs/promises";
+
+const res = await fetch("https://classifier.dev/v1/systemone", {
+  method: "POST",
+  headers: {
+    authorization: "Bearer " + process.env.CLASSIFIER_API_KEY,
+    "content-type": "application/json"
+  },
+  body: JSON.stringify({
+    model: "classifier-long",
+    state: await readFile("trace.jsonl", "utf8"),
+    questions: {
+      verified: { type: "noul", instructions: "Did the tests pass?" }
+    }
+  })
+});
+if (!res.ok) throw new Error(await res.text());
+console.log((await res.json()).answers.verified);</pre>
+            <pre role="tabpanel" tabindex="0" style="white-space:pre-wrap;overflow-wrap:anywhere" id="llp-py" aria-labelledby="llt-py" hidden>import os
+from pathlib import Path
+import requests
+
+res = requests.post("https://classifier.dev/v1/systemone",
+    headers={"Authorization": "Bearer " + os.environ["CLASSIFIER_API_KEY"]},
+    json={
+        "model": "classifier-long",
+        "state": Path("trace.jsonl").read_text(encoding="utf-8"),
+        "questions": {
+            "verified": {
+                "type": "noul",
+                "instructions": "Did tests pass?"
+            }
+        }
+    },
+)
+res.raise_for_status()
+print(res.json()["answers"]["verified"])</pre>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -631,9 +706,9 @@ print(res.json()["results"])</pre>
     </div>
     <div class="faq__list" data-rise>
       <div class="qa is-open"><h3><button class="qa__q" aria-expanded="true" aria-controls="qa1" id="qq1"><span>Do I need an API key?</span><i class="qa__icon" aria-hidden="true"></i></button></h3>
-        <div class="qa__a" id="qa1" role="region" aria-labelledby="qq1"><div><p>No. Free use works without a key or an account and is limited per IP: <data value="free.fast.rpm">3,000</data> classifications a minute and <data value="free.fast.daily">20,000</data> a day in Fast mode. Smart requires a workspace key with paid credits or an active paid subscription. Signup credit alone does not qualify. Create a workspace when you want shared usage, billing and API keys for your team or agents.</p></div></div></div>
+        <div class="qa__a" id="qa1" role="region" aria-labelledby="qq1"><div><p>No. Free use works without a key or an account and is limited per IP: <data value="free.fast.rpm">3,000</data> classifications a minute and <data value="free.fast.daily">20,000</data> a day in Fast mode. Smart and Classifier Long require a workspace key with paid credits or an active paid subscription. Signup credit alone does not qualify. Create a workspace when you want shared usage, billing and API keys for your team or agents.</p></div></div></div>
       <div class="qa"><h3><button class="qa__q" aria-expanded="false" aria-controls="qa2" id="qq2"><span>What happens to the text I send?</span><i class="qa__icon" aria-hidden="true"></i></button></h3>
-        <div class="qa__a" id="qa2" role="region" aria-labelledby="qq2"><div><p>By default, request text, labels, instructions and results are kept for model training and operator review until they're deleted. Send share_data: false with each request to opt out; the playground on this page always does. Image and Jev-Omni requests are never kept for training, and caller IPs are never stored.</p></div></div></div>
+        <div class="qa__a" id="qa2" role="region" aria-labelledby="qq2"><div><p>By default, request text, labels, instructions and results are kept for model training and operator review until they're deleted. Send share_data: false with each request to opt out; the playground on this page always does. Image, Jev-Omni and Classifier Long requests are never kept for training, and caller IPs are never stored.</p></div></div></div>
       <div class="qa"><h3><button class="qa__q" aria-expanded="false" aria-controls="qa3" id="qq3"><span>Can it come up with the labels for me?</span><i class="qa__icon" aria-hidden="true"></i></button></h3>
         <div class="qa__a" id="qa3" role="region" aria-labelledby="qq3"><div><p>No. You always supply the labels; it picks the best fit and says how sure it is. Finding categories you haven't named is clustering, a different job. Add "none of these" when some items might fit nothing.</p></div></div></div>
       <div class="qa"><h3><button class="qa__q" aria-expanded="false" aria-controls="qa4" id="qq4"><span>What's the difference between Fast and Smart?</span><i class="qa__icon" aria-hidden="true"></i></button></h3>
