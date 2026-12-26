@@ -583,6 +583,11 @@
 }
 
 /* Service status */
+@media (max-width: 359px) {
+  .sub-page--status .nav__cta {
+    display: none;
+  }
+}
 .sub-page--status .dband {
   display: none;
 }
