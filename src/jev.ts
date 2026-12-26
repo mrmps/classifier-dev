@@ -706,7 +706,10 @@ export async function runJevBatches<T>(keys: JevKeys, prepared: JevBatch<T>[], m
         const res = await post(keys, { state: batch.state, model: backend.model, questions: batch.questions }, meter, backend, signal);
         for (const group of batch.groups) out[positions.get(group)!] = { value: group.value, model: res.model, answers: res.answers };
       } catch (error) {
-        if (error instanceof JevError && error.errorType === "max_tokens_exceeded" && batch.groups.length > 1) {
+        if (error instanceof JevError && error.status === 451) {
+          // A concurrent batch may already have failed with a retryable error.
+          failure = error;
+        } else if (error instanceof JevError && error.errorType === "max_tokens_exceeded" && batch.groups.length > 1) {
           const mid = Math.ceil(batch.groups.length / 2);
           queue.push(batchFrom(batch.groups.slice(0, mid)), batchFrom(batch.groups.slice(mid)));
         } else {

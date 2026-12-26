@@ -813,7 +813,8 @@ async function classifyOne(
       const keep = new Set(verified.labels ?? []);
       const narrowed = picked.filter((l) => keep.has(l));
       picked = narrowed;
-    } catch {
+    } catch (error) {
+      if (error instanceof ProviderRestriction) throw error;
       // Verification is an improvement, not a requirement; keep the sweep.
     }
   }
@@ -900,10 +901,11 @@ async function llmClassifyMany(
 async function escalate(env: Env, inputs: string[], labels: string[], instructions: string | undefined, results: Result[], meter?: Meter) {
   const idx = results.flatMap((r, i) => (r.confidence !== null && r.confidence < ESCALATE_BELOW ? [i] : []));
   let failed = 0;
+  let restricted = false;
   let next = 0;
   await Promise.all(
     Array.from({ length: Math.min(8, idx.length) }, async () => {
-      while (next < idx.length) {
+      while (!restricted && next < idx.length) {
         const i = idx[next++];
         try {
           const r =
@@ -918,6 +920,10 @@ async function escalate(env: Env, inputs: string[], labels: string[], instructio
             unscored: "reasoning model does not return comparable probabilities",
           };
         } catch (e) {
+          if (e instanceof ProviderRestriction) {
+            restricted = true;
+            return;
+          }
           // The fast answer stands; it was uncertain, not absent. Say so in
           // the logs, because a chain that fails every time looks identical
           // to a batch that was simply confident.
@@ -927,6 +933,7 @@ async function escalate(env: Env, inputs: string[], labels: string[], instructio
       }
     }),
   );
+  if (restricted) throw new ProviderRestriction();
   return failed;
 }
 
@@ -2510,6 +2517,7 @@ const worker = {
         return fail(spending.message, spending.status, spending.code as ErrorCode,
           Object.fromEntries(response.headers), Date.now() - started, -1, await response.json() as Record<string, unknown>);
       }
+      if (e instanceof ProviderRestriction) return fail("The model provider cannot process this request for legal reasons.", 451, "provider_restricted", {}, Date.now() - started);
       if (e instanceof LongContextError) return fail(e.message, e.status, e.code, {}, Date.now() - started);
       if (longContext) return fail("Long-context inference failed; no classification was returned. Retry shortly.", 503, "long_context_unavailable", { "retry-after": "10" }, Date.now() - started);
       if (e instanceof LayaError) return fail(e.message, e.status,
@@ -2523,7 +2531,6 @@ const worker = {
         if (e.status === 429) return fail("The long-document model is busy; retry with backoff", 429, "chunklaya_busy", { "retry-after": "2" }, elapsed);
         return fail("Long-document classification is currently unavailable", 503, "chunklaya_unavailable", { "retry-after": "10" }, elapsed);
       }
-      if (e instanceof ProviderRestriction) return fail("The model provider cannot process this request for legal reasons.", 451, "provider_restricted", {}, Date.now() - started);
       if (e instanceof ProviderConfigurationError) return fail(e.message, 503, "inference_unavailable", {}, Date.now() - started);
       const msg = (e as Error).message;
       return fail(`upstream: ${msg}`, 502, upstreamReason(msg), {}, Date.now() - started);

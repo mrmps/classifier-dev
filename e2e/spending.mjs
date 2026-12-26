@@ -6,6 +6,7 @@ const report = { runtime: 'workerd + SQLite Durable Objects', upstream: 'determi
 await mkdir('captures', { recursive: true });
 
 let calls = 0, lookups = 0, release, jevUnavailable = false, restricted = false;
+let refuseReview = false;
 let barrier = Promise.resolve();
 const modules = (await readdir('dist/server', { recursive: true })).filter(p => /\.(js|wasm)$/.test(p)).sort((a, b) => a === 'index.js' ? -1 : b === 'index.js' ? 1 : a.localeCompare(b)).map(p => ({ type: p.endsWith('.wasm') ? 'CompiledWasm' : 'ESModule', path: `dist/server/${p}` }));
 const mf = new Miniflare(convertV4MiniflareOptions({ workers: [{ name: "spending", modules, modulesRoot: 'dist/server', compatibilityDate: '2026-08-01', compatibilityFlags: ['nodejs_compat'],
@@ -15,6 +16,7 @@ const mf = new Miniflare(convertV4MiniflareOptions({ workers: [{ name: "spending
     if (request.url.startsWith('https://api.spur.us/')) { lookups++; return WorkerResponse.json({}); }
     calls++; await barrier;
     const body = await request.json();
+    if (refuseReview && request.url.includes('openrouter.ai')) return WorkerResponse.json({}, { status: 451 });
     if (restricted && request.url.includes('typesafe.ai')) return WorkerResponse.json({ detail: 'private provider response' }, { status: 451 });
     if (jevUnavailable && request.url.includes('openrouter.ai')) {
       if (body.model !== 'ibm-granite/granite-4.2-8b' || body.provider.only) return WorkerResponse.json({ error: { code: 404 } }, { status: 404 });
@@ -240,6 +242,14 @@ try {
     report.results.push({ name: 'legal refusal', mode, status: refusal.status, providerCalls: calls - before });
   }
   restricted = false;
+  refuseReview = true;
+  const reviewBefore = calls;
+  const review = await request('203.0.113.104', smart, '/v1/classify', { authorization: 'Bearer enterprise-fixture' });
+  assert.equal(review.status, 451);
+  assert.equal((await review.json()).code, 'provider_restricted');
+  assert.equal(calls - reviewBefore, 2);
+  report.results.push({ name: 'restricted Smart review', status: review.status, providerCalls: calls - reviewBefore });
+  refuseReview = false;
   jevUnavailable = true;
   const recovered = await request('203.0.113.5', { inputs: Array(119).fill('Invoice'), labels: ['billing', 'support'] });
   assert.equal(recovered.status, 200);

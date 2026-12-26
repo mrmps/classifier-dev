@@ -177,7 +177,7 @@ export async function classifyLongContext(
       stats.fullInputPasses = (stats.fullInputPasses ?? 0) + inputs.length;
       return results;
     } catch (error) {
-      if (!(error instanceof JevError) || error.errorType !== "max_tokens_exceeded") throw error;
+      if (!(error instanceof JevError) || error.status === 451 || error.errorType !== "max_tokens_exceeded") throw error;
     }
   }
   const screeningInstructions = longContextScreeningInstructions(labels, instructions);
