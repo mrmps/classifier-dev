@@ -1,5 +1,6 @@
+import { siteHomeHtml as homeHtml } from "../src/site/home";
 import { expect, test } from "bun:test";
-import { HOME_CSS, NAV, homeHtml } from "../src/home";
+import { HOME_CSS, NAV } from "../src/home";
 import { CHAT_CSS } from "../src/chatui";
 import { BILLING_PLANS, formatCreditsUsd } from "../src/lib/billing";
 import { PRICING } from "../src/pages";
@@ -14,18 +15,15 @@ const ctx = {
 
 test("public navigation exposes pricing and the WorkOS entry points", () => {
   const html = homeHtml();
-  expect(html).toContain('class="site-header"');
+  expect(html).toContain('class="nav__link"');
   expect(html).toContain('href="/pricing"');
   expect(html).toContain('href="/login">Log in</a>');
-  expect(html).toContain('href="/auth/sign-up">Sign up</a>');
-  expect(html).toContain('href="/auth/sign-up">Get started</a>');
+  expect(html).toContain('href="/auth/sign-up">Start for free</a>');
   expect(html).toContain('href="/chat"');
   expect(html).toContain('href="/openapi.json"');
   expect(html).toContain('href="/skill.md"');
   expect(html).toContain('href="/llms.txt"');
-  expect(html).toContain('class="site-menu-resources"');
-  expect(html).toContain('class="site-menu-actions"');
-  expect(html).toContain('<span class="sr">Menu</span>');
+  expect(html).toContain('aria-label="Menu"');
   expect(html).not.toContain('href="/pro"');
 });
 
@@ -56,7 +54,7 @@ test("chat stays above public navigation", () => {
   const chatLayer = Number(/\.chat\{[^}]*z-index:(\d+)/.exec(CHAT_CSS)?.[1]);
   expect(headerLayer).toBeGreaterThan(0);
   expect(headerLayer).toBeLessThan(chatLayer);
-  expect(homeHtml({chat: true})).toContain('class="chat" id="chat" aria-label="Chat">');
+  expect(homeHtml({chat: true})).toContain('id="chat" aria-label="Chat">');
 });
 
 test("the open mobile menu removes the newsletter dock from view and interaction", () => {

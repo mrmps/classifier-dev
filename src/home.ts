@@ -1,17 +1,7 @@
-/**
- * The public site, for browsers.
- *
- * curl and agents still get the plain text they always did — this is the same
- * document rendered, not a second copy of it. The plain text stays canonical:
- * everything below is derived from DOCS and BENCHMARK at request time, so the
- * page cannot drift from what `curl classifier.dev` prints.
- */
-
 import { esc, btn, page, codeLang, COPY_ICON, HL_HEAD, HL_SCRIPT, HL_CSS } from "./ui";
-import { DOCS, BENCHMARK } from "./docs";
-import { VS_JEV, vsJevHtml, smartGain, pct, accuracy } from "./vsjev";
+import { BENCHMARK } from "./docs";
+import { pct, accuracy } from "./vsjev";
 import { SITE, SITE_UPDATED } from "./wellknown";
-import { FASTER_INFERENCE_KEY, MAX_DESIRED_LATENCY_MS, MIN_DESIRED_LATENCY_MS, ROADMAP, SUBSCRIBE_PATH } from "./newsletter";
 import { headingTitle, isCommandBlock, isHeading, isPreBlock } from "./pages";
 import { chatPanel, CHAT_CSS, CHAT_SCRIPT } from "./chatui";
 
@@ -268,91 +258,6 @@ h2{scroll-margin-top:24px}
 `;
 
 /**
- * The roadmap as a checklist. ROADMAP is the same constant `curl
- * classifier.dev` prints; the key is the value that is posted. The ids are
- * prefixed because the list is on the page twice, once in the document and
- * once in the dock, and a label must point at its own box.
- */
-function roadmapPick(prefix: string, legend: string) {
-  const items = ROADMAP.map(
-    (r) => `<div class="choice"><label class="opt" for="${prefix}-${r.key}">
-        <input id="${prefix}-${r.key}" type="checkbox" name="wants" value="${r.key}">
-        <span class="name">${esc(r.name)}</span>
-        <span class="what">${esc(r.what)}</span>
-      </label>${r.key === FASTER_INFERENCE_KEY ? `
-        <div class="latency" data-latency>
-          <label for="${prefix}-desired-latency">Desired latency</label>
-          <span class="latency-field"><input id="${prefix}-desired-latency" type="number"
-            name="desired_latency_ms" min="${MIN_DESIRED_LATENCY_MS}" max="${MAX_DESIRED_LATENCY_MS}"
-            step="1" inputmode="numeric" aria-describedby="${prefix}-latency-unit"><span id="${prefix}-latency-unit">ms</span></span>
-        </div>` : ""}</div>`,
-  ).join("");
-  return `<fieldset class="pick"><legend>${esc(legend)}</legend>${items}</fieldset>`;
-}
-
-/**
- * The floating signup.
- *
- * The same form as the one in the document, in the one place a reader can
- * always reach it. It shows once they are past the fold, steps aside while
- * that form or the footer is on screen, and comes back after them — the
- * UPDATES section sits in the middle of the document, not at its end. It is
- * a strip until the field is focused; then the checklist unfolds above it.
- * Dismissing it, or subscribing from either form, retires it for good on
- * this browser.
- */
-function subscribeDock() {
-  return `<aside class="dock" id="dock" hidden aria-label="Get the updates">
-    <form method="post" action="/${SUBSCRIBE_PATH}" data-subscribe="1">
-      <div class="more"><div>${roadmapPick("dock", "First on your list?")}</div></div>
-      <div class="sub">
-        <span class="head" aria-hidden="true"><span class="syn">## </span>Get the updates</span>
-        <label class="sr" for="dock-email">Your email address</label>
-        <input id="dock-email" type="email" name="email" required autocomplete="email"
-          spellcheck="false" placeholder="you@example.com">
-        ${btn("subscribe", { cls: "cta", type: "submit" })}
-        ${btn("×", { cls: "dim", attrs: ' aria-label="Dismiss" data-dismiss="1"' })}
-        <span class="said" role="status" aria-live="polite" data-say="1"></span>
-      </div>
-    </form>
-  </aside>`;
-}
-
-function updatesSection() {
-  return `<section id="updates">
-    <h2><span class="syn">## </span>Get the updates</h2>
-    <p class="lead">The free tier is the whole service today. What is being built on top of it,
-      in the order people ask for it — tick what you would use first:</p>
-    <form method="post" action="/${SUBSCRIBE_PATH}" data-subscribe="1">
-      ${roadmapPick("want", "What you would use first")}
-      <div class="sub">
-        <input type="email" name="email" required autocomplete="email" spellcheck="false"
-          placeholder="you@example.com" aria-label="Your email address">
-        ${btn("subscribe", { cls: "cta", type: "submit" })}
-        <span class="said" role="status" aria-live="polite" data-say="1"></span>
-      </div>
-    </form>
-    <p class="terms">Confirm by email. One mail when something on that list ships, nothing in between.
-      Your address and what you ticked are kept apart from API traffic. Unsubscribe by replying.</p>
-  </section>`;
-}
-
-/** The headline: what the service adds over calling its own model directly. */
-function vsJevSection() {
-  const gains = smartGain();
-  const fmt = (p: number) => `${p >= 0 ? "+" : ""}${p.toFixed(1)}`;
-  const lead =
-    `Paid Smart uses a reasoning model to review uncertain Jev answers. Compared with Jev alone, it measured ` +
-    gains.map((g) => `${fmt(g.points)} points on ${g.set} (${fmt(g.unsurePoints)} on the unsure items)`).join(", ") + ".";
-  return `<section>
-    <h2><span class="syn">## </span>Fast and Smart benchmarks</h2>
-    <p class="lead">${esc(lead)} Measured live over this API on <span class="nb">${esc(VS_JEV.measured)}</span>.</p>
-    ${vsJevHtml()}
-    <p class="row">${btn("full benchmark", { href: "/benchmark" })}${btn("npm run vs-jev", { href: "https://github.com/mrmps/classifier-dev/blob/main/eval/vs_jev.py", cls: "dim" })}</p>
-  </section>`;
-}
-
-/**
  * Bare URLs become links; trailing sentence punctuation stays outside. Works
  * on the raw text and escapes each piece itself, so a URL that sits inside a
  * quote is not read up to the semicolon of the quote's entity. A URL with a
@@ -483,7 +388,7 @@ export function renderDoc(doc: string, skipTitle: boolean, swap: Record<string, 
   return out.join("");
 }
 
-const AGENT_PROMPT =
+export const AGENT_PROMPT =
   "Set up the classifier.dev skill: run `npx skills add https://classifier.dev`, " +
   "then read https://classifier.dev/skill.md and follow it all the way through.";
 
@@ -516,7 +421,7 @@ export const META = (title: string, desc: string, path = "/") => `<meta name="de
  * it, and the three questions agents ask first. JSON-LD is how crawlers and
  * answer engines read identity without parsing prose.
  */
-const JSON_LD = () => {
+export const JSON_LD = () => {
   const graph = [
     {
       "@type": "SoftwareApplication",
@@ -643,7 +548,7 @@ const JSON_LD = () => {
  * (Chrome's origin trial, the ChatGPT desktop browser). Feature-detected, so
  * a browser without document.modelContext runs none of it.
  */
-const WEBMCP_SCRIPT = `<script>
+export const WEBMCP_SCRIPT = `<script>
 (() => {
   const mc = document.modelContext || navigator.modelContext;
   if (!mc || typeof mc.registerTool !== "function") return;
@@ -693,132 +598,6 @@ for (const b of document.querySelectorAll("[data-copy]")) {
 }
 </script>`;
 
-const SUBSCRIBE_SCRIPT = `<script>
-{ // A block, so nothing here becomes a global the other two scripts could collide with.
-// Both forms — the one in the document and the floating dock — post the same
-// way. Without this script they still post, and the server answers with a page.
-const dock = document.querySelector(".dock");
-const KEY = "classifier.updates";
-const remembered = () => { try { return localStorage.getItem(KEY) === "off"; } catch { return false; } };
-const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-let retire = () => {};
-
-if (dock && !remembered()) {
-  // One rule decides whether the dock is up, and it is re-run on every scroll,
-  // resize and focus change rather than kept as state that could go stale:
-  // past the fold, and neither the form in the document nor the footer on
-  // screen above where the dock would sit. While the reader is in the dock
-  // it stays, whatever the page underneath is doing — nothing vanishes from
-  // under a cursor.
-  const GAP = 96; // the strip and its margin, so "on screen" means visible, not behind it
-  const clear = [document.querySelector("#updates form"), document.querySelector(".foot")]
-    .filter(Boolean);
-  const onScreen = (el) => {
-    const r = el.getBoundingClientRect();
-    return r.bottom > 0 && r.top < innerHeight - GAP;
-  };
-  let off = false, shown = false, timer = 0;
-  const wanted = () => {
-    if (off) return false;
-    if (shown && dock.contains(document.activeElement)) return true;
-    return scrollY > 600 && !clear.some(onScreen);
-  };
-  const sync = () => {
-    const want = wanted();
-    if (want === shown) return;
-    shown = want;
-    clearTimeout(timer);
-    if (want) {
-      dock.hidden = false;
-      void dock.offsetHeight; // settle the layout so the transition has a start
-      dock.classList.add("in");
-    } else {
-      dock.classList.remove("in");
-      timer = setTimeout(() => { dock.hidden = true; }, reduced ? 0 : 200);
-    }
-  };
-  retire = () => {
-    off = true;
-    try { localStorage.setItem(KEY, "off"); } catch {}
-    if (dock.contains(document.activeElement)) document.activeElement.blur();
-    sync();
-  };
-  addEventListener("scroll", sync, { passive: true });
-  addEventListener("resize", sync);
-  dock.addEventListener("focusout", () => setTimeout(sync, 0));
-  dock.addEventListener("keydown", (e) => { if (e.key === "Escape") retire(); });
-  dock.querySelector("[data-dismiss]").addEventListener("click", retire);
-
-  // The checklist unfolds when the field takes focus and stays while focus
-  // is anywhere in the form or anything is ticked; otherwise it folds when
-  // focus leaves, so a strip the reader walked away from is a strip again.
-  const form = dock.querySelector("form");
-  const ticked = () => form.querySelector("input[type=checkbox]:checked") !== null;
-  const fold = () => form.classList.toggle("open", form.contains(document.activeElement) || ticked());
-  form.addEventListener("focusin", fold);
-  form.addEventListener("focusout", () => setTimeout(fold, 0));
-  form.addEventListener("change", fold);
-  sync();
-}
-
-for (const f of document.querySelectorAll("[data-subscribe]")) {
-  const say = f.querySelector("[data-say]");
-  const lbl = f.querySelector("[type=submit] .lbl");
-  const input = f.querySelector("input[type=email]");
-  const idle = lbl.textContent;
-  const faster = f.querySelector('input[name="wants"][value="faster"]');
-  const latency = f.querySelector('input[name="desired_latency_ms"]');
-  const latencyRow = f.querySelector("[data-latency]");
-  const syncLatency = () => {
-    const selected = faster.checked;
-    latencyRow.hidden = !selected;
-    latency.disabled = !selected;
-    latency.required = selected;
-  };
-  faster.addEventListener("change", syncLatency);
-  syncLatency();
-  let busy = false;
-
-  f.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    if (busy) return;
-    busy = true;
-    say.classList.remove("bad");
-    say.textContent = "";
-    lbl.textContent = "sending";
-    try {
-      const wants = [...f.querySelectorAll("input[type=checkbox]:checked")].map((c) => c.value);
-      const res = await fetch(f.action, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          email: input.value,
-          wants,
-          ...(faster.checked ? { desired_latency_ms: Number(latency.value) } : {}),
-        }),
-      });
-      const body = await res.json().catch(() => ({}));
-      if (res.ok) {
-        input.value = "";
-        say.textContent = "check your inbox to confirm.";
-        // Subscribed is subscribed: the dock has nothing more to ask, from
-        // whichever form the address came.
-        setTimeout(retire, f.closest(".dock") ? 2400 : 0);
-      } else {
-        say.classList.add("bad");
-        say.textContent = body.error || "that did not work.";
-      }
-    } catch {
-      say.classList.add("bad");
-      say.textContent = "no network.";
-    }
-    lbl.textContent = idle;
-    busy = false;
-  });
-}
-}
-</script>`;
-
 /** The page you are on is marked for the eye and for the screen reader alike. */
 const navLink = (label: string, href: string, here: string, key: string) =>
   `<a class="site-link" href="${href}"${here === key ? ' aria-current="page"' : ""}>${label}</a>`;
@@ -856,91 +635,6 @@ export const NAV = (here: string, signedIn = false) => {
 };
 
 export const FOOT = `<footer><p class="foot">built by <a class="inline" href="${SITE.author.x}">@${SITE.author.handle}</a> · <a class="inline" href="${SITE.author.cal}">book a call</a> · <a class="inline" href="/about">about</a> · <a class="inline" href="/contact">contact</a> · <a class="inline" href="/status">status</a> · <a class="inline" href="/pricing">pricing</a> · <a class="inline" href="/privacy">privacy</a> · <a class="inline" href="/terms">terms</a> · <a class="inline" href="/developers">developers</a> · <a class="inline" href="/.well-known/agent-feedback.json">agent feedback</a></p></footer>`;
-
-export function homeHtml(o: { chat?: boolean; signedIn?: boolean } = {}): string {
-  const desc = "Zero-shot text classification over plain HTTP. No API key, no account.";
-  return page({
-    title: "classifier.dev",
-    head: META("classifier.dev", desc) + JSON_LD() + HL_HEAD,
-    css: HOME_CSS,
-    body: `${NAV(o.chat ? "chat" : "home", o.signedIn)}<div class="page"><main><article class="doc prose">
-  <header><h1><span class="syn"># </span>classifier.dev</h1></header>
-  <p class="quote">zero-shot text classification over plain HTTP — no API key, no account</p>
-  <p class="pro-offer"><strong>Start without an account.</strong> Create a workspace when you want shared usage, billing and API keys. <a class="inline" href="/pricing">See pricing →</a></p>
-
-  <section class="agent" id="agent">
-    <h2><span class="syn">## </span>Give your agent this prompt</h2>
-    <p class="lead">Paste it into any coding agent. It installs the skill and teaches the agent to classify text through this API. No key, no setup.</p>
-    <div class="block prompt"><pre>${esc(AGENT_PROMPT)}</pre>
-    <p class="row">${btn("copy prompt", {
-      cls: "cta",
-      icon: COPY_ICON,
-      attrs: ` data-copy="1" data-text="${esc(AGENT_PROMPT)}"`,
-    })}</p></div>
-    <p class="row alt"><span class="or">or open it in</span>${btn("Claude Code", {
-      cls: "dim",
-      href: `claude-cli://open?q=${encodeURIComponent(AGENT_PROMPT)}`,
-    })}${btn("Codex", {
-      cls: "dim",
-      href: `codex://threads/new?prompt=${encodeURIComponent(AGENT_PROMPT)}`,
-    })}${btn("Cursor", {
-      cls: "dim",
-      href: `cursor://anysphere.cursor-deeplink/prompt?text=${encodeURIComponent(AGENT_PROMPT)}`,
-    })}${btn("Grok", {
-      cls: "dim",
-      href: `https://grok.com/?q=${encodeURIComponent(AGENT_PROMPT)}`,
-    })}</p>
-  </section>
-
-  ${vsJevSection()}
-
-  <section>
-    <h2><span class="syn">## </span>Try it</h2>
-    <div class="block"><pre><code class="language-bash">curl https://classifier.dev/spam,not+spam/Win+a+free+iPhone</code>
-<span class="out">spam</span></pre>
-    <p class="row">${btn("copy", {
-      cls: "dim",
-      icon: COPY_ICON,
-      attrs: ' data-copy="1" data-text="curl https://classifier.dev/spam,not+spam/Win+a+free+iPhone"',
-    })}</p></div>
-  </section>
-
-  <section>
-    <h2><span class="syn">## </span>Install the CLI</h2>
-    <div class="block"><pre><code class="language-bash">npm i -g classifier-dev</code></pre>
-    <p class="row">${btn("copy", {
-      cls: "dim",
-      icon: COPY_ICON,
-      attrs: ' data-copy="1" data-text="npm i -g classifier-dev"',
-    })}</p></div>
-    <p>Then sort a file, one <span class="k">label &#8677; confidence &#8677; text</span> line per
-      input, in input order — a thousand lines a request, and rows appear as they land:</p>
-    <div class="block"><pre><code class="language-bash">classify bug,feature,praise &lt; feedback.txt
-classify relevant,"not relevant" --review 0.7 &lt; snippets.txt</code>   <span class="out"># only the unsure ones</span></pre>
-    <p class="row">${btn("copy", {
-      cls: "dim",
-      icon: COPY_ICON,
-      attrs: ' data-copy="1" data-text="classify bug,feature,praise &lt; feedback.txt"',
-    })}</p></div>
-  </section>
-
-  ${renderDoc(DOCS, true, { "AGENT FEEDBACK": "", UPDATES: updatesSection(), LIMITS: limitsSection })}
-
-  ${FOOT}
-</article></main></div>
-${subscribeDock()}
-${chatPanel(!!o.chat)}`,
-    script: COPY_SCRIPT + SUBSCRIBE_SCRIPT + WEBMCP_SCRIPT + CHAT_SCRIPT + HL_SCRIPT,
-  });
-}
-
-/** Any other plain-text document, rendered the same way the home page is. */
-const pricingRow = () =>
-  `<p class="row">${btn("plans and pricing", { href: "/pricing" })}${btn("create a workspace", { href: "/auth/sign-up", cls: "dim" })}</p>`;
-
-/** The LIMITS section of the home doc, with the way past the limits beside them. */
-const limitsSection = (body: string[]) =>
-  `<section><h2><span class="syn">## </span>Limits</h2>${renderBlocks(body)}${pricingRow()}</section>`;
 
 export function docHtml(o: { title: string; desc: string; doc: string; path: string; here: string; signedIn?: boolean; swap?: Record<string, string | ((body: string[]) => string)> }): string {
   return page({
