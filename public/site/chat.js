@@ -180,7 +180,10 @@
     r.addEventListener("keydown", (e) => {
       e.key === "Enter" && !e.shiftKey && !e.isComposing && (e.preventDefault(), !o && S.requestSubmit());
     }),
-    c.querySelectorAll("[data-ask]").forEach((e) => e.addEventListener("click", () => N(e.dataset.ask))),
+    c.querySelectorAll("[data-ask]").forEach((e) => e.addEventListener("click", () => {
+      r.focus({ preventScroll: true });
+      N(e.dataset.ask);
+    })),
     $.addEventListener("click", () => {
       ((l = []), E.replaceChildren(), b(), m(), r.focus());
     }));
