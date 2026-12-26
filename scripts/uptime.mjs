@@ -24,8 +24,12 @@ async function payload(name) {
     return { model: "gemini-decision-2", state: "", [name === "image" ? "images" : "media"]: [`data:${type};base64,${bytes.toString("base64")}`],
       questions: choice(labels, "Which label fits best?") };
   }
-  return { input: "I was charged twice for one invoice", labels: ["billing issue", "technical issue"],
-    tier: name === "smart" ? "smart" : "fast", share_data: false };
+  if (name === "smart") {
+    return { items: ["Invoice costs $15. Two transactions for 700 and 800 cents are on my statement."],
+      dimensions: { charge: ["overpaid", "paid correct amount", "underpaid"] }, tier: "smart", share_data: false };
+  }
+  return { items: ["I was charged twice for one invoice"], dimensions: { team: ["billing issue", "technical issue"] },
+    tier: "fast", share_data: false };
 }
 
 function validate(name, body, data, headers) {
@@ -40,8 +44,13 @@ function validate(name, body, data, headers) {
     } else if (data.usage.output_tokens !== 0) return "schema";
   } else {
     if (data.tier !== body.tier || data.results?.length !== 1) return "schema";
-    if (data.results[0].label !== "billing issue") return "label";
-    if (data.usage.escalation_failed || data.usage.fallback) return "fallback";
+    if (data.usage.fallback !== 0) return "fallback";
+    const fields = data.results[0].dimensions;
+    if (name === "smart") {
+      if (data.usage.escalation_failed || data.usage.escalated !== 1 || fields?.charge?.escalated !== true) return "escalation";
+      return fields.charge.label === "paid correct amount" ? "" : "label";
+    }
+    if (fields?.team?.label !== "billing issue") return "label";
     if (name !== "billing") return "";
   }
 
