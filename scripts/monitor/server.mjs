@@ -39,12 +39,25 @@ async function run(name) {
     result = await check(name);
   }
   console.log(JSON.stringify(result));
-  const url = new URL(beats[name]);
+  const [delivery, publication] = await Promise.allSettled([
+    heartbeat(result),
+    request("https://classifier.dev/internal/uptime", {
+      method: "POST",
+      headers: { authorization: "Bearer " + key, "content-type": "application/json" },
+      body: JSON.stringify({ name, ok: result.ok, ms: result.ms, at: new Date().toISOString() }),
+    }),
+  ]);
+  if (publication.status === "rejected") console.error(JSON.stringify({ publicationFailed: name }));
+  if (delivery.status === "rejected") throw delivery.reason;
+  return result;
+}
+
+async function heartbeat(result) {
+  const url = new URL(beats[result.name]);
   if (url.protocol !== "https:" || !["uptime.betterstack.com", "incidents.betterstack.com"].includes(url.hostname))
     throw Error("Bad heartbeat host");
   if (!result.ok) url.pathname += "/fail";
   await request(url, { method: "POST", body: JSON.stringify(result) });
-  return result;
 }
 
 createServer(async (req, res) => {
