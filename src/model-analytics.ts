@@ -49,7 +49,7 @@ export function modelUsage(rows: Row[]) {
     if (status.startsWith("5")) row.failures += n(r.requests);
     if (status.startsWith("4")) row.rejected += n(r.requests);
     if (status === "200" || status.startsWith("5")) row.ms_sum += n(r.ms_sum);
-    if (r.modality === "image" || r.modality === "text") row.modality_requests += n(r.requests);
+    if (["image", "audio", "video", "text"].includes(String(r.modality))) row.modality_requests += n(r.requests);
     if (r.modality === "image") row.image_requests += n(r.requests);
     for (const provider of String(r.provider || "").split(",").filter(Boolean)) row.providers.add(provider);
     grouped.set(model, row);

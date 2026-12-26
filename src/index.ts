@@ -1250,6 +1250,7 @@ export function record(env: Env, ctx: ExecutionContext, d: {
   escalated?: number;
   meter?: Meter;
   images?: number;
+  modality?: "image" | "audio" | "video";
   mode?: "single" | "multi" | "dimensions";
   dimensions?: number;
   uncertain?: number;
@@ -1265,7 +1266,7 @@ export function record(env: Env, ctx: ExecutionContext, d: {
       try {
         const usage = requestTokens(d.meter);
         env.AE?.writeDataPoint({
-          blobs: [d.tier, labels, d.country, String(d.status), d.client, d.model, d.reason, d.agent, d.mode ?? "single", d.images ? "image" : "text", usage.providers],
+          blobs: [d.tier, labels, d.country, String(d.status), d.client, d.model, d.reason, d.agent, d.mode ?? "single", d.modality ?? (d.images ? "image" : "text"), usage.providers],
           // double3 and blob7/blob8 were added after launch: rows written before
           // that read back as 0 and "", so cost and failure reasons are only
           // meaningful from that deploy forward.
@@ -1598,8 +1599,10 @@ const worker = {
         : 0;
       const labelSets = decisions && !long ? typeSafeLabelSets(body ?? "") : [];
       const sdkStarted = Date.now();
-      let imageCount = 0;
-      try { const parsed = JSON.parse(body ?? ""); imageCount = Array.isArray(parsed?.images) ? parsed.images.length : 0; } catch {}
+      const file = Array.isArray(sdkBody?.media) ? sdkBody.media[0] : sdkBody?.media;
+      const modality = typeof file === "string" ? file.startsWith("data:audio/") ? "audio"
+        : file.startsWith("data:video/") ? "video" : file.startsWith("data:image/") ? "image" : undefined : undefined;
+      const imageCount = Array.isArray(sdkBody?.images) ? sdkBody.images.length : Number(modality === "image");
       let unsupported: ReturnType<typeof unsupportedSystemOneInput> = null;
       if (decisions) {
         try { unsupported = unsupportedSystemOneInput(JSON.parse(body ?? ""), !!env.GEMINI_DECISION_API_KEY || imajevEnabled(env)); } catch {}
@@ -1611,7 +1614,7 @@ const worker = {
           labels: labelSets.length === 1 ? labelSets[0].labels : labelSets.map(set => JSON.stringify(set.labels)),
           mode: labelSets.length > 1 ? "dimensions" : "single",
           ip, country, client, status, model: meter.tokens.length ? [...new Set(meter.tokens.map(r => r.model))].sort().join(",") : usesGeminiMedia(sdkBody, env) ? MEDIA_MODEL : isJevomniRequest(sdkBody) ? JEVOMNI_MODEL : isImageRequest(sdkBody) ? "imajev-4b" : "typesafe",
-          meter, images: imageCount, usd: meter.usd, reason, agent,
+          meter, modality, images: imageCount, usd: meter.usd, reason, agent,
           attempted: decisions, escalationFailed: 0,
         });
       };

@@ -38,7 +38,7 @@ function options(question: unknown): string[] {
 
 export async function geminiMediaResponse(request: Request, env: MediaEnv, body: Record<string, unknown>, meter: Meter) {
   if (!env.GEMINI_DECISION_API_KEY) throw new SpendingError(503, "media_unavailable", "Media classification is unavailable.");
-  if (body.model !== undefined && ![MEDIA_MODEL, "imajev-4b", "jev-omni"].includes(String(body.model)))
+  if (body.model !== undefined && (typeof body.model !== "string" || ![MEDIA_MODEL, "imajev-4b", "jev-omni"].includes(body.model)))
     invalid("Use gemini-decision-2 for media classification.");
   if (body.config !== undefined || body.context !== undefined || body.thinking)
     invalid("Put media context in state. Model configuration and thinking are unavailable.");
@@ -58,6 +58,7 @@ export async function geminiMediaResponse(request: Request, env: MediaEnv, body:
   if (!object(body.questions) || !Object.keys(body.questions).length || Object.keys(body.questions).length > 8)
     invalid("Send one to eight questions.");
   const questions = Object.entries(body.questions).map(([id, question]) => {
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) invalid("Use 1–64 letters, numbers, hyphens or underscores for question names.");
     const keys = options(question);
     return { id, keys, type: (question as Record<string, unknown>).type };
   });
@@ -73,7 +74,8 @@ export async function geminiMediaResponse(request: Request, env: MediaEnv, body:
       throw new SpendingError(503, "media_unavailable", "Media classification is temporarily unavailable.");
     });
   if (!response.ok) {
-    if (response.status === 400 || response.status === 413) invalid("Check the media encoding, size and question criteria.");
+    if (response.status === 413) throw new SpendingError(413, "media_too_large", "The media request is too large.");
+    if (response.status === 400) invalid("Check the media encoding, size and question criteria.");
     throw new SpendingError(response.status === 429 ? 429 : 503, "media_unavailable", "Media classification is temporarily unavailable.");
   }
   const result: unknown = await response.json().catch(() => null);
