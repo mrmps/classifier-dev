@@ -17,7 +17,6 @@ let realFetch: typeof globalThis.fetch;
 beforeEach(() => void (realFetch = globalThis.fetch));
 afterEach(() => void (globalThis.fetch = realFetch));
 
-/** Records the one request subscribe() makes. */
 function capture(status = 200) {
   const seen: { url: string; headers: Headers; body: { query: string; params: unknown[]; to: string[]; text: string } }[] = [];
   globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
@@ -303,12 +302,27 @@ describe("agent subscription API", () => {
   it("accepts an agent inbox through JSON without credentials and permits retries", async () => {
     const seen = capture();
     for (let i = 0; i < 2; i++) {
-      const res = await request({ email: " Agent+updates@Example.com ", wants: ["trained", "nope", "private"] });
+      const res = await request({ email: " Agent+updates@Example.com ", wants: ["trained", "nope", "private"] }, { ...env, REPORT_TO: "owner@example.com" });
       expect(res.status).toBe(202);
       expect(await res.json()).toEqual({ ok: true, status: "pending_confirmation", wants: ["private", "trained"] });
     }
-    expect(seen).toHaveLength(2);
-    for (const call of seen) {
+    const writes = seen.filter(call => call.body.query);
+    expect(writes).toHaveLength(2);
+    for (const call of writes) {
+      expect(call.body.params).toEqual(["agent+updates@example.com", "api"]);
+      expect(call.body.query).toContain("on conflict (email) do nothing");
+      expect(call.body.query).not.toContain("confirmed_at");
+    }
+    const alerts = seen.filter(call => call.body.to?.[0] === "owner@example.com");
+    expect(alerts).toHaveLength(2);
+    expect(new Set(alerts.map(call => call.headers.get("idempotency-key"))).size).toBe(2);
+    for (const alert of alerts) {
+      expect(alert.body.text).toContain("agent+updates@example.com");
+      expect(alert.body.text).not.toContain("token=");
+    }
+    const confirmations = seen.filter(call => call.body.to?.[0] === "agent+updates@example.com");
+    expect(confirmations).toHaveLength(2);
+    for (const call of confirmations) {
       expect(call.url).toBe("https://api.resend.com/emails");
       expect(call.body.to).toEqual(["agent+updates@example.com"]);
       expect(call.body.text).toContain("POST https://classifier.dev/subscribe/confirm");
@@ -330,7 +344,7 @@ describe("agent subscription API", () => {
     const res = await request({ email: "agent@example.com", wants: ["faster"], desired_latency_ms: 85 });
     expect(res.status).toBe(202);
     expect(await res.json()).toEqual({ ok: true, status: "pending_confirmation", wants: ["faster"], desired_latency_ms: 85 });
-    expect(seen[0].body.text).toContain("Desired latency: 85 ms.");
+    expect(seen[1].body.text).toContain("Desired latency: 85 ms.");
   });
 
   it("rejects invalid addresses before writing", async () => {
@@ -460,19 +474,21 @@ describe("email confirmation", () => {
     const signup = await worker.fetch(new Request("https://classifier.dev/subscribe", { method: "POST", body: data }), env, ctx);
     expect(signup.status).toBe(202);
     expect(await signup.text()).toContain("Check your inbox");
-    expect(seen[0].url).toBe("https://api.resend.com/emails");
-    expect(seen[0].body.text).toContain("You ticked: Faster inference, Dedicated endpoints, Better classification.");
-    expect(seen[0].body.text).toContain("Desired latency: 90 ms.");
+    expect(seen[0].body.params).toEqual(["agent@example.com", "form"]);
+    expect(seen[1].url).toBe("https://api.resend.com/emails");
+    expect(seen[1].body.text).toContain("You ticked: Faster inference, Dedicated endpoints, Better classification.");
+    expect(seen[1].body.text).toContain("Desired latency: 90 ms.");
     const token = await confirmationToken(env, "agent@example.com", Date.now(), ["faster", "dedicated", "accuracy"], 90);
-    expect(seen[0].body.text).toContain(token);
+    expect(seen[1].body.text).toContain(token);
     const preview = await worker.fetch(new Request(`https://classifier.dev/subscribe/confirm?token=${encodeURIComponent(token)}`), env, ctx);
     const previewHtml = await preview.text();
     expect(previewHtml).toContain("You ticked: Faster inference, Dedicated endpoints, Better classification.");
     expect(previewHtml).toContain("Desired latency: 90 ms.");
-    const result = await worker.fetch(new Request("https://classifier.dev/subscribe/confirm", { method: "POST", body: new URLSearchParams({ token }) }), env, ctx);
+    const result = await worker.fetch(new Request("https://classifier.dev/subscribe/confirm", { method: "POST", body: new URLSearchParams({ token }) }), { ...env, REPORT_TO: "owner@example.com" }, ctx);
+    expect(seen).toHaveLength(3);
     expect(result.status).toBe(200);
     expect(await result.text()).toContain("Email confirmed");
-    expect(seen[1].body.params).toEqual(["agent@example.com", "form", "{faster,dedicated,accuracy}", 90]);
+    expect(seen[2].body.params).toEqual(["agent@example.com", "form", "{faster,dedicated,accuracy}", 90]);
   });
 
   it("returns unchanged state for duplicate or unsubscribed addresses", async () => {

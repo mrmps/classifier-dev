@@ -145,10 +145,8 @@ async function tokenKey(env: Env): Promise<CryptoKey> {
 export interface Claim { email: string; wants: string[]; desiredLatencyMs: number | null }
 
 /**
- * The ticks ride in the token. No row exists until the inbox owner confirms,
- * so the token is the only place they can wait; and since the token is
- * signed, what comes back is what was asked for. A different list is a
- * different token, so it is a different confirmation email.
+ * Preferences stay in the signed token until the inbox owner confirms.
+ * A different list gets a different token and confirmation email.
  */
 export async function confirmationToken(
   env: Env,
@@ -187,7 +185,6 @@ export async function verifyToken(env: Env, token: unknown, now = Date.now()): P
   } catch { return null; }
 }
 
-/** No database row exists until the inbox owner confirms. */
 export async function requestConfirmation(
   env: Env,
   email: string,
@@ -232,11 +229,26 @@ export async function requestConfirmation(
   }
 }
 
+async function writeSubscriber(env: Env, query: string, params: unknown[]): Promise<Response> {
+  const conn = env.DATABASE_URL;
+  if (!conn) throw new Unavailable("DATABASE_URL is not set");
+  const res = await fetch(`https://${new URL(conn).host}/sql`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "neon-connection-string": conn },
+    body: JSON.stringify({ query, params }),
+  });
+  if (!res.ok) throw new Unavailable(`neon returned ${res.status}`);
+  return res;
+}
+
+export async function recordSubmission(env: Env, email: string, source: string): Promise<void> {
+  const res = await writeSubscriber(env,
+    "insert into subscriber (email, source) values ($1, $2) on conflict (email) do nothing",
+    [email, source]);
+  await res.body?.cancel();
+}
+
 /**
- * Store a confirmed address with what it ticked. Returns whether this
- * confirmation is the one that put the address on the list, which is what
- * the owner is told about.
- *
  * A repeat confirmation keeps the one row: the date it was first confirmed
  * stands, and the ticks are replaced only when the new list has something in
  * it, so a bare re-subscribe from curl never blanks a list made on the page.
@@ -253,23 +265,15 @@ export async function subscribe(
   wants: ReadonlyArray<string> = [],
   desiredLatencyMs: number | null = null,
 ): Promise<boolean> {
-  const conn = env.DATABASE_URL;
-  if (!conn) throw new Unavailable("DATABASE_URL is not set");
-  const res = await fetch(`https://${new URL(conn).host}/sql`, {
-    method: "POST",
-    headers: { "content-type": "application/json", "neon-connection-string": conn },
-    body: JSON.stringify({
-      query: `insert into subscriber (email, source, confirmed_at, wants, desired_latency_ms) values ($1, $2, now(), $3::text[], $4::integer)
-        on conflict (email) do update set
-          confirmed_at = coalesce(subscriber.confirmed_at, now()),
-          wants = case when cardinality(excluded.wants) > 0 then excluded.wants else subscriber.wants end,
-          desired_latency_ms = case when cardinality(excluded.wants) > 0 then excluded.desired_latency_ms else subscriber.desired_latency_ms end
-        where subscriber.unsubscribed_at is null
-        returning (confirmed_at = now()) as added`,
-      params: [email, source.slice(0, 32), `{${wants.join(",")}}`, desiredLatencyMs],
-    }),
-  });
-  if (!res.ok) throw new Unavailable(`neon returned ${res.status}`);
+  const res = await writeSubscriber(env,
+    `insert into subscriber (email, source, confirmed_at, wants, desired_latency_ms) values ($1, $2, now(), $3::text[], $4::integer)
+    on conflict (email) do update set
+      confirmed_at = coalesce(subscriber.confirmed_at, now()),
+      wants = case when cardinality(excluded.wants) > 0 then excluded.wants else subscriber.wants end,
+      desired_latency_ms = case when cardinality(excluded.wants) > 0 then excluded.desired_latency_ms else subscriber.desired_latency_ms end
+    where subscriber.unsubscribed_at is null
+    returning (confirmed_at = now()) as added`,
+    [email, source.slice(0, 32), `{${wants.join(",")}}`, desiredLatencyMs]);
   const result = await res.json() as { rows?: { added?: boolean }[] };
   return result.rows?.[0]?.added === true;
 }
@@ -295,13 +299,6 @@ export function confirmationPage(token: string, wants: ReadonlyArray<string> = [
 
 export { Unavailable };
 
-/**
- * Notify the owner of a new subscription via email.
- *
- * Fire-and-forget: the notification is sent via ctx.waitUntil, so a Resend
- * outage never makes a confirmation fail. This means the response to the subscriber
- * is sent even if the notification email never arrives.
- */
 export async function notify(
   env: Env,
   email: string,
@@ -309,31 +306,44 @@ export async function notify(
   wants: ReadonlyArray<string> = [],
   desiredLatencyMs: number | null = null,
 ): Promise<void> {
-  if (!env.RESEND_API_KEY || !env.REPORT_TO) return;
+  const key = env.NEWSLETTER_RESEND_API_KEY || env.RESEND_API_KEY;
+  if (!key || !env.REPORT_TO) return;
 
   const date = new Date().toISOString();
   const names = wantedNames(wants);
   const body = [
-    `Subscriber: ${email}`,
+    `${email} requested classifier.dev updates.`,
     `Source: ${source}`,
     `Wants: ${names.length ? names.join(", ") : "(nothing ticked)"}`,
     ...(desiredLatencyMs !== null ? [`Desired latency: ${desiredLatencyMs} ms`] : []),
     `Date: ${date}`,
     "",
-    "The subscriber list is in the application's subscriber table.",
+    "This request still needs email confirmation.",
   ].join("\n");
 
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
-    body: JSON.stringify({
-      from: "classifier.dev <onboarding@resend.dev>",
-      to: [env.REPORT_TO],
-      subject: `new subscriber: ${email}`,
-      text: body,
-    }),
+  const id = crypto.randomUUID();
+  const payload = JSON.stringify({
+    from: env.NEWSLETTER_FROM || "classifier.dev <onboarding@resend.dev>",
+    to: [env.REPORT_TO],
+    subject: `classifier.dev updates request from ${email}`,
+    text: body,
   });
-  if (!res.ok) throw new Error(`resend returned ${res.status}`);
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${key}`, "content-type": "application/json",
+        "idempotency-key": `newsletter-alert/${id}`,
+      },
+      body: payload,
+      signal: AbortSignal.timeout(5000),
+    }).catch(() => null);
+    if (res?.ok) return;
+    if (attempt >= 2 || (res && res.status !== 429 && res.status < 500)) {
+      throw new Error(`resend returned ${res?.status ?? "no response"}`);
+    }
+    await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)));
+  }
 }
 
 /**

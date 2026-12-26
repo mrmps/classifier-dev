@@ -1958,8 +1958,7 @@ const worker = {
           : json({ error: "invalid or expired confirmation token; subscribe again" }, 400, privateHeaders);
         if (req.method === "GET") return html(newsletter.confirmationPage(token as string, claim.wants, claim.desiredLatencyMs), 200, privateHeaders, origin);
         const { email, wants, desiredLatencyMs } = claim;
-        const added = await newsletter.subscribe(env, email, form ? "form" : "api", wants, desiredLatencyMs);
-        if (added) ctx.waitUntil(newsletter.notify(env, email, form ? "form" : "api", wants, desiredLatencyMs).catch(() => console.error("subscription notification failed")));
+        await newsletter.subscribe(env, email, form ? "form" : "api", wants, desiredLatencyMs);
         return form ? html(newsletter.resultPage(true, "Email confirmed. Your request has been recorded."), 200, privateHeaders, origin)
           : json({ ok: true, status: "confirmed", wants, ...(desiredLatencyMs !== null ? { desired_latency_ms: desiredLatencyMs } : {}) }, 200, privateHeaders);
       } catch {
@@ -2024,7 +2023,14 @@ const worker = {
       }
 
       try {
-        await newsletter.requestConfirmation(env, email, wants, desiredLatencyMs);
+        const source = form ? "form" : "api";
+        await newsletter.recordSubmission(env, email, source);
+        try {
+          await newsletter.requestConfirmation(env, email, wants, desiredLatencyMs);
+        } finally {
+          ctx.waitUntil(newsletter.notify(env, email, source, wants, desiredLatencyMs)
+            .catch(() => console.error("subscription notification failed")));
+        }
       } catch (e) {
         console.error(e instanceof newsletter.Unavailable ? e.message : "confirmation email failed");
         return form
