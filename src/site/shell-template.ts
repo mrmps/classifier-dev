@@ -1,10 +1,14 @@
-export const SHELL_HEAD = String.raw`<!doctype html>
+import { esc } from "../ui";
+
+export const shellHead = (title: string, desc: string, path: string, md: string) => String.raw`<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>About, classifier.dev</title>
-<meta name="description" content="Who builds classifier.dev, why it exists and what it runs on.">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">
+<link rel="canonical" href="https://classifier.dev${esc(path)}">
+<link rel="alternate" type="text/markdown" href="${esc(md)}" title="This page as Markdown">
 <link rel="preload" href="/site/fonts/biz-udpmincho-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/site/fonts/funnel-sans-400.woff2" as="font" type="font/woff2" crossorigin>
 
@@ -12,8 +16,11 @@ export const SHELL_HEAD = String.raw`<!doctype html>
 <link rel="apple-touch-icon" href="/site/public/brand/apple-touch-icon.png">
 <link rel="manifest" href="/site/site.webmanifest">
 <meta property="og:type" content="website">
-<meta property="og:title" content="classifier.dev">
-<meta property="og:description" content="Zero-shot classification over plain HTTP. Free for agents, with no key or account.">
+<meta property="og:url" content="https://classifier.dev${esc(path)}">
+<meta property="og:title" content="${esc(title)}">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(desc)}">
+<meta property="og:description" content="${esc(desc)}">
 <meta property="og:image" content="https://classifier.dev/site/public/brand/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">

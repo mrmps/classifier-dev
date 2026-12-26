@@ -2,7 +2,7 @@
 // src/site/shell-template.ts (generated from the design prototype). Kept free of the docs modules so
 // anything can use it, including the updates sign-up's answer pages.
 import { esc, HL_HEAD, HL_SCRIPT } from "../ui";
-import { SHELL_FOOT, SHELL_HEAD, SHELL_NAV, SHELL_SCRIPTS } from "./shell-template";
+import { SHELL_FOOT, shellHead, SHELL_NAV, SHELL_SCRIPTS } from "./shell-template";
 
 const LOGIN = /<a class="nav__login" href="\/login">Log in<\/a>/;
 const MENU_LOGIN = '<a class="menu__row" href="/login">Log in</a>';
@@ -19,9 +19,7 @@ function check() {
 export function sitePage(o: { title: string; desc: string; path: string; kind: string; body: string; signedIn?: boolean }): string {
   check();
   const md = o.path === "/" ? "/index.md" : `${o.path}.md`;
-  const head = SHELL_HEAD
-    .replace(/<title>[^<]*<\/title>/, `<title>${esc(o.title)}</title>`)
-    .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(o.desc)}">\n<link rel="alternate" type="text/markdown" href="${md}" title="This page as Markdown">`);
+  const head = shellHead(o.title, o.desc, o.path, md);
   const nav = o.signedIn
     ? SHELL_NAV.replace(LOGIN, '<a class="nav__login" href="/app">Dashboard</a>').replace(MENU_LOGIN, '<a class="menu__row" href="/app">Dashboard</a>')
     : SHELL_NAV;
