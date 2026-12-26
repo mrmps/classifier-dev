@@ -40,6 +40,7 @@ for (const unavailable of [false, true]) {
           compatibilityDate: "2026-08-01",
           compatibilityFlags: ["nodejs_compat"],
           bindings: {
+            WORKER_REVISION: "abc123456789",
             SPENDING_ENABLED: "true",
             CF_ANALYTICS_TOKEN: "private-fixture",
             CLOUDFLARE_ACCOUNT_ID: "fixture",
@@ -58,6 +59,9 @@ for (const unavailable of [false, true]) {
                 : [
                     {
                       status: "200",
+                      provider_auth: 0,
+                      provider_quota: 0,
+                      capability: "smart",
                       requests: 5,
                       ms_sum: 500,
                       escalation_failed: 2,
@@ -74,6 +78,8 @@ for (const unavailable of [false, true]) {
   );
   try {
     await mf.ready;
+    const health = await mf.dispatchFetch("https://classifier.dev/v1/health");
+    assert.equal(health.headers.get("x-classifier-revision"), "abc123456789");
     const json = await mf.dispatchFetch("https://classifier.dev/v1/status");
     assert.equal(json.status, 200);
     assert.match(json.headers.get("cache-control"), /no-cache/);
