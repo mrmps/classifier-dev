@@ -139,6 +139,7 @@ try {
     await capture('captures/mobile-chat.png');
     await check('document.querySelector("#chat").getBoundingClientRect().right <= innerWidth');
     await browser('click', '[data-chat-close]');
+    await browser('wait', '--fn', 'document.querySelector("#chat").hidden');
     await browser('click', '#menu-btn');
     await browser('click', '[data-push="product"]');
     await browser('click', '#menu a[href="/chat"]');
