@@ -37,6 +37,9 @@ export type ModelTokenUsage = TokenCounts & {
 
 /** Per-request accumulator. Token counts are upstream usage, not a retail price. */
 export type Meter = {
+  synthetic?: boolean;
+  providerAuthError?: boolean;
+  providerQuotaError?: boolean;
   longContext?: {
     contextTokens: number;
     documents: number;

@@ -70,8 +70,12 @@ export class Permit {
     try { return await promise; } finally { this.pending.delete(promise); }
   }
 }
-export function providerFetch(meter: Meter | undefined, provider: Provider, model: string, output: number, input: RequestInfo | URL, init: RequestInit, transport: Transport = fetch): Promise<Response> {
-  if (meter?.permit) return meter.permit.fetch(provider, model, output, input, init, meter.onProviderAttempt, transport);
-  meter?.onProviderAttempt?.();
-  return transport(input, init);
+export async function providerFetch(meter: Meter | undefined, provider: Provider, model: string, output: number, input: RequestInfo | URL, init: RequestInit, transport: Transport = fetch): Promise<Response> {
+  if (!meter?.permit) meter?.onProviderAttempt?.();
+  const response = meter?.permit
+    ? await meter.permit.fetch(provider, model, output, input, init, meter.onProviderAttempt, transport)
+    : await transport(input, init);
+  if (meter && [401, 402, 403].includes(response.status)) meter.providerAuthError = true;
+  if (meter && response.status === 429) meter.providerQuotaError = true;
+  return response;
 }

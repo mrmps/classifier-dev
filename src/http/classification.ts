@@ -1,3 +1,4 @@
+import { secretEquals } from "../secrets";
 import { imajevEnabled } from "../imajev";
 import { withResponsePricing } from "../classification-usage";
 import { spendingClassification } from "./spending-classification";
@@ -108,8 +109,10 @@ export async function accountClassification(request: Request, env: AppEnv & Part
   });
   let response: Response;
   try {
+    const keyHash = await hashToken(request.headers.get("authorization")!.replace(/^Bearer\s+/i, ""));
+    if (env.MONITOR_KEY_SHA256) meter.synthetic = await secretEquals(keyHash, env.MONITOR_KEY_SHA256);
     response = await worker.fetch(new Request(request.url, { method: "POST", headers: request.headers, body: text }), env as Env, ctx,
-      { account: { id: accountId, multiplier: rateLimitMultiplier(reservation.billingPlan, tier === "smart" || reservation.billingPlan !== "free", await hashToken(request.headers.get("authorization")!.replace(/^Bearer\s+/i, "")), env.API_KEY_RATE_LIMIT_MULTIPLIERS) }, meter, funded: tier === "smart" });
+      { account: { id: accountId, multiplier: rateLimitMultiplier(reservation.billingPlan, tier === "smart" || reservation.billingPlan !== "free", keyHash, env.API_KEY_RATE_LIMIT_MULTIPLIERS) }, meter, funded: tier === "smart" });
     await reservationQueue;
     if (admissionError) throw admissionError;
   } catch (error) {

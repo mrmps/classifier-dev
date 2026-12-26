@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { accountClassification } from "../src/http/classification";
-import { parseCreditInteger, postgresDatabase } from "../src/server/db";
+import { hashToken, parseCreditInteger, postgresDatabase } from "../src/server/db";
 import { appEnvironment } from "../src/server/environment";
 import { performAction } from "../src/server/agents";
 import { provisionTestAccount } from "../tests/support/account";
@@ -37,10 +37,12 @@ const provider = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request
 const pending: Promise<unknown>[] = [];
 const kv = new Map<string, string>();
 const points: unknown[] = [];
+const events: { blobs: string[]; doubles: number[] }[] = [];
 const env = appEnvironment({ APP_DB: db, APP_ACCOUNTS_ENABLED: "true", SPENDING_ENABLED: "true",
   PRIVACY_SALT: "local-e2e-privacy", API_KEY_ENCRYPTION_KEY: "test-only-key-encryption-secret-32-characters",
   IMAJEV_URL: `${provider.url}v1/systemone`, IMAJEV_TOKEN: "private-pod-token",
   STATS: { get: async (key: string) => kv.get(key) ?? null, put: async (key: string, value: string) => { kv.set(key, value); } },
+  AE: { writeDataPoint(point: typeof events[number]) { events.push(point); } },
   ACCOUNT_AE: { writeDataPoint(point: unknown) { points.push(point); } },
 } as unknown as Env & { APP_DB: typeof db });
 const ctx = { waitUntil(p: Promise<unknown>) { pending.push(p); } } as ExecutionContext;
@@ -119,7 +121,7 @@ try {
     const request = JSON.parse(String(init.body));
     assert.equal(request.model, "gemini-decision-2");
     assert.deepEqual(Object.keys(request).sort(), ["input", "model", "questions"]);
-    assert.equal(request.input[1].mime_type, ["image/png", "audio/m4a", "video/mp4", "image/png"][received++]);
+    assert.equal(request.input[1].mime_type, ["image/png", "audio/m4a", "video/mp4", "image/png", "image/png"][received++]);
     return Response.json({
       answers: { subject: { type: "choice", choice: "cat", confidence: 0.9, probabilities: { cat: 0.9, dog: 0.1 } } },
       usage: { total_input_tokens: invalid ? null : 1138, total_output_tokens: 0 },
@@ -136,12 +138,22 @@ try {
       assert.equal(media.response.headers.get("x-usage-cost-usd"), "0.000113800");
       assert.deepEqual(media.row, { status: "completed", nano: "113800", tokens: 1138 });
     }
+    assert.deepEqual(events.slice(-3).map(event => event.blobs[11]), ["image", "audio", "video"]);
     assert.equal((await send({ ...body, images: ["https://example.com/image"] })).response.status, 400);
     invalid = true;
     const malformed = await send(body);
     assert.equal(malformed.response.status, 502);
     assert.equal(malformed.row?.status, "refunded");
     assert.equal(received, 4);
+    assert.equal(events.at(-1)?.blobs[3], "502");
+    const beforeProbe = events.length;
+    env.MONITOR_KEY_SHA256 = await hashToken(key);
+    invalid = false;
+    const probe = await send(body);
+    assert.equal(probe.response.status, 200);
+    assert.equal(probe.row?.status, "completed");
+    assert.equal(events.length, beforeProbe);
+    delete env.MONITOR_KEY_SHA256;
     assert.doesNotMatch(JSON.stringify(points), /PRIVATE|aGVsbG8|test-decision-key|classifier_agent_/);
   } finally {
     globalThis.fetch = originalFetch;

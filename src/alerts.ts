@@ -1,5 +1,5 @@
 /**
- * Alerting: an email when something is actually wrong, and nothing otherwise.
+ * Email alerts and optional Better Stack incidents for customer traffic.
  *
  * The digest runs three times a day, which is the right cadence for "how is it
  * going" and far too slow for "it is broken". This runs every fifteen minutes
@@ -14,6 +14,7 @@
  */
 
 import type { Env } from "./index";
+import { readCapabilities } from "./capabilities";
 import { jevAttemptsQuery } from "./jev-observability";
 import { sql } from "./report";
 import { appEnvironment } from "./server/environment";
@@ -123,9 +124,61 @@ const num = (v: unknown) => {
   return Number.isFinite(n) ? n : 0;
 };
 
-export async function evaluate(env: Env): Promise<{ alerts: Alert[]; checked: boolean; note: string }> {
+const CAPABILITY_MINUTES = 15;
+
+async function checkCapabilities(env: Env, alerts: Alert[], observed: Set<string>) {
+  const [latest, day] = await Promise.all([
+    readCapabilities(env, CAPABILITY_MINUTES),
+    readCapabilities(env, 1440),
+  ]);
+  for (const row of latest) {
+    const total = row.failed + row.successful;
+    if (!total) continue;
+    const prefix = `capability_${row.id}_`;
+    if (row.successful) {
+      observed.add(prefix + "availability");
+      observed.add(prefix + "fallback");
+      if (total >= 20) observed.add(prefix + "latency");
+    }
+    observed.add(prefix + "cost");
+    const add = (issue: string, title: string, detail: string, critical = false) => {
+      alerts.push({
+        id: prefix + issue,
+        severity: critical ? "critical" : "warning",
+        title: `${row.name} ${title}`,
+        detail: `${row.name} over ${CAPABILITY_MINUTES} min. ${detail}`,
+      });
+    };
+    if (row.provider_auth_errors > 0 || row.provider_quota_errors >= 2 ||
+        (row.failed >= 2 && row.failed / total >= 0.01)) {
+      add("availability", "has provider or request failures",
+        `${row.failed} of ${total} requests failed. Provider auth errors ${row.provider_auth_errors}, quota errors ${row.provider_quota_errors}. Check provider credentials, limits and recent deployments.`,
+        !row.successful || row.provider_auth_errors > 0);
+    }
+    if (row.fallback_count >= 3 && row.fallback_count / total >= 0.05)
+      add("fallback", "is using fallback", `${row.fallback_count} of ${total} requests used fallback. Check primary provider availability.`);
+    const limit = row.id === "long" ? 60000 : row.id === "fast" ? 3000 : 10000;
+    if (total >= 20 && row.p95_ms > limit)
+      add("latency", "is slow", `p50 ${row.p50_ms} ms, p95 ${row.p95_ms} ms, p99 ${row.p99_ms} ms across ${total} requests. p95 exceeded ${limit} ms.`);
+    const baseline = day.find(d => d.id === row.id);
+    const average = baseline && baseline.usd * CAPABILITY_MINUTES / 1440;
+    if (average !== undefined && row.usd >= T.costFloorUsd && row.usd > average * T.costMultiple)
+      add("cost", "spend spiked", `Estimated spend $${row.usd.toFixed(4)} across ${total} requests. The daily average per ${CAPABILITY_MINUTES} min is $${average.toFixed(4)}. Check traffic, input sizes and rates.`);
+  }
+}
+
+export async function evaluate(env: Env): Promise<{ alerts: Alert[]; checked: boolean; note: string; observed: Set<string> }> {
+  const observed = new Set<string>();
   const probed = await probeJev(env).catch(() => null);
   const pre: Alert[] = probed ? [probed] : [];
+  if (env.AE) {
+    try {
+      await checkCapabilities(env, pre, observed);
+    } catch {
+      pre.push({ id: "capability_analytics", severity: "warning", title: "Customer monitoring is unavailable",
+        detail: "Check the capability query and Analytics Engine access. Open incidents remain active until customer traffic confirms recovery." });
+    }
+  }
   if (env.SPENDING_ENABLED === "true") {
     try {
       if (!env.FREE_BUDGET) throw new Error("Missing spending coordinator");
@@ -176,7 +229,7 @@ export async function evaluate(env: Env): Promise<{ alerts: Alert[]; checked: bo
           detail: `The alert check could not query the dataset, so nothing else in this run was evaluated.\n${(e as Error).message.slice(0, 300)}`,
         },
       ],
-      checked: false,
+      checked: false, observed,
       note: "analytics unavailable",
     };
   }
@@ -194,7 +247,7 @@ export async function evaluate(env: Env): Promise<{ alerts: Alert[]; checked: bo
   // Only automatic text classification belongs in the Jev/fallback share.
   // The historical TypeSafe route label is not a model, and explicit lanes
   // never ask Jev, even when their names start with "jev/".
-  const explicitOrUnknown = new Set(["typesafe", "dgemma", "jev/laya", "jev/kev", "chunklaya/multilingual"]);
+  const explicitOrUnknown = new Set(["typesafe", "gemini-decision-2", "imajev-4b", "jev-omni", "classifier-long", "dgemma", "jev/laya", "jev/kev", "chunklaya/multilingual"]);
   const answered = recent.filter((r) => String(r.status) === "200" && String(r.model || "") && !explicitOrUnknown.has(String(r.model)));
   const answeredTotal = answered.reduce((a, r) => a + num(r.requests), 0);
   const isJev = (model: unknown) => String(model).split(",").some(name => /^jev($|[-@])/.test(name));
@@ -353,25 +406,25 @@ export async function evaluate(env: Env): Promise<{ alerts: Alert[]; checked: bo
     }
   }
 
-  return { alerts, checked: true, note };
+  return { alerts, checked: true, note, observed };
 }
 
 // ---------------------------------------------------------------- state
 
-type State = { since: string; lastSent: string };
+type State = { since: string; lastSent: string; severity?: Alert["severity"] };
 
 /**
  * Fire on the way in, once more every six hours while it lasts, and once on
  * the way out. Without this the same outage would send ninety-six emails a day.
  */
-async function plan(env: Env, firing: Alert[]) {
+async function plan(env: Env, firing: Alert[], canRecover: (id: string) => boolean, prefix = "alert:") {
   const now = Date.now();
   const open = new Map<string, State>();
   try {
-    const listed = await env.STATS.list({ prefix: "alert:" });
+    const listed = await env.STATS.list({ prefix });
     for (const k of listed.keys) {
       const raw = await env.STATS.get(k.name);
-      if (raw) open.set(k.name.slice("alert:".length), JSON.parse(raw) as State);
+      if (raw) open.set(k.name.slice(prefix.length), JSON.parse(raw) as State);
     }
   } catch {
     /* if state is unreadable, prefer sending to staying silent */
@@ -380,13 +433,15 @@ async function plan(env: Env, firing: Alert[]) {
   const toSend: { alert: Alert; kind: "new" | "still" }[] = [];
   for (const a of firing) {
     const prev = open.get(a.id);
-    if (!prev) toSend.push({ alert: a, kind: "new" });
+    if (!prev || (prev.severity === "warning" && a.severity === "critical")) toSend.push({ alert: a, kind: "new" });
     else if (now - Date.parse(prev.lastSent) > RENOTIFY_HOURS * 3_600_000) toSend.push({ alert: a, kind: "still" });
   }
 
   const firingIds = new Set(firing.map((a) => a.id));
   const recovered: { id: string; since: string }[] = [];
-  for (const [id, st] of open) if (!firingIds.has(id)) recovered.push({ id, since: st.since });
+  for (const [id, st] of open) {
+    if (!firingIds.has(id) && canRecover(id)) recovered.push({ id, since: st.since });
+  }
 
   return { toSend, recovered, open, now };
 }
@@ -399,16 +454,13 @@ async function plan(env: Env, firing: Alert[]) {
  */
 async function commit(
   env: Env,
-  firing: Alert[],
   p: Awaited<ReturnType<typeof plan>>,
 ) {
   const stamp = new Date(p.now).toISOString();
-  const sent = new Set(p.toSend.map((t) => t.alert.id));
-  for (const a of firing) {
+  for (const { alert: a } of p.toSend) {
     const prev = p.open.get(a.id);
     const since = prev?.since ?? stamp;
-    const lastSent = sent.has(a.id) ? stamp : prev?.lastSent ?? stamp;
-    await env.STATS.put(`alert:${a.id}`, JSON.stringify({ since, lastSent } satisfies State));
+    await env.STATS.put(`alert:${a.id}`, JSON.stringify({ since, lastSent: stamp, severity: a.severity } satisfies State));
   }
   for (const r of p.recovered) await env.STATS.delete(`alert:${r.id}`);
 }
@@ -441,6 +493,42 @@ function compose(toSend: { alert: Alert; kind: "new" | "still" }[], recovered: {
   return { subject, body: lines.join("\n") };
 }
 
+// Keep the scoped Better Stack webhook independent from email delivery. Only
+// forward capability alerts built from our fixed names and aggregate counts.
+async function notifyBetterStack(env: Env, alerts: Alert[], canRecover: (id: string) => boolean) {
+  const url = env.BETTER_STACK_WEBHOOK_URL;
+  if (!url) return;
+  const active = alerts.filter(a => a.id.startsWith("capability_"));
+  const prefix = "better-stack:";
+  const p = await plan(env, active, canRecover, prefix);
+  const post = async (id: string, since: string, alert?: Alert) => {
+    const response = await fetch(url, {
+      method: "POST", redirect: "manual", signal: AbortSignal.timeout(5000),
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ alert: {
+        id: `classifier-dev-${id}`, status: alert ? "firing" : "resolved", since,
+        title: alert?.title ?? `Recovered ${id}`, detail: alert?.detail ?? "The alert condition has cleared.",
+        severity: alert?.severity,
+      } }),
+    }).catch(() => null);
+    if (!response?.ok) throw new Error(`Better Stack incident delivery failed (${response?.status ?? "network"})`);
+  };
+  const now = new Date(p.now).toISOString();
+  const results = await Promise.allSettled([
+    ...p.toSend.map(async ({ alert }) => {
+      const since = p.open.get(alert.id)?.since ?? now;
+      await post(alert.id, since, alert);
+      await env.STATS.put(prefix + alert.id, JSON.stringify({ since, lastSent: now, severity: alert.severity } satisfies State));
+    }),
+    ...p.recovered.map(async ({ id, since }) => {
+      await post(id, since);
+      await env.STATS.delete(prefix + id);
+    }),
+  ]);
+  const failure = results.find(r => r.status === "rejected");
+  if (failure) throw failure.reason;
+}
+
 /**
  * Evaluate, decide what is worth saying, and say it. Returns the text it would
  * have sent so the same path can be previewed without emailing.
@@ -464,28 +552,42 @@ export async function runAlerts(env: Env, opts: { send?: boolean; demo?: boolean
     return `sent test alert: ${subject}`;
   }
 
-  const { alerts, checked } = await evaluate(env);
-  const p = await plan(env, alerts);
+  const { alerts, checked, observed } = await evaluate(env);
+  const canRecover = (id: string) => {
+    if (id.startsWith("capability_") && id !== "capability_analytics")
+      return observed.has(id);
+    if (id.endsWith("_attempt_failures") && alerts.some(a => a.id === "jev_analytics")) return false;
+    return checked;
+  };
+  if (opts.send === false) return emailAlerts(env, alerts, checked, canRecover, false);
+  const [email, incidents] = await Promise.allSettled([
+    emailAlerts(env, alerts, checked, canRecover, true),
+    notifyBetterStack(env, alerts, canRecover),
+  ]);
+  if (email.status === "rejected") throw email.reason;
+  if (incidents.status === "rejected") throw incidents.reason;
+  return email.value;
+}
+
+async function emailAlerts(env: Env, alerts: Alert[], checked: boolean, canRecover: (id: string) => boolean, send: boolean) {
+  const p = await plan(env, alerts, canRecover);
   // An operator preview describes the current incident, even after its email
   // has been sent. Notification deduplication only governs delivery.
-  if (opts.send === false && alerts.length) {
+  if (!send && alerts.length) {
     const { subject, body } = compose(alerts.map((alert) => ({ alert, kind: p.open.has(alert.id) ? "still" : "new" })), p.recovered);
     return `SUBJECT: ${subject}\n\n${body}\n\n(preview only — not emailed)`;
   }
 
   if (!p.toSend.length && !p.recovered.length) {
-    // Still record state, so a condition that started and is merely waiting out
-    // its renotify window keeps its original `since`.
-    if (opts.send !== false) await commit(env, alerts, p);
     return `no alerts${checked ? "" : " (analytics unavailable)"} — ${alerts.length} firing, nothing new to say`;
   }
 
   const { subject, body } = compose(p.toSend, p.recovered);
   // A preview neither sends nor records: it must not silence the real alert.
-  if (opts.send === false) return `SUBJECT: ${subject}\n\n${body}\n\n(preview only — not emailed)`;
+  if (!send) return `SUBJECT: ${subject}\n\n${body}\n\n(preview only — not emailed)`;
 
   await deliver(env, subject, body);
-  await commit(env, alerts, p);
+  await commit(env, p);
   return `sent: ${subject}`;
 }
 

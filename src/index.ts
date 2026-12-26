@@ -84,6 +84,8 @@ export interface Env extends MediaEnv, LayaEnv, SpendingEnv, ImajevEnv, JevomniE
   ENTERPRISE_API_KEY?: string;
   /** Dedicated operator credential for bulk agent work; independent of enterprise callers. */
   AGENT_API_KEY?: string;
+  MONITOR_KEY_SHA256?: string;
+  BETTER_STACK_WEBHOOK_URL?: string;
   RESEND_API_KEY: string;
   REPORT_TO: string;
   CLOUDFLARE_ACCOUNT_ID: string;
@@ -949,7 +951,7 @@ type LayaRun = Promise<Awaited<ReturnType<typeof runLaya>>>;
 
 function startLaya(env: Env, plan: LayaPlan, meter: Meter | undefined, timing: LayaRequestTiming | undefined, signal?: AbortSignal): LayaRun {
   const started = performance.now();
-  const keys = jevKeys(env);
+  const keys = jevKeys(env, meter?.synthetic);
   if (!keys?.beam) return Promise.reject(new LayaError("Laya trial is currently unavailable", 503));
   return runLaya(env, keys, plan, meter, timing, signal).finally(() => {
     if (timing) timing.runMs = performance.now() - started;
@@ -969,8 +971,8 @@ async function classifyMany(
   layaRun?: LayaRun,
   backend: Backend = JEV_BACKEND,
   longContext = false,
-): Promise<{ results: Result[]; escalationFailed: number }> {
-  const keys = jevKeys(env);
+): Promise<{ results: Result[]; escalationFailed: number; fallbackDecisions: number }> {
+  const keys = jevKeys(env, meter?.synthetic);
   if (keys || layaPlan) {
     const started = Date.now();
     let jev: Awaited<ReturnType<typeof jevClassify>> | null = null;
@@ -1016,20 +1018,20 @@ async function classifyMany(
       });
       const escalationFailed =
         tier === "smart" && !multi ? await escalate(env, inputs, labels, instructions, results, meter) : 0;
-      return { results, escalationFailed };
+      return { results, escalationFailed, fallbackDecisions: 0 };
     }
   }
   if (!meter?.permit && inputs.length > FALLBACK_MAX_INPUTS) {
     throw new Error(`batch classification is temporarily unavailable; send up to ${FALLBACK_MAX_INPUTS} inputs or retry shortly`);
   }
-  return { results: await llmClassifyMany(env, inputs, labels, tier, instructions, multi, meter), escalationFailed: 0 };
+  return { results: await llmClassifyMany(env, inputs, labels, tier, instructions, multi, meter), escalationFailed: 0, fallbackDecisions: inputs.length };
 }
 
 /** Keep each field independent, including smart escalation and the bounded LLM fallback. */
 async function classifyMatrix(env: Env, inputs: string[], dimensions: Dimension[], batches: DimensionBatch[], tier: Tier, instructions: string | undefined, meter: Meter, layaPlan?: LayaPlan, layaTiming?: LayaRequestTiming, layaRun?: LayaRun, backend: Backend = JEV_BACKEND) {
   const started = Date.now();
   let jev: Awaited<ReturnType<typeof classifyDimensions>> | undefined;
-  const keys = jevKeys(env);
+  const keys = jevKeys(env, meter?.synthetic);
   if (layaPlan) {
     const flat = await (layaRun ?? startLaya(env, layaPlan, meter, layaTiming));
     jev = inputs.map((_, i) => flat.slice(i * dimensions.length, (i + 1) * dimensions.length));
@@ -1255,7 +1257,9 @@ export function record(env: Env, ctx: ExecutionContext, d: {
   dimensions?: number;
   uncertain?: number;
   fallbackDecisions?: number;
+  capability?: import("./capabilities").Capability;
 }) {
+  if (d.meter?.synthetic) return;
   // Hashing is async, so the write moved off the response path entirely. The
   // point is unchanged apart from the two columns that used to carry the
   // caller: blob2 is a label-set fingerprint, index1 a day-scoped pseudonym.
@@ -1266,11 +1270,11 @@ export function record(env: Env, ctx: ExecutionContext, d: {
       try {
         const usage = requestTokens(d.meter);
         env.AE?.writeDataPoint({
-          blobs: [d.tier, labels, d.country, String(d.status), d.client, d.model, d.reason, d.agent, d.mode ?? "single", d.modality ?? (d.images ? "image" : "text"), usage.providers],
+          blobs: [d.tier, labels, d.country, String(d.status), d.client, d.model, d.reason, d.agent, d.mode ?? "single", d.modality ?? (d.images ? "image" : "text"), usage.providers, d.capability ?? (d.meter?.longContext ? "long" : d.tier)],
           // double3 and blob7/blob8 were added after launch: rows written before
           // that read back as 0 and "", so cost and failure reasons are only
           // meaningful from that deploy forward.
-          doubles: [d.n, d.ms, d.usd, d.attempted, d.escalationFailed, d.status === 200 ? d.attempted : 0, d.dimensions ?? 1, d.uncertain ?? 0, d.fallbackDecisions ?? 0, usage.input, usage.output, usage.known, d.images ?? 0, usage.calls, d.escalated ?? 0],
+          doubles: [d.n, d.ms, d.usd, d.attempted, d.escalationFailed, d.status === 200 ? d.attempted : 0, d.dimensions ?? 1, d.uncertain ?? 0, d.fallbackDecisions ?? 0, usage.input, usage.output, usage.known, d.images ?? 0, usage.calls, d.escalated ?? 0, Number(!!d.meter?.providerAuthError), Number(!!d.meter?.providerQuotaError)],
           indexes: [caller],
         });
       } catch {
@@ -1614,6 +1618,7 @@ const worker = {
           labels: labelSets.length === 1 ? labelSets[0].labels : labelSets.map(set => JSON.stringify(set.labels)),
           mode: labelSets.length > 1 ? "dimensions" : "single",
           ip, country, client, status, model: meter.tokens.length ? [...new Set(meter.tokens.map(r => r.model))].sort().join(",") : usesGeminiMedia(sdkBody, env) ? MEDIA_MODEL : isJevomniRequest(sdkBody) ? JEVOMNI_MODEL : isImageRequest(sdkBody) ? "imajev-4b" : "typesafe",
+          capability: long ? "long" : modality ?? (imageCount ? "image" : "systemone"),
           meter, modality, images: imageCount, usd: meter.usd, reason, agent,
           attempted: decisions, escalationFailed: 0,
         });
@@ -1665,16 +1670,18 @@ const worker = {
         }
       }
       const sdkAdmissionMs = Date.now() - sdkStarted;
-      const imageResult = await imageRun;
-      if (imageResult && "error" in imageResult) throw imageResult.error;
-      let response = long ? await classifierLongResponse(req, env, sdkBody!, meter) : gpuDoor
-        ? imageResult?.response ?? await gpuDoor(req, env, sdkBody!, meter)
-        : await typeSafeCompatibleResponse(
-        req,
-        env.TYPESAFE_API_KEY,
-        body,
-        decisions ? meter : undefined,
-      );
+      let response: Response;
+      try {
+        const imageResult = await imageRun;
+        if (imageResult && "error" in imageResult) throw imageResult.error;
+        response = long ? await classifierLongResponse(req, env, sdkBody!, meter) : gpuDoor
+          ? imageResult?.response ?? await gpuDoor(req, env, sdkBody!, meter)
+          : await typeSafeCompatibleResponse(req, env.TYPESAFE_API_KEY, body, decisions ? meter : undefined);
+      } catch (error) {
+        if (error instanceof SpendingError) sdkRecord(error.status, error.code);
+        else sdkRecord(502, "upstream_error");
+        throw error;
+      }
       if (path === "v1/models" && response.ok && classifierLongEnabled(env)) {
         const catalog = await response.clone().json() as { models?: { name: string }[] };
         if (Array.isArray(catalog.models) && !catalog.models.some(model => model.name === CLASSIFIER_LONG)) {
@@ -2210,7 +2217,7 @@ const worker = {
     };
     const fail = async (msg: string, status: number, reason: ErrorCode, extra: Record<string, string> = {}, ms = 0, remaining = -1, more: Record<string, unknown> = {}) => {
       if (status === 429 && !sharing && env.TRAINING_DATA && ["rate_limit_minute", "rate_limit_day", "laya_rate_limit", "label_set_limit"].includes(reason)) msg += ` ${SHARING_HINT}`;
-      recordLongContext(env, meter.longContext, "error");
+      if (!meter.synthetic) recordLongContext(env, meter.longContext, "error");
       record(env, ctx, { tier, n: 0, ms, labels, ip, country, status, client, model: selectedModel === "jev" ? "" : selectedModel === "chunklaya" ? CHUNKLAYA_BACKEND.model : layaModel(selectedModel),
         meter, usd: meter.usd, reason, agent, attempted: inputs.length, escalationFailed: 0, mode, dimensions: dimensions?.length ?? 0 });
       const headers = { ...apiHeaders(remaining), ...extra };
@@ -2522,7 +2529,7 @@ const worker = {
         results = matrix.flat();
         escalationFailed = r.escalationFailed;
         fallbackDecisions = r.fallbackDecisions;
-      } else ({ results, escalationFailed } = await classifyMany(env, inputs, labels, tier, instructions, multi, meter, layaPlan, layaTiming, layaRun, backend, longContext));
+      } else ({ results, escalationFailed, fallbackDecisions } = await classifyMany(env, inputs, labels, tier, instructions, multi, meter, layaPlan, layaTiming, layaRun, backend, longContext));
       if (meter.permit?.error && !((execution?.funded || (tier === "smart" && escalationFailed > 0)) && meter.permit.error.code === "request_spending_limit")) throw meter.permit.error;
     } catch (e) {
       const spending = e instanceof SpendingError ? e : meter.permit?.error;
@@ -2550,7 +2557,7 @@ const worker = {
       return fail(`upstream: ${msg}`, 502, upstreamReason(msg), {}, Date.now() - started);
     }
     const ms = Date.now() - started;
-    recordLongContext(env, meter.longContext, "success");
+    if (!meter.synthetic) recordLongContext(env, meter.longContext, "success");
     const modelSummary = summarizeModels(results);
     record(env, ctx, {
       tier, n: results.length, ms, labels, ip, country, status: 200, client,

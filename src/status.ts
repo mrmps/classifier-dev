@@ -1,5 +1,6 @@
 import type { Env } from "./index";
 import { sql } from "./report";
+import { capabilities, providerLimits } from "./capabilities";
 import { sitePage } from "./site/shell";
 import { esc } from "./ui";
 
@@ -77,12 +78,12 @@ function bounds(cutoff: Date, minutes: number) {
 }
 function requestQuery(cutoff: Date, minutes: number, history: boolean) {
   return `SELECT ${history ? "toStartOfInterval(timestamp, INTERVAL '15' MINUTE) AS bucket," : ""}
-    blob4 AS status, blob7 AS reason, double5 AS failed_per_request, double15 AS escalated_per_request, sum(_sample_interval) AS requests,
+    ${history ? "" : "blob12 AS capability,"} blob4 AS status, blob7 AS reason, double5 AS failed_per_request, double15 AS escalated_per_request, sum(_sample_interval) AS requests,
     sum(double2 * _sample_interval) AS ms_sum,
     sum(double5 * _sample_interval) AS escalation_failed,
     sum(double15 * _sample_interval) AS escalated, max(timestamp) AS latest
     FROM classifier_events WHERE ${bounds(cutoff, minutes)}
-    GROUP BY ${history ? "bucket, " : ""}status, reason, failed_per_request, escalated_per_request`;
+    GROUP BY ${history ? "bucket, " : "capability, "}status, reason, failed_per_request, escalated_per_request`;
 }
 function chatQuery(cutoff: Date, minutes: number, history: boolean) {
   return `SELECT ${history ? "toStartOfInterval(timestamp, INTERVAL '15' MINUTE) AS bucket," : ""}
@@ -109,12 +110,7 @@ function component(
       ? row.outcome === "failed" || row.outcome === "unavailable"
       : /^5\d\d$/.test(String(row.status)) ||
         (row.status === "429" &&
-          [
-            "chunklaya_busy",
-            "typesafe_429",
-            "imajev_429",
-            "jevomni_429",
-          ].includes(String(row.reason)));
+          providerLimits.includes(String(row.reason)));
     if (ok) successful += count;
     else if (error) failed += count;
     else rejected += count;
@@ -214,6 +210,13 @@ export async function readStatus(env: Env): Promise<StatusSnapshot> {
   ];
   const components = [
     component("api", "Classification API", requests),
+    ...Object.entries(capabilities).map(([id, name]) => {
+      const matching = requests.filter(row => row.capability === id);
+      const c = component(id, name, matching);
+      if (id === "smart" && c.status === "operational" && escalation(matching).failed)
+        c.status = "degraded";
+      return c;
+    }),
     escalation(requests),
     component("chat", "Chat assistant", chat, true),
   ];
@@ -332,13 +335,14 @@ export function statusHtml(s: StatusSnapshot, signedIn = false) {
   const description =
     "Service status from actual classification and chat requests.";
   const rows = s.components
-    .map(
-      (
-        c,
-      ) => `<tr><th scope="row"><span class="component-name">${c.name}</span><span class="component-detail">${c.id === "escalation" ? "Reasoning decisions" : c.id === "chat" ? "Conversation outcomes" : "Recorded API outcomes"}</span></th>
-    <td><span class="state ${c.status}"><i aria-hidden="true"></i>${c.requests === null ? "Status unavailable" : STATUS_LABEL[c.status]}</span><span class="component-detail">${c.requests === null ? "Request analytics unavailable" : c.last_request_at ? `Last observed ${time(c.last_request_at)}` : "No recorded attempts in the last 15 min"}</span></td>
-    <td class="numeric">${rate(c)}<span class="component-detail">${c.requests === null ? "Counts unavailable" : `${count(c.successful)} succeeded · ${count(c.failed)} failed${c.rejected ? ` · ${count(c.rejected)} rejected` : ""}`}</span></td></tr>`,
-    )
+    .map((c) => {
+      const detail = c.requests === null ? "" : c.last_request_at
+        ? `Last observed ${time(c.last_request_at)}` : "";
+      const totals = !c.requests ? "" : `${count(c.successful)} succeeded · ${count(c.failed)} failed${c.rejected ? ` · ${count(c.rejected)} rejected` : ""}`;
+      return `<tr><th scope="row">${c.name}${detail ? `<span class="component-detail">${detail}</span>` : ""}</th>
+    <td><span class="state ${c.status}"><i aria-hidden="true"></i>${c.requests === null ? "Status unavailable" : STATUS_LABEL[c.status]}</span></td>
+    <td class="numeric">${rate(c)}${totals ? `<span class="component-detail">${totals}</span>` : ""}</td></tr>`;
+    })
     .join("");
   const bars = s.history
     .map(
@@ -368,7 +372,7 @@ ${s.unavailable.length ? '<p class="telemetry-note history-note">Some request an
 <div class="history-legend"><span class="state operational"><i aria-hidden="true"></i>No issues observed</span><span class="state degraded"><i aria-hidden="true"></i>Failures observed</span><span class="state outage"><i aria-hidden="true"></i>Requests failing</span><span class="state unknown"><i aria-hidden="true"></i>${historyIncomplete ? "Unverified" : "No evidence"}</span></div>${historyIncomplete ? '<p class="history-note">History is incomplete. Some request analytics could not be read.</p>' : ""}`
     }
 ${affected.length ? `<details><summary>View ${affected.length} ${affected.length === 1 ? "interval" : "intervals"} with failures</summary><ul>${affected.map((b) => `<li>${esc(b.at.replace("T", " ").replace(".000Z", " UTC"))}: ${count(b.failed)} service failures, ${count(b.escalation_failed)} failed escalations</li>`).join("")}</ul></details>` : ""}</section>
-<section class="cell status-explanation" aria-label="How status is measured"><p>Based on recorded classification and chat outcomes, with sampling-adjusted estimates and up to a few minutes of reporting delay. No recent traffic means no evidence, never a health check passed.</p><p>A failed Smart escalation is degraded even when the API returns HTTP 200 with the first model’s answer. Escalation success counts begin with this status page’s release. API success rates exclude rejected requests${api.rejected === null ? "" : ` (${count(api.rejected)} recorded)`}, including validation, credit and quota limits. Chat excludes invalid, rate-limited and stopped turns.</p><p>This page measures request completion, not answer accuracy, login or billing. <a class="inline" href="/contact">Report a problem →</a></p></section>
+<section class="cell status-explanation" aria-label="How status is measured"><p>These estimates use customer traffic and exclude dedicated monitoring requests. Reports can lag by a few minutes. Quiet services show no recent evidence.</p><p>A failed Smart escalation is degraded even when the API returns HTTP 200 with the first model’s answer. Escalation success counts begin with this status page’s release. API success rates exclude rejected requests${api.rejected === null ? "" : ` (${count(api.rejected)} recorded)`}, including validation, credit and quota limits. Chat excludes invalid, rate-limited and stopped turns.</p><p>This page measures request completion, not answer accuracy, login or billing. <a class="inline" href="/contact">Report a problem →</a></p></section>
 </div><script defer src="/site/status.js"></script>`,
   });
 }
