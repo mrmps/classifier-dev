@@ -92,6 +92,8 @@ export async function classifierLongResponse(request: Request, env: ClassifierLo
     throw new SpendingError(502, "classifier_long_unavailable", "Classifier Long could not complete the request.");
   });
   if (!response.ok) {
+    if (response.status === 400 && (await response.json().catch(() => null) as { error?: { code?: string } } | null)?.error?.code === "question_batch_too_large")
+      inputError("Questions and selected evidence exceed the packed token budget. Send fewer or shorter questions.");
     if ([400, 413, 422].includes(response.status))
       throw new SpendingError(response.status, "classifier_long_input", "Check the 16 MiB request limit and the 4,096 character limit per question including criteria.");
     throw new SpendingError([429, 503].includes(response.status) ? response.status : 502, "classifier_long_unavailable", "Classifier Long could not complete the request.");

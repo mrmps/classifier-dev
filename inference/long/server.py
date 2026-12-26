@@ -4,7 +4,7 @@ Set TYPESAFE_API_KEY and a private CLASSIFIER_LONG_KEY. Configure the Worker wit
 the same service key and CLASSIFIER_LONG_URL pointing to HTTPS /v1/systemone.
 Each process loads one embedding table and serves LONG_CONCURRENCY requests.
 """
-import hmac, json, os
+import hmac, json, os, time
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, HTTPException
 from starlette.concurrency import run_in_threadpool
@@ -93,6 +93,7 @@ def validate(body):
 
 
 def answer(text, qs):
+    deadline = time.monotonic() + 22
     packed, options = select(text, qs)
     ask = {}
     for i, (q, opt) in enumerate(zip(qs.values(), options)):
@@ -103,12 +104,20 @@ def answer(text, qs):
             + q["instructions"],
             criteria={**{k: None for k in opt}, "none": "No support"},
         )
+    payload = dict(model="jev-1.16.0", state=packed, questions=ask)
+    # Include the evidence prompts and reserve space for provider framing.
+    wire = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+    if len(tiktoken.get_encoding("cl100k_base").encode_ordinary(wire)) > 48000:
+        fail(400, "question_batch_too_large")
+    remaining = deadline - time.monotonic()
+    if remaining < 5:
+        fail(503, "busy")
     res = requests.post(
         "https://api.typesafe.ai/v1/systemone",
         headers={"Authorization": "Bearer " + os.environ["TYPESAFE_API_KEY"]},
-        json=dict(model="jev-1.16.0", state=packed, questions=ask),
+        json=payload,
         allow_redirects=False,
-        timeout=(5, 40),
+        timeout=(3, remaining - 3),
     )
     if res.status_code != 200:
         fail(429 if res.status_code == 429 else 502, "decision_unavailable")

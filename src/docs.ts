@@ -99,7 +99,9 @@ export const CLASSIFIER_LONG_DOC = `CLASSIFIER LONG
   TypeSafe SDK's systemOne call.
 
   Each question needs a name of up to 128 characters and text instructions.
-  Use up to 4,096 characters per question including its rubric. Read the result
+  Use up to 4,096 characters per question including its rubric. If the packed
+  request exceeds 48,000 cl100k tokens including evidence prompts, the API
+  returns 400 without charge. Send fewer or shorter questions. Read the result
   under answers using the name you supplied.
 
     answers.reran.noul      Probability of yes, from 0 to 1
