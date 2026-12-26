@@ -33,7 +33,8 @@ test("the page's own policy lets in its files from /site/ and nothing from elsew
     const csp = (await get({ accept: "text/html" }, false, `${origin}/`)).headers.get("content-security-policy")!;
     const directive = (name: string) => csp.split("; ").find((d) => d.startsWith(`${name} `))!;
     expect(directive("script-src")).toMatch(new RegExp(`^script-src ${origin}/site/( 'sha256-[A-Za-z0-9+/=]+')+$`));
-    for (const name of ["font-src", "media-src"]) expect(directive(name)).toBe(`${name} ${origin}/site/`);
+    expect(directive("font-src")).toBe(`font-src ${origin}/site/`);
+    expect(directive("media-src")).toBe(`media-src ${origin}/site/ blob:`);
     expect(directive("style-src")).toBe(`style-src ${origin}/site/ 'unsafe-inline'`);
     expect(csp).toContain("default-src 'none'");
     expect(csp).not.toContain("'self' 'unsafe-inline'");

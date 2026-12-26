@@ -152,7 +152,7 @@ export const HOME_TEMPLATE = String.raw`<!doctype html>
             <button type="button" class="ghost-btn" id="instr-add" aria-controls="instr-reveal" aria-expanded="false"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2v8M2 6h8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Add instructions</button>
             <span class="count" id="count"></span>
           </div>
-          <input type="file" id="file" accept=".txt,.csv,.json,.md,.log,text/plain,image/png,image/jpeg,image/webp,audio/*,video/mp4,video/webm" hidden>
+          <input type="file" id="file" accept=".txt,.csv,.json,.md,.log,text/plain,image/png,image/jpeg,image/webp,audio/wav,audio/mpeg,audio/mp4,audio/webm,video/mp4,video/webm" hidden>
           <button type="submit" class="btn btn--ink btn--sm" id="classify" aria-disabled="true"><span class="classify__label">Classify</span></button>
         </div>
       </form>
@@ -268,7 +268,7 @@ export const HOME_TEMPLATE = String.raw`<!doctype html>
       </div>
       <div class="cell input input--audio" data-rise>
         <div class="input__visual" role="img" aria-label="A nine-second voicemail, labelled refund"><div class="mk mk--audio"><p class="mk__bar"><span class="mk__play" aria-hidden="true"></span><span>vm-0412.m4a</span><span class="mk__n">0:09</span></p><span class="mk__wave"><i style="--p:0.84"></i><i style="--p:0.46"></i><i style="--p:0.59"></i><i style="--p:0.60"></i><i style="--p:0.89"></i><i style="--p:0.79"></i><i style="--p:0.80"></i><i style="--p:0.82"></i><i style="--p:0.81"></i><i style="--p:0.34"></i><i style="--p:0.66"></i><i style="--p:0.63"></i><i style="--p:0.77"></i><i style="--p:0.55"></i><i style="--p:0.65"></i><i style="--p:0.94"></i><i style="--p:0.62"></i><i style="--p:0.12"></i><i style="--p:0.73"></i><i style="--p:0.81"></i><i style="--p:0.69"></i><i style="--p:0.73"></i><i style="--p:0.84"></i><i style="--p:0.80"></i><i style="--p:0.90"></i><i style="--p:0.77"></i><i style="--p:0.85"></i><i style="--p:0.12"></i><i style="--p:0.74"></i><i style="--p:0.57"></i><i style="--p:0.12"></i><i style="--p:0.77"></i><i style="--p:0.78"></i><i style="--p:1.00"></i><i style="--p:0.88"></i><i style="--p:0.77"></i><i style="--p:0.88"></i><i style="--p:0.93"></i><i style="--p:0.60"></i><i style="--p:0.12"></i></span><span class="res" style="--c:var(--split-0)"><i></i>refund</span></div></div>
-        <div class="input__copy"><h3 class="cell__title">Audio</h3><p class="cell__body">One clip per request, up to 30 seconds. WAV, MP3, AAC or Opus</p></div>
+        <div class="input__copy"><h3 class="cell__title">Audio</h3><p class="cell__body">One clip per request, up to 30 seconds. WAV, MP3, M4A or WebM</p></div>
       </div>
       <div class="cell input input--video" data-rise>
         <div class="input__visual" role="img" aria-label="A screen recording read as 16 frames, labelled shows a bug"><div class="mk mk--video"><div class="mk__body"><div class="mk__screen"><video src="/site/assets/ex/recordings/export-fails.mp4" poster="/site/assets/ex/recordings/export-fails.webp" muted loop playsinline preload="none"></video></div><p class="mk__frames" aria-hidden="true"><i style="--f:0"></i><i style="--f:1"></i><i style="--f:2"></i><i style="--f:3"></i><i style="--f:4"></i><i style="--f:5"></i><i style="--f:6"></i><i style="--f:7"></i><i style="--f:8"></i><i style="--f:9"></i><i style="--f:10"></i><i style="--f:11"></i><i style="--f:12"></i><i style="--f:13"></i><i style="--f:14"></i><i style="--f:15"></i></p></div><p class="mk__bar mk__bar--foot"><span>export-fails.mp4</span><span class="mk__n">16 frames · 0:05</span></p><span class="res" style="--c:var(--split-2)"><i></i>shows a bug</span></div></div>
@@ -690,7 +690,7 @@ print(res.json()["results"])</pre>
         <form class="upd" method="post" action="/subscribe" data-subscribe>
           <div class="upd2__field">
             <input class="upd__email" type="email" name="email" required autocomplete="email" spellcheck="false" placeholder="you@example.com" aria-label="Your email address">
-            <button type="submit" class="upd2__go" aria-label="Subscribe"><span>Subscribe</span><svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+            <button type="submit" class="upd2__go" aria-label="Continue to subscription preferences"><span>Continue</span><svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
           </div>
           <p class="upd__said" role="alert" data-say></p>
         </form>
@@ -746,12 +746,11 @@ print(res.json()["results"])</pre>
   <span class="ctoast__timer" aria-hidden="true"></span>
 </section>
 <section class="ctoast utoast" id="utoast" aria-labelledby="utoast-title" hidden>
-  <div class="ctoast__head"><span class="ctoast__ok" aria-hidden="true"><svg class="i"><use href="#i-check"/></svg></span><div><h2 class="ctoast__title" id="utoast-title" tabindex="-1">Check your inbox to confirm</h2><p class="ctoast__sub">Anything you want to hear about first? Optional.</p></div><button type="button" class="x" data-ut-close aria-label="Close"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 2l6 6M8 2l-6 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></div>
+  <div class="ctoast__head"><div><h2 class="ctoast__title" id="utoast-title" tabindex="-1">Finish subscribing</h2><p class="ctoast__sub">Anything you want to hear about first? Optional.</p></div><button type="button" class="x" data-ut-close aria-label="Close"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 2l6 6M8 2l-6 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></div>
   <div class="utoast__pick" role="group" aria-label="What you would use first">
     <!--@roadmap-->
   </div>
-  <div class="utoast__foot"><p>Your address and what you ticked are kept apart from API traffic.</p><button type="button" class="btn btn--ink btn--sm" data-ut-done>Done</button></div>
-  <span class="ctoast__timer" aria-hidden="true"></span>
+  <div class="utoast__foot"><p>Your address and what you ticked are kept apart from API traffic.</p><button type="button" class="btn btn--ink btn--sm" data-ut-done>Subscribe</button></div>
 </section>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <p class="sr" id="sr-status" role="status" aria-live="polite"></p>
