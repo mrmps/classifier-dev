@@ -88,7 +88,7 @@ export const HOME_TEMPLATE = String.raw`<!doctype html>
   <div class="rail hero__rail">
     <div class="hero__guides" aria-hidden="true"></div>
     <div class="hero__head">
-      <a class="announce" href="/developers" data-load><span class="announce__tag">New</span><span>Images, audio and video with Jev-Omni</span></a>
+      <a class="announce" href="/developers" data-load><span class="announce__tag">New</span><span>Images, audio and video with Gemini Decision 2</span></a>
       <h1 class="t-hero hero__title" id="hero-title" data-words>Fast, zero-&#8288;shot, multimodal classification</h1>
       <p class="t-lede hero__lede" data-load>Name your labels, send text, images, audio or video, and get one of your labels back with a confidence. Free for agents, with no key or account.</p>
       <div class="hero__ctas" data-load>
@@ -608,11 +608,11 @@ print(res.json()["results"])</pre>
       <div class="usage__side">
         <span class="side-ico"><svg class="i" aria-hidden="true"><use href="#i-gauge"/></svg></span>
         <h3 class="cell__title">Usage</h3>
-        <p class="cell__body">The same rates on every plan. Included usage is spent first, then top-ups, which never expire.</p>
-        <p class="usage__foot">Output tokens are free. Top-ups go from <data value="topup.min">$5</data> to <data value="topup.max">$1,000</data>.</p>
+        <p class="cell__body">Images, audio and video cost <data value="rate.media">$0.10</data> per million input tokens on every plan. Included usage is spent first.</p>
+        <p class="usage__foot">Output tokens are free. Top-ups never expire and range from <data value="topup.min">$5</data> to <data value="topup.max">$1,000</data>.</p>
       </div>
       <div class="cells rates">
-        <div class="cell rate"><p class="rate__fig"><data value="rate.input">$0.042</data></p><p class="rate__tag">per million input tokens</p></div>
+        <div class="cell rate"><p class="rate__fig"><data value="rate.input">$0.042</data></p><p class="rate__tag">per million text input tokens</p></div>
         <div class="cell rate"><p class="rate__fig"><data value="rate.smart">$2</data></p><p class="rate__tag">per 1,000 Smart mode reviews</p></div>
         <div class="cell rate"><p class="rate__fig"><data value="rate.long">$0.084</data></p><p class="rate__tag">per million original tokens with Jev long context</p></div>
         <div class="cell rate"><p class="rate__fig"><data value="rate.web">$2.20</data></p><p class="rate__tag">per 1,000 web pages, plus classification</p></div>
@@ -708,7 +708,7 @@ print(res.json()["answers"]["verified"])</pre>
       <div class="qa is-open"><h3><button class="qa__q" aria-expanded="true" aria-controls="qa1" id="qq1"><span>Do I need an API key?</span><i class="qa__icon" aria-hidden="true"></i></button></h3>
         <div class="qa__a" id="qa1" role="region" aria-labelledby="qq1"><div><p>No. Free use works without a key or an account and is limited per IP: <data value="free.fast.rpm">3,000</data> classifications a minute and <data value="free.fast.daily">20,000</data> a day in Fast mode. Smart and Classifier Long require a workspace key with paid credits or an active paid subscription. Signup credit alone does not qualify. Create a workspace when you want shared usage, billing and API keys for your team or agents.</p></div></div></div>
       <div class="qa"><h3><button class="qa__q" aria-expanded="false" aria-controls="qa2" id="qq2"><span>What happens to the text I send?</span><i class="qa__icon" aria-hidden="true"></i></button></h3>
-        <div class="qa__a" id="qa2" role="region" aria-labelledby="qq2"><div><p>By default, request text, labels, instructions and results are kept for model training and operator review until they're deleted. Send share_data: false with each request to opt out; the playground on this page always does. Image, Jev-Omni and Classifier Long requests are never kept for training, and caller IPs are never stored.</p></div></div></div>
+        <div class="qa__a" id="qa2" role="region" aria-labelledby="qq2"><div><p>By default, request text, labels, instructions and results are kept for model training and operator review until they're deleted. Send share_data: false with each request to opt out; the playground on this page always does. Media and Classifier Long requests are never kept for training, and caller IPs are never stored.</p></div></div></div>
       <div class="qa"><h3><button class="qa__q" aria-expanded="false" aria-controls="qa3" id="qq3"><span>Can it come up with the labels for me?</span><i class="qa__icon" aria-hidden="true"></i></button></h3>
         <div class="qa__a" id="qa3" role="region" aria-labelledby="qq3"><div><p>No. You always supply the labels; it picks the best fit and says how sure it is. Finding categories you haven't named is clustering, a different job. Add "none of these" when some items might fit nothing.</p></div></div></div>
       <div class="qa"><h3><button class="qa__q" aria-expanded="false" aria-controls="qa4" id="qq4"><span>What's the difference between Fast and Smart?</span><i class="qa__icon" aria-hidden="true"></i></button></h3>

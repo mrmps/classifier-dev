@@ -1,3 +1,4 @@
+import { MEDIA_NANODOLLARS } from "../lib/classification-pricing";
 import { addTokens, type Meter, type ModelTokenUsage } from "../cost";
 import { modelPrice, SpendingError, type Provider } from "./policy";
 
@@ -49,11 +50,14 @@ export class Permit {
           return response;
         }
         const count = (v: unknown) => typeof v === "number" && Number.isSafeInteger(v) && v >= 0 ? v : null;
-        const inputTokens = count(provider === "openrouter" ? usage?.prompt_tokens : usage?.input_tokens);
-        const outputTokens = count(provider === "openrouter" ? usage?.completion_tokens : usage?.output_tokens);
+        const inputTokens = count(provider === "openrouter" ? usage?.prompt_tokens : provider === "google" ? usage?.total_input_tokens : usage?.input_tokens);
+        const outputTokens = count(provider === "openrouter" ? usage?.completion_tokens : provider === "google" ? usage?.total_output_tokens : usage?.output_tokens);
         const reportedCost = provider === "openrouter" ? usage?.cost : inputTokens === null ? undefined : inputTokens * modelPrice(provider, model, output).input / 1e6;
-        if (payload?.model === model && typeof reportedCost === "number" && Number.isFinite(reportedCost) && reportedCost >= 0 && Math.ceil(reportedCost * 1e9) <= bound) {
-          this.used -= bound - Math.ceil(reportedCost * 1e9);
+        const matched = provider === "google" ? response.ok && outputTokens === 0 && !!inputTokens : payload?.model === model;
+        const costNano = provider === "google" && inputTokens !== null ? inputTokens * MEDIA_NANODOLLARS
+          : typeof reportedCost === "number" ? Math.ceil(reportedCost * 1e9) : NaN;
+        if (matched && typeof reportedCost === "number" && Number.isFinite(reportedCost) && reportedCost >= 0 && costNano <= bound) {
+          this.used -= bound - costNano;
           const details = usage?.prompt_tokens_details as { cached_tokens?: unknown } | undefined;
           const meter = { usd: 0, tokens: this.tokens };
           addTokens(meter, provider, model, { inputTokens, outputTokens, cachedInputTokens: provider === "openrouter" ? count(details?.cached_tokens) ?? 0 : 0 });

@@ -11,10 +11,10 @@ export async function withFreeSpending(request: Request, env: SpendingEnv, ctx: 
     if (!env.FREE_BUDGET) throw new SpendingError(503, "spending_unavailable", "Free admission is unavailable.");
     return env.FREE_BUDGET.get(env.FREE_BUDGET.idFromName(options.operator ? "operator-spending" : "free-spending"), { locationHint: "wnam" });
   };
-  meter.beforeCall = () => admission ??= (async () => {
+  meter.beforeCall = (provider) => admission ??= (async () => {
     const ip = request.headers.get("cf-connecting-ip") ?? "";
     if (!options.operator) network(ip);
-    const response = await stub().fetch("https://budget/reserve", { method: "POST", body: JSON.stringify({ ip, operator: options.operator, trustedSmart: options.trustedSmart, idempotency: request.headers.get("idempotency-key") ?? undefined }) });
+    const response = await stub().fetch("https://budget/reserve", { method: "POST", body: JSON.stringify({ ip, media: provider === "google", operator: options.operator, trustedSmart: options.trustedSmart, idempotency: request.headers.get("idempotency-key") ?? undefined }) });
     if (!response.ok) {
       const error = await response.json() as { error: string; code: string };
       throw new SpendingError(response.status, error.code, error.error, error);

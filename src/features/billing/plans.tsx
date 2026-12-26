@@ -22,7 +22,7 @@ import {
   type BillingPlanId,
 } from "@/lib/billing";
 import type { AppSnapshot } from "@/server/contracts";
-import { INPUT_PRICE_PER_MILLION, ESCALATION_PRICE_PER_THOUSAND } from "@/lib/classification-pricing";
+import { MEDIA_NANODOLLARS, INPUT_PRICE_PER_MILLION, ESCALATION_PRICE_PER_THOUSAND } from "@/lib/classification-pricing";
 
 const date = (value: string) =>
   new Date(value).toLocaleDateString("en-US", {
@@ -271,7 +271,8 @@ export function Plans({
           <table className="w-full text-left text-sm">
             <thead><tr><th className="p-4">Usage</th><th className="p-4">Price</th></tr></thead>
             <tbody>
-              <tr className="border-t border-border"><th scope="row" className="p-4 font-medium">Input tokens</th><td className="p-4 tabular-nums">${INPUT_PRICE_PER_MILLION.toFixed(3)} / million</td></tr>
+              <tr className="border-t border-border"><th scope="row" className="p-4 font-medium">Text input tokens</th><td className="p-4 tabular-nums">${INPUT_PRICE_PER_MILLION.toFixed(3)} / million</td></tr>
+              <tr className="border-t border-border"><th scope="row" className="p-4 font-medium">Image, audio and video requests</th><td className="p-4 tabular-nums">${(MEDIA_NANODOLLARS / 1000).toFixed(2)} / million input tokens</td></tr>
               <tr className="border-t border-border"><th scope="row" className="p-4 font-medium">Smart escalations</th><td className="p-4 tabular-nums">+${ESCALATION_PRICE_PER_THOUSAND.toFixed(2)} / 1,000</td></tr>
             </tbody>
           </table>

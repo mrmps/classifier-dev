@@ -1,5 +1,5 @@
 {
-  "version": "2026-10-13-jev-omni-v1",
+  "version": "2026-12-26-gemini-decision-2",
   "models": [
     {
       "provider": "typesafe",
@@ -91,6 +91,13 @@
       "inputUsdPerMillion": "0.042",
       "outputUsdPerMillion": "0",
       "cachedInputUsdPerMillion": "0.042"
+    },
+    {
+      "provider": "google",
+      "model": "gemini-decision-2",
+      "inputUsdPerMillion": "0.100",
+      "outputUsdPerMillion": "0",
+      "cachedInputUsdPerMillion": "0.100"
     }
   ]
 }

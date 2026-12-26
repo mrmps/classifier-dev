@@ -31,11 +31,11 @@ export const PRICING_TOP = String.raw`<section class="sec" id="plans" aria-label
       <div class="usage__side">
         <span class="side-ico"><svg class="i" aria-hidden="true"><use href="#i-gauge"/></svg></span>
         <h3 class="cell__title">Usage</h3>
-        <p class="cell__body">The same rates on every plan. Included usage is spent first, then top-ups, which never expire.</p>
-        <p class="usage__foot">Output tokens are free. Top-ups go from <data value="topup.min">$5</data> to <data value="topup.max">$1,000</data>.</p>
+        <p class="cell__body">Images, audio and video cost <data value="rate.media">$0.10</data> per million input tokens on every plan. Included usage is spent first.</p>
+        <p class="usage__foot">Output tokens are free. Top-ups never expire and range from <data value="topup.min">$5</data> to <data value="topup.max">$1,000</data>.</p>
       </div>
       <div class="cells rates">
-        <div class="cell rate"><p class="rate__fig"><data value="rate.input">$0.042</data></p><p class="rate__tag">per million input tokens</p></div>
+        <div class="cell rate"><p class="rate__fig"><data value="rate.input">$0.042</data></p><p class="rate__tag">per million text input tokens</p></div>
         <div class="cell rate"><p class="rate__fig"><data value="rate.smart">$2</data></p><p class="rate__tag">per 1,000 Smart mode reviews</p></div>
         <div class="cell rate"><p class="rate__fig"><data value="rate.long">$0.084</data></p><p class="rate__tag">per million original tokens with Jev long context</p></div>
         <div class="cell rate"><p class="rate__fig"><data value="rate.web">$2.20</data></p><p class="rate__tag">per 1,000 web pages, plus classification</p></div>

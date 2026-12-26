@@ -48,7 +48,7 @@ export async function accountClassification(request: Request, env: AppEnv & Part
   let tier: TierName = "fast";
   if (typeSafe) {
     try {
-      const unsupported = unsupportedSystemOneInput(JSON.parse(text), imajevEnabled(env));
+      const unsupported = unsupportedSystemOneInput(JSON.parse(text), !!env.GEMINI_DECISION_API_KEY || imajevEnabled(env));
       if (unsupported) return Response.json(unsupported, { status: 400 });
     } catch { /* TypeSafe owns validation of malformed requests. */ }
     itemCount = typeSafeDecisionCount(text);

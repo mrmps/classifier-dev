@@ -30,7 +30,7 @@ export type TokenCounts = {
 };
 
 export type ModelTokenUsage = TokenCounts & {
-  provider: "typesafe" | "vercel" | "openrouter" | "beam" | "chunklaya" | "dgemma" | "runpod";
+  provider: "typesafe" | "vercel" | "openrouter" | "beam" | "chunklaya" | "dgemma" | "runpod" | "google";
   model: string;
   calls: number;
 };
