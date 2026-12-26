@@ -42,37 +42,13 @@ h1{font-size:20px;font-weight:700;color:var(--bright);margin:0;letter-spacing:-.
   text-wrap:balance}
 h2{font-size:14px;font-weight:600;color:var(--fg);margin:0;text-wrap:balance}
 p{margin:0;text-wrap:pretty}
-/* Markdown syntax: visible, muted, never part of a copy. */
-.syn{user-select:none;color:var(--syntax)}
-.quote{border-inline-start:2px solid var(--line);padding-inline-start:12px;color:var(--muted)}
-.row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
-/* A bare bracket is the control's visible edge, so it sits on the text column
-   and its 6px of padding hangs into the gap; the gap is 6px wider to hold it.
-   A wrapped row then starts on the column too. */
-.row>.b:not(.cta){margin-inline-start:-6px}
-/* One focus ring for everything that can take focus: the accent, held off the
-   edge so it reads on a filled control as well as a bare one. */
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-/* The bracketed control. Hover fills it, exactly like a selected line.
-   min-height is the WCAG 2.5.8 target; the brackets alone are shorter than that. */
-.b{display:inline-flex;align-items:center;gap:6px;padding:0 6px;min-height:24px;color:var(--accent);
-  text-decoration:none;background:none;border:0;border-radius:var(--r-s);font:inherit;cursor:pointer;
-  -webkit-appearance:none;appearance:none;
-  transition-property:background-color,color;transition-duration:.1s;white-space:nowrap}
-.b .br{user-select:none;color:var(--syntax);transition:color .1s}
-.b.dim{color:var(--muted)}
-/* The page you are on: bright, with its brackets lit, and no fill — the fill is
-   for the one action on the page. */
-.b.on{color:var(--bright)}
-.b.on .br{color:var(--muted)}
-.b svg{width:15px;height:15px;flex:none}
 /* A bare URL is longer than a phone is wide; let it break rather than widen the page. */
 a.inline{color:var(--accent);text-decoration:none;padding:0 2px;border-radius:var(--r-s);
   transition-property:background-color,color;transition-duration:.1s;overflow-wrap:anywhere}
 /* Hover only where a pointer can actually hover, so a tap does not stick. */
 @media (hover:hover){
-  .b:hover,a.inline:hover{background:var(--accent);color:var(--ink)}
-  .b:hover .br{color:var(--ink);opacity:.55}
+  a.inline:hover{background:var(--accent);color:var(--ink)}
   details>summary:hover{color:var(--fg)}
 }
 .note{border-inline-start:2px solid var(--fg);padding-inline-start:12px;color:var(--muted)}

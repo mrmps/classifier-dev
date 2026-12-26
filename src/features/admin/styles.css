@@ -3,18 +3,18 @@
 @source "../../components/evilcharts";
 @custom-variant dark (&:is(.dark *));
 @theme inline {
-  --color-background: #0b0e14;
-  --color-foreground: #e8edf5;
-  --color-muted-foreground: #a4adbf;
-  --color-border: #2a3343;
-  --color-muted: #1b2331;
-  --color-popover: #171e2a;
-  --color-popover-foreground: #e8edf5;
+  --color-background: #000000;
+  --color-foreground: #ededed;
+  --color-muted-foreground: #adadad;
+  --color-border: #303030;
+  --color-muted: #202020;
+  --color-popover: #171717;
+  --color-popover-foreground: #ededed;
 }
 body:has(.admin-app) {
   margin: 0;
-  background: #0b0e14;
-  color: #e8edf5;
+  background: #000000;
+  color: #ededed;
 }
 .page:has(.admin-app) {
   max-width: none;
@@ -31,10 +31,10 @@ body:has(.admin-app) {
     sans-serif;
   font-size: 14px;
   line-height: 1.5;
-  --muted: #a4adbf;
-  --border: #2a3343;
-  --background: #0b0e14;
-  --color-border: #2a3343;
+  --muted: #adadad;
+  --border: #303030;
+  --background: #000000;
+  --color-border: #303030;
   min-height: 100vh;
 }
 .admin-app * {
@@ -85,7 +85,7 @@ body:has(.admin-app) {
 }
 .admin-app .page-heading p {
   margin: 0;
-  color: #a4adbf;
+  color: #adadad;
 }
 .admin-app .dot-separator {
   margin: 0 6px;
@@ -98,10 +98,10 @@ body:has(.admin-app) {
 }
 .admin-app .control,
 .admin-app .range {
-  background: #19212e;
+  background: #191919;
   border: 0;
   border-radius: 9px;
-  box-shadow: 0 0 0 1px #2a3343;
+  box-shadow: 0 0 0 1px #303030;
   white-space: nowrap;
   color: #dbe2ed;
 }
@@ -156,7 +156,7 @@ body:has(.admin-app) {
 .admin-app .metric small {
   font-size: 11px;
   line-height: 1.55;
-  color: #a4adbf;
+  color: #adadad;
 }
 .admin-app .section-nav {
   display: flex;
@@ -167,7 +167,7 @@ body:has(.admin-app) {
 }
 .admin-app .section-nav a {
   padding: 5px 10px;
-  background: #19212e;
+  background: #191919;
   color: #c3d3ff;
   border-radius: 6px;
   font-size: 12px;
@@ -178,7 +178,7 @@ body:has(.admin-app) {
 }
 .admin-app .section-nav span {
   margin-left: auto;
-  color: #a4adbf;
+  color: #adadad;
   font-size: 11px;
 }
 .admin-app .analytics-section {
@@ -217,7 +217,7 @@ body:has(.admin-app) {
   letter-spacing: -0.15px;
 }
 .admin-app .description {
-  color: #a4adbf;
+  color: #adadad;
   font-size: 11px;
   line-height: 1.4;
   margin: 0 0 8px;
@@ -233,7 +233,7 @@ body:has(.admin-app) {
 }
 .admin-app .chart-note {
   font-size: 12px;
-  color: #a4adbf;
+  color: #adadad;
   margin: 8px 0;
 }
 .admin-app details {
@@ -319,7 +319,7 @@ body:has(.admin-app) {
   gap: 6px;
 }
 .admin-app .label-values li {
-  background: #19212e;
+  background: #191919;
   border-radius: 5px;
   padding: 4px 8px;
   max-width: 100%;
@@ -360,7 +360,7 @@ body:has(.admin-app) {
 .admin-app .signals small {
   display: block;
   font-size: 11px;
-  color: #a4adbf;
+  color: #adadad;
 }
 .admin-app .dimension-metrics {
   display: grid;
@@ -449,7 +449,7 @@ body:has(.admin-app) {
 }
 
 .admin-app text.recharts-cartesian-axis-tick-value {
-  fill: #a4adbf;
+  fill: #adadad;
 }
 
 .model-filter { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 16px 0; }

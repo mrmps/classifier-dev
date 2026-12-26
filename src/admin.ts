@@ -476,7 +476,12 @@ const STYLE =
 .kv{display:grid;gap:8px;margin:16px 0}.kv .k{display:flex;justify-content:space-between;gap:20px}
 .kv dd{margin:0;font-variant-numeric:tabular-nums}.kv dt{color:var(--muted)}
 .login{min-height:100dvh;display:grid;place-items:center;padding:24px}
-.loginbox{width:100%;max-width:420px}.loginbox>*+*{margin-top:16px}
+.loginbox{width:100%;max-width:340px}
+.loginbox h1{font:normal 32px/1.3 Georgia,serif;letter-spacing:-.04em;text-align:center}
+.loginbox button{width:100%;border:0;border-radius:24px;padding:10px;background:white;color:black;font:inherit;font-weight:600;cursor:pointer}
+.loginbox button:hover{background:#ddd}
+.loginbox label{display:block;margin-bottom:6px}
+.loginbox>*+*{margin-top:16px}
 input[type=password]{width:100%;padding:8px;background:var(--surface);color:var(--fg);border:1px solid var(--line-strong);border-radius:var(--r);font:inherit}
 .err{color:var(--bad)}
 `;
@@ -495,13 +500,12 @@ function loginPage(error: string | undefined, csrf: string) {
     "admin · classifier.dev",
     `<div class="login"><form class="loginbox" method="POST" action="/admin">
       <input type="hidden" name="csrf" value="${esc(csrf)}">
-      <h1><span class="syn"># </span>classifier.dev admin</h1>
-      <p class="quote">operator dashboard, password required</p>
+      <h1>classifier.dev admin</h1>
       <div>
         <label for="p">Password</label>
         <input id="p" name="password" type="password" autocomplete="current-password" autofocus required>
       </div>
-      <p><button type="submit" class="b"><span class="br">[</span>sign in<span class="br">]</span></button></p>
+      <p><button type="submit">Sign in</button></p>
       ${error ? `<p class="err">${esc(error)}</p>` : ""}
     </form></div>`,
   );
