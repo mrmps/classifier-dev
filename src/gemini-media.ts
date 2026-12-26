@@ -65,7 +65,7 @@ export async function geminiMediaResponse(request: Request, env: MediaEnv, body:
   await meter.beforeCall?.("google", MEDIA_MODEL, 0);
   const response = await providerFetch(meter, "google", MEDIA_MODEL, 0,
     "https://generativelanguage.googleapis.com/v1beta/decisions", {
-      method: "POST", redirect: "error",
+      method: "POST", redirect: "manual",
       headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_DECISION_API_KEY },
       body: JSON.stringify({ model: MEDIA_MODEL, input, questions: body.questions }),
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(30_000)]),
