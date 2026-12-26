@@ -4,6 +4,7 @@ import {
   Response as WorkerResponse,
 } from "miniflare";
 import { mkdir, writeFile, readdir } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 
 // The built Worker must honor response formats, CSP, HEAD, normalized cache keys,
@@ -39,7 +40,11 @@ for (const unavailable of [false, true]) {
           modulesRoot: "dist/server",
           compatibilityDate: "2026-08-01",
           compatibilityFlags: ["nodejs_compat"],
+          kvNamespaces: ["STATS"],
           bindings: {
+            MONITOR_KEY_SHA256: createHash("sha256")
+              .update("monitor-fixture")
+              .digest("hex"),
             WORKER_REVISION: "abc123456789",
             SPENDING_ENABLED: "true",
             CF_ANALYTICS_TOKEN: "private-fixture",
@@ -58,10 +63,23 @@ for (const unavailable of [false, true]) {
                 ? []
                 : [
                     {
+                      status: "403",
+                      reason: "smart_requires_paid",
+                      capability: "smart",
+                      requests: 9,
+                      provider_auth: 0,
+                      provider_quota: 0,
+                      ms_sum: 0,
+                      escalation_failed: 0,
+                      escalated: 0,
+                      latest,
+                      ...(query.includes("AS bucket") ? { bucket } : {}),
+                    },
+                    {
                       status: "200",
                       provider_auth: 0,
                       provider_quota: 0,
-                      capability: "smart",
+                      capability: "fast",
                       requests: 5,
                       ms_sum: 500,
                       escalation_failed: 2,
@@ -80,12 +98,35 @@ for (const unavailable of [false, true]) {
     await mf.ready;
     const health = await mf.dispatchFetch("https://classifier.dev/v1/health");
     assert.equal(health.headers.get("x-classifier-revision"), "abc123456789");
+    const publish = (token, ok) =>
+      mf.dispatchFetch("https://classifier.dev/internal/uptime", {
+        method: "POST",
+        headers: {
+          authorization: "Bearer " + token,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          name: "smart",
+          ok,
+          ms: 2134,
+          at: new Date().toISOString(),
+        }),
+      });
+    assert.ok(!(await publish("invalid", false)).ok);
+    assert.ok((await publish("monitor-fixture", !unavailable)).ok);
     const json = await mf.dispatchFetch("https://classifier.dev/v1/status");
     assert.equal(json.status, 200);
     assert.match(json.headers.get("cache-control"), /no-cache/);
     const snapshot = await json.json();
-    assert.equal(snapshot.status, unavailable ? "unknown" : "degraded");
-    assert.equal(snapshot.components[0].requests, unavailable ? null : 5);
+    assert.equal(snapshot.status, "degraded");
+    assert.equal(snapshot.components[0].requests, unavailable ? null : 14);
+    assert.equal(snapshot.checks.smart.ok, !unavailable);
+    if (!unavailable) {
+      const smart = snapshot.components.find((c) => c.id === "smart");
+      assert.equal(smart.successful, 0);
+      assert.equal(smart.rejected, 9);
+      assert.equal(smart.status, "unknown");
+    }
     const cache = (await mf.getCaches()).default;
     let cached;
     for (let i = 0; i < 100 && !cached; i++) {
@@ -104,6 +145,7 @@ for (const unavailable of [false, true]) {
     assert.equal(html.status, 200);
     assert.match(html.headers.get("content-security-policy"), /sha256-/);
     assert.match(body, /Smart escalation/);
+    assert.match(body, unavailable ? /Check failed/ : /9 × Paid plan required/);
     assert.match(html.headers.get("vary"), /accept/);
     const plain = await mf.dispatchFetch("https://classifier.dev/status", {
       headers: { accept: "text/plain" },

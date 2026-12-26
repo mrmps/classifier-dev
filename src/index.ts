@@ -1,4 +1,5 @@
 import { classifierLongEnabled, classifierLongResponse, isClassifierLong, CLASSIFIER_LONG, type ClassifierLongEnv } from "./classifier-long";
+import { receiveCheck } from "./uptime";
 import { readStatus, statusHtml, statusText, type StatusSnapshot } from "./status";
 import { geminiMediaResponse, usesGeminiMedia, type MediaEnv } from "./gemini-media";
 import { MEDIA_MODEL } from "./lib/classification-pricing";
@@ -1529,6 +1530,7 @@ const worker = {
     if (path === ".well-known/security.txt" || path === "security.txt") {
       return text(securityTxt(origin), 200, CACHE_HOUR);
     }
+    if (path === "internal/uptime") return receiveCheck(req, env);
     if (["status", "status.md", "v1/status"].includes(path)) {
       if (req.method !== "GET") return json({ error: "Use GET to read service status" }, 405, { allow: "GET, HEAD, OPTIONS" });
       const key = new Request(`${origin}/v1/status`);
