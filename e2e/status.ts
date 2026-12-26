@@ -203,6 +203,9 @@ try {
     "known escalation failures must remain visible during a chat telemetry outage",
   );
   chatQueryDown = false;
+  assert.equal(get(s, "smart").status, "degraded");
+  assert.equal(get(s, "fast").status, "operational");
+  assert.equal(get(s, "video").status, "unknown");
   artifacts.degraded = s;
   await mkdir("captures", { recursive: true });
   await writeFile(

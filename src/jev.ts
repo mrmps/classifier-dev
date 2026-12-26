@@ -77,12 +77,12 @@ export function resetGatewayPause() {
 /** Where Jev can be asked. Either key alone works; with both, the gateway goes first and TypeSafe catches what it drops. */
 export type JevKeys = { typesafe?: string; gateway?: string; beam?: string; chunklaya?: { url: string; token: string }; analytics?: AnalyticsEngineDataset };
 
-export const jevKeys = (env: { TYPESAFE_API_KEY?: string; AI_GATEWAY_API_KEY?: string; AI_GATEWAY_DISABLED?: string; BEAM_API_KEY?: string; CHUNKLAYA_URL?: string; CHUNKLAYA_TOKEN?: string; JEV_AE?: AnalyticsEngineDataset }): JevKeys | null => {
+export const jevKeys = (env: { TYPESAFE_API_KEY?: string; AI_GATEWAY_API_KEY?: string; AI_GATEWAY_DISABLED?: string; BEAM_API_KEY?: string; CHUNKLAYA_URL?: string; CHUNKLAYA_TOKEN?: string; JEV_AE?: AnalyticsEngineDataset }, synthetic = false): JevKeys | null => {
   const gateway = env.AI_GATEWAY_DISABLED === "true" ? undefined : env.AI_GATEWAY_API_KEY;
   // Both halves or neither: a URL without its token would send documents to a service that refuses them.
   const chunklaya = env.CHUNKLAYA_URL && env.CHUNKLAYA_TOKEN ? { url: env.CHUNKLAYA_URL, token: env.CHUNKLAYA_TOKEN } : undefined;
   return env.TYPESAFE_API_KEY || gateway || env.BEAM_API_KEY || chunklaya
-    ? { typesafe: env.TYPESAFE_API_KEY, gateway, beam: env.BEAM_API_KEY, chunklaya, ...(env.JEV_AE ? { analytics: env.JEV_AE } : {}) }
+    ? { typesafe: env.TYPESAFE_API_KEY, gateway, beam: env.BEAM_API_KEY, chunklaya, ...(!synthetic && env.JEV_AE ? { analytics: env.JEV_AE } : {}) }
     : null;
 };
 

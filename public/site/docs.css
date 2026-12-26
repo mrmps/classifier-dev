@@ -725,6 +725,8 @@
     width: 100%;
   }
   .status-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     padding: 12px 0;
   }
   .status-table th,
@@ -732,7 +734,10 @@
     padding: 4px 0;
   }
   .status-table .numeric {
-    text-align: left;
+    text-align: right;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    max-width: min(46vw, 174px);
   }
   .history-bars {
     gap: 1px;
