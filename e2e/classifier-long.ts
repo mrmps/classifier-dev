@@ -111,6 +111,7 @@ try {
     async fetch(input) {
       assert(input instanceof Request);
       assert.equal(input.url, env.CLASSIFIER_LONG_URL);
+      assert.equal(input.redirect, "manual");
       return fetch(new URL("/v1/systemone", fixture.url), input);
     },
   };
