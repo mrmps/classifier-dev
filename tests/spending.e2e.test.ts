@@ -350,7 +350,7 @@ test("an explicit provider credit refusal leaves the free allowance available fo
   }) as typeof fetch;
   const r = await worker.fetch(request(undefined, undefined, { inputs: ["Please help me with my invoice"], labels: ["billing", "support"] }), s.env, s.ctx);
   expect(r.status).toBe(200);
-  expect(calls).toContain("ibm-granite/granite-4.0-h-micro");
+  expect(calls).toContain("ibm-granite/granite-4.2-8b");
   await s.flush();
 });
 

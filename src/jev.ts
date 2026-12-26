@@ -88,6 +88,7 @@ export const jevKeys = (env: { TYPESAFE_API_KEY?: string; AI_GATEWAY_API_KEY?: s
 
 // Only fixed categories are recorded; upstream error strings can contain inputs.
 function failureReason(status: number, errorType: string) {
+  if (status === 451) return "provider_restricted";
   if (["timeout", "network", "malformed_response", "max_tokens_exceeded"].includes(errorType)) return errorType;
   if (status === 429) return "rate_limit";
   if ([401, 402, 403].includes(status)) return "credentials_or_credit";
@@ -538,7 +539,7 @@ async function post(keys: JevKeys, body: JevBody, meter?: Meter, backend: Backen
     try {
       return await postGateway(keys.gateway, body, meter, keys.analytics, backend.timeoutMs);
     } catch (e) {
-      if (!keys.typesafe) throw e;
+      if (!keys.typesafe || (e instanceof JevError && e.status === 451)) throw e;
       // Too big for Jev is too big through either door: let the caller halve it
       // rather than pay TypeSafe a round trip for the same refusal.
       if (e instanceof JevError && e.errorType === "max_tokens_exceeded") throw e;

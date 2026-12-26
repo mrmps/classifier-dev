@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 const report = { runtime: 'workerd + SQLite Durable Objects', upstream: 'deterministic HTTP provider fixtures; no live inference', results: [] };
 await mkdir('captures', { recursive: true });
 
-let calls = 0, lookups = 0, release, jevUnavailable = false;
+let calls = 0, lookups = 0, release, jevUnavailable = false, restricted = false;
 let barrier = Promise.resolve();
 const modules = (await readdir('dist/server', { recursive: true })).filter(p => /\.(js|wasm)$/.test(p)).sort((a, b) => a === 'index.js' ? -1 : b === 'index.js' ? 1 : a.localeCompare(b)).map(p => ({ type: p.endsWith('.wasm') ? 'CompiledWasm' : 'ESModule', path: `dist/server/${p}` }));
 const mf = new Miniflare(convertV4MiniflareOptions({ workers: [{ name: "spending", modules, modulesRoot: 'dist/server', compatibilityDate: '2026-08-01', compatibilityFlags: ['nodejs_compat'],
@@ -15,8 +15,14 @@ const mf = new Miniflare(convertV4MiniflareOptions({ workers: [{ name: "spending
     if (request.url.startsWith('https://api.spur.us/')) { lookups++; return WorkerResponse.json({}); }
     calls++; await barrier;
     const body = await request.json();
+    if (restricted && request.url.includes('typesafe.ai')) return WorkerResponse.json({ detail: 'private provider response' }, { status: 451 });
+    if (jevUnavailable && request.url.includes('openrouter.ai')) {
+      if (body.model !== 'ibm-granite/granite-4.2-8b' || body.provider.only) return WorkerResponse.json({ error: { code: 404 } }, { status: 404 });
+      assert.deepEqual(body.provider.max_price, { prompt: 0.06, completion: 0.25 });
+      assert.equal(body.provider.require_parameters, true);
+    }
     if (jevUnavailable && request.url.includes('typesafe.ai')) return WorkerResponse.json({ detail: { error_type: 'insufficient_credits' } }, { status: 402 });
-    if (request.url.includes('openrouter.ai')) return WorkerResponse.json({ model: body.model, usage: { cost: jevUnavailable ? 0.000001812 : 0.0007125, prompt_tokens: jevUnavailable ? 100 : 200, completion_tokens: jevUnavailable ? 1 : 150, prompt_tokens_details: { cached_tokens: 0 } }, choices: [{ message: { content: 'A' } }] });
+    if (request.url.includes('openrouter.ai')) return WorkerResponse.json({ model: body.model, usage: { cost: jevUnavailable ? 0.00000625 : 0.0007125, prompt_tokens: jevUnavailable ? 100 : 200, completion_tokens: jevUnavailable ? 1 : 150, prompt_tokens_details: { cached_tokens: 0 } }, choices: [{ message: { content: 'A' } }] });
     const answers = Object.fromEntries(Object.entries(body.questions).map(([id, q]) => { const keys = Object.keys(q.criteria); return [id, { choice: keys[0], confidence: 0.51, probabilities: Object.fromEntries(keys.map((k, i) => [k, i ? 0.49 : 0.51])) }]; }));
     return WorkerResponse.json({ model: 'jev-1.13.0', usage: { input_tokens: 100, output_tokens: 0 }, answers });
   },
@@ -214,6 +220,26 @@ try {
   assert.equal((await request('203.0.113.99', undefined, undefined, { authorization: 'Bearer enterprise-fixture' })).status, 429);
   assert.equal((await request('203.0.113.102')).status, 200);
   report.results.push({ name: 'isolated bounded operator allowance', exhaustedAnonymous: 429, operator: 200, operatorDailyAcrossIPs: 429, invalidCredential: 401, enterpriseCannotUseOperatorBudget: 429, otherAnonymous: 200 });
+  const restrictedLabels = ['billing', 'support'];
+  restricted = true;
+  for (const [mode, body] of [
+    ['single', { input: 'Invoice', labels: restrictedLabels }],
+    ['multi', { input: 'Invoice', labels: restrictedLabels, multi: true }],
+    ['dimensions', { items: ['Invoice'], dimensions: { route: restrictedLabels } }],
+    ['sdk', { state: 'Invoice', questions: { route: { type: 'choice', criteria: { billing: null, support: null } } } }],
+  ]) {
+    const before = calls;
+    const refusal = await request('203.0.113.103', body, mode === 'sdk' ? '/v1/systemone' : '/v1/classify');
+    assert.equal(refusal.status, 451);
+    if (mode !== 'sdk') {
+      const result = await refusal.json();
+      assert.equal(result.code, 'provider_restricted');
+      assert.doesNotMatch(result.error, /private provider response/);
+    }
+    assert.equal(calls - before, 1);
+    report.results.push({ name: 'legal refusal', mode, status: refusal.status, providerCalls: calls - before });
+  }
+  restricted = false;
   jevUnavailable = true;
   const recovered = await request('203.0.113.5', { inputs: Array(119).fill('Invoice'), labels: ['billing', 'support'] });
   assert.equal(recovered.status, 200);

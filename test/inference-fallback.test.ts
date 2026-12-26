@@ -54,9 +54,9 @@ test("empty 200 responses exhaust one model and fail over", async () => {
   const body = await response.json() as { results: { label: string; model: string }[] };
   expect(response.status).toBe(200);
   expect(models).toEqual([
-    "ibm-granite/granite-4.0-h-micro",
-    "ibm-granite/granite-4.0-h-micro",
-    "ibm-granite/granite-4.0-h-micro",
+    "ibm-granite/granite-4.2-8b",
+    "ibm-granite/granite-4.2-8b",
+    "ibm-granite/granite-4.2-8b",
     "deepseek/deepseek-v4-flash",
   ]);
   expect(body.results[0]).toMatchObject({ label: "feature", model: "deepseek/deepseek-v4-flash" });
@@ -75,9 +75,9 @@ test("single-label prose is malformed instead of selecting its trailing letter",
   expect(response.status).toBe(200);
   expect(body.results[0]).toMatchObject({ label: "feature", model: "deepseek/deepseek-v4-flash" });
   expect(models).toEqual([
-    "ibm-granite/granite-4.0-h-micro",
-    "ibm-granite/granite-4.0-h-micro",
-    "ibm-granite/granite-4.0-h-micro",
+    "ibm-granite/granite-4.2-8b",
+    "ibm-granite/granite-4.2-8b",
+    "ibm-granite/granite-4.2-8b",
     "deepseek/deepseek-v4-flash",
   ]);
 });
@@ -96,7 +96,7 @@ test("permanent provider errors do not retry the same model", async () => {
   const body = await response.json() as { results: { label: string; model: string }[] };
   expect(response.status).toBe(200);
   expect(models).toEqual([
-    "ibm-granite/granite-4.0-h-micro",
+    "ibm-granite/granite-4.2-8b",
     "deepseek/deepseek-v4-flash",
   ]);
   expect(body.results[0]).toMatchObject({ label: "feature", model: "deepseek/deepseek-v4-flash" });
@@ -115,7 +115,7 @@ test("malformed logprobs do not invalidate an otherwise valid answer", async () 
   const body = await response.json() as { results: { label: string; confidence: number | null }[] };
   expect(response.status).toBe(200);
   expect(body.results[0]).toMatchObject({ label: "bug", confidence: null });
-  expect(models).toEqual(["ibm-granite/granite-4.0-h-micro"]);
+  expect(models).toEqual(["ibm-granite/granite-4.2-8b"]);
 });
 
 test("fallback preserves valid logprob scores for nonword input", async () => {
@@ -188,7 +188,7 @@ test("multi-label none is valid, while explanatory prose fails over", async () =
   const body = await response.json() as { results: { labels: string[]; model: string }[] };
   expect(response.status).toBe(200);
   expect(body.results[0].labels).toEqual(["feature"]);
-  expect(body.results[0].model).toBe("inception/mercury-2.5");
+  expect(body.results[0].model).toBe("deepseek/deepseek-v4-flash");
 });
 
 test("status and network failures retry, and the final failure does not add a delay", async () => {
