@@ -373,8 +373,11 @@ registration.
 Use the same header on REST and MCP. For the CLI, use --api-key or set
 CLASSIFY_API_KEY (CLASSIFIER_API_KEY also works). Keep keys out of URLs.
 For the official TypeSafe SDK, use the classifier_agent_ key as its apiKey and
-set baseURL/base_url to https://classifier.dev. POST /v1/systemone then charges
-the workspace from TypeSafe's returned token usage and uses its shared quota;
+set baseURL/base_url to https://classifier.dev. POST /v1/systemone uses the
+workspace quota and charges for input tokens by default. The classifier-long
+model requires a funded workspace and charges per successful request.
+See https://classifier.dev/docs#classifier-long for limits and examples.
+
 GET /v1/models remains public and free. Never use a real TypeSafe API key with
 classifier.dev: caller credentials are not forwarded to TypeSafe.
 No token exchange or refresh is needed. Your browser billing session is not

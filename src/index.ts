@@ -1,3 +1,4 @@
+import { classifierLongEnabled, classifierLongResponse, isClassifierLong, CLASSIFIER_LONG, type ClassifierLongEnv } from "./classifier-long";
 import { readStatus, statusHtml, statusText, type StatusSnapshot } from "./status";
 import { imajevResponse, imajevEnabled, isImageRequest, type ImajevEnv } from "./imajev";
 import { jevomniResponse, jevomniEnabled, isJevomniRequest, JEVOMNI_MODEL, type JevomniEnv } from "./jevomni";
@@ -47,7 +48,7 @@ import { admit, type AdmissionResult, type Quota } from "./admission";
 import { pricingHtml } from "./pricingui";
 import { typeSafeCompatibleResponse, typeSafeDecisionCount, typeSafeLabelSets, unsupportedSystemOneInput } from "./typesafe-compat";
 
-export interface Env extends LayaEnv, SpendingEnv, ImajevEnv, JevomniEnv {
+export interface Env extends LayaEnv, SpendingEnv, ImajevEnv, JevomniEnv, ClassifierLongEnv {
   TRAINING_DATA?: R2Bucket;
   QUOTAS?: DurableObjectNamespace;
   QUOTA_COORDINATOR_ENABLED?: string;
@@ -1345,6 +1346,8 @@ async function limited(env: Env, scope: Tier | "chat", ip: string, cost: number,
 
 /** Trusted in-process context supplied only after account authorization/reservation. */
 export type ClassificationExecution = {
+  /** Already read and validated during workspace admission. Avoid copying a multi-MB state again. */
+  longBody?: Record<string, unknown>;
   meter?: Meter;
   account?: { id: string; multiplier: number };
   viewer?: { signedIn: boolean };
@@ -1595,18 +1598,23 @@ const worker = {
       if (env.SPENDING_ENABLED === "true" && req.method !== (path === "v1/systemone" ? "POST" : "GET"))
         return json({ error: "Method not allowed", code: "method_not_allowed" }, 405);
       const hasBody = req.method !== "GET" && req.method !== "HEAD";
-      let body = hasBody ? await req.text() : undefined;
+      let body = hasBody && !execution?.longBody ? await req.text() : undefined;
       let sdkBody: Record<string, unknown> | undefined;
       let sharing = false;
       let sharingChoice: boolean | undefined;
       if (path === "v1/systemone" && req.method === "POST") {
         try {
-          const parsed = JSON.parse(body ?? "");
+          const parsed = execution?.longBody ?? JSON.parse(body ?? "");
           if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) sdkBody = parsed;
         } catch { /* Provider validation handles malformed JSON. */ }
+        if (isClassifierLong(sdkBody)) {
+          if (!classifierLongEnabled(env)) return json({ code: "classifier_long_unavailable", error: "Classifier Long is not enabled." }, 503);
+          if (!account || !execution?.funded || !execution.longBody)
+            return json({ code: "long_context_payment_required", error: "Classifier Long requires a funded workspace key." }, 402);
+        }
         try {
           sharingChoice = sharingPreference(req, sdkBody);
-          sharing = !isImageRequest(sdkBody) && !isJevomniRequest(sdkBody) && (sharingChoice ?? !!env.TRAINING_DATA);
+          sharing = !isClassifierLong(sdkBody) && !isImageRequest(sdkBody) && !isJevomniRequest(sdkBody) && (sharingChoice ?? !!env.TRAINING_DATA);
           requireSharingStorage(env, sharing);
         } catch (error) {
           if (error instanceof SharingError) return json({ error: error.message, code: error.code }, error.status);
@@ -1614,13 +1622,14 @@ const worker = {
         }
         if (sdkBody && Object.hasOwn(sdkBody, "share_data")) {
           delete sdkBody.share_data;
-          body = JSON.stringify(sdkBody);
+          if (!execution?.longBody) body = JSON.stringify(sdkBody);
         }
       }
+      const long = isClassifierLong(sdkBody);
       const decisions = path === "v1/systemone" && req.method === "POST"
-        ? typeSafeDecisionCount(body ?? "")
+        ? long ? Object.keys(sdkBody!.questions as object).length : typeSafeDecisionCount(body ?? "")
         : 0;
-      const labelSets = decisions ? typeSafeLabelSets(body ?? "") : [];
+      const labelSets = decisions && !long ? typeSafeLabelSets(body ?? "") : [];
       const sdkStarted = Date.now();
       let imageCount = 0;
       try { const parsed = JSON.parse(body ?? ""); imageCount = Array.isArray(parsed?.images) ? parsed.images.length : 0; } catch {}
@@ -1667,7 +1676,7 @@ const worker = {
           const retryAfter = gate.resetIn ?? 60;
           sdkRecord(429, "rate_limit");
           return json(
-            { error: `Rate limit reached; retry in ${retryAfter}s.${!sharing && env.TRAINING_DATA ? ` ${SHARING_HINT}` : ""}` },
+            { error: `Rate limit reached; retry in ${retryAfter}s.${!long && !sharing && env.TRAINING_DATA ? ` ${SHARING_HINT}` : ""}` },
             429,
             {
               "retry-after": String(retryAfter),
@@ -1683,13 +1692,13 @@ const worker = {
         const refusal = await classifierRefusal(env, labelSets, sharing ? 2 : 1);
         if (refusal) {
           sdkRecord(refusal.status, refusal.code);
-          return json({ error: refusal.message + (!sharing && env.TRAINING_DATA ? ` ${SHARING_HINT}` : ""), code: refusal.code }, refusal.status, refusal.headers);
+          return json({ error: refusal.message + (!long && !sharing && env.TRAINING_DATA ? ` ${SHARING_HINT}` : ""), code: refusal.code }, refusal.status, refusal.headers);
         }
       }
       const sdkAdmissionMs = Date.now() - sdkStarted;
       const imageResult = await imageRun;
       if (imageResult && "error" in imageResult) throw imageResult.error;
-      let response = gpuDoor
+      let response = long ? await classifierLongResponse(req, env, sdkBody!, meter) : gpuDoor
         ? imageResult?.response ?? await gpuDoor(req, env, sdkBody!, meter)
         : await typeSafeCompatibleResponse(
         req,
@@ -1697,6 +1706,16 @@ const worker = {
         body,
         decisions ? meter : undefined,
       );
+      if (path === "v1/models" && response.ok && classifierLongEnabled(env)) {
+        const catalog = await response.clone().json() as { models?: { name: string }[] };
+        if (Array.isArray(catalog.models) && !catalog.models.some(model => model.name === CLASSIFIER_LONG)) {
+          const headers = new Headers(response.headers);
+          headers.delete("content-length");
+          response = Response.json({ ...catalog, models: [...catalog.models, {
+            name: CLASSIFIER_LONG, description: "Long text and structured state with source excerpts. Funded workspaces only.", release_date: "2026-12-26",
+          }] }, { headers });
+        }
+      }
       if (path === "v1/models" && response.ok && imajevEnabled(env)) {
         const catalog = await response.clone().json() as { models?: { name: string }[] };
         if (Array.isArray(catalog.models) && !catalog.models.some(model => model.name === "imajev-4b")) {
@@ -1720,7 +1739,7 @@ const worker = {
       sdkRecord(response.status, response.ok ? "" : `${isJevomniRequest(sdkBody) ? "jevomni" : isImageRequest(sdkBody) ? "imajev" : "typesafe"}_${response.status}`);
       const headers = new Headers(response.headers);
       if (gpuDoor) headers.append("server-timing", `quota;dur=${sdkAdmissionMs}`);
-      headers.set("x-classifier-data-policy", SHARING_NOTICE);
+      headers.set("x-classifier-data-policy", long ? "Classifier Long requests are never saved for training." : SHARING_NOTICE);
       headers.set("x-classifier-data-sharing", "off");
       if (sharing && sdkBody && !isImageRequest(sdkBody) && !isJevomniRequest(sdkBody) && decisions && providerStarted) headers.set("x-classifier-data-sharing", await saveTrainingData(env, {
         endpoint: "systemone", status: response.status,

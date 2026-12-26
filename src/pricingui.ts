@@ -1,7 +1,8 @@
 import { SCRAPE_PRICE } from "./scrape";
 import { FOOT, HOME_CSS, META, NAV } from "./home";
 import { BILLING_PLANS, formatCreditsUsd } from "./lib/billing";
-import { INPUT_PRICE_PER_MILLION, ESCALATION_PRICE_PER_THOUSAND, LONG_CONTEXT_PRICING } from "./lib/classification-pricing";
+import { LONG_REQUEST_BYTES } from "./classifier-long";
+import { CLASSIFIER_LONG_PRICE_USD, CLASSIFIER_LONG_MAX_QUESTIONS, INPUT_PRICE_PER_MILLION, ESCALATION_PRICE_PER_THOUSAND, LONG_CONTEXT_PRICING } from "./lib/classification-pricing";
 import { LONG_CONTEXT_JOB_MAX_TOKENS } from "./long-context";
 import { policy } from "./spending/policy";
 import { esc, page } from "./ui";
@@ -79,8 +80,10 @@ export function pricingHtml(signedIn = false) {
       <tr><th scope="row">URL scraping</th><td>$${(SCRAPE_PRICE * 1000).toFixed(2)} / 1,000 requests + classification</td></tr>
       <tr><th scope="row">Input tokens</th><td>$${INPUT_PRICE_PER_MILLION.toFixed(3)} / million</td></tr>
       <tr><th scope="row">Smart escalation</th><td>+$${ESCALATION_PRICE_PER_THOUSAND.toFixed(2)} / 1,000</td></tr>
+      <tr><th scope="row"><a href="/docs#classifier-long">Classifier Long</a></th><td>$${CLASSIFIER_LONG_PRICE_USD} / successful request</td></tr>
       <tr><th scope="row">Jev long context (original context tokens)</th><td>$${(LONG_CONTEXT_PRICING.inputNanodollars / 1000).toFixed(3)} / million</td></tr>
     </tbody></table></div>
+    <p>Ask up to ${CLASSIFIER_LONG_MAX_QUESTIONS} questions about one agent trace or document with <a href="/docs#classifier-long">Classifier Long</a>. The flat fee covers the entire request, up to ${LONG_REQUEST_BYTES / 1024 ** 2} MiB of JSON. Use a workspace key with paid credits or an active subscription.</p>
     <p>Smart requires paid balance or an active paid subscription. It starts with Fast and reviews uncertain answers. You pay extra only for successful reviews.</p>
     <p>For example, 1 million input tokens with 50 Smart escalations cost <strong>$0.142</strong>.</p>
     <p class="pricing-note">Output tokens are free. Input usage includes the text, labels and instructions processed by the base classifier. Retries, fallback routing and Smart model tokens add no separate charges. Paid requests already admitted can finish and leave a negative balance. New requests require a positive available balance. Pay-as-you-go top-ups and optional auto recharge are available from the workspace billing page.</p>

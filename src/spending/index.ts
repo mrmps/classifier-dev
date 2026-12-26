@@ -48,20 +48,34 @@ export async function withFreeSpending(request: Request, env: SpendingEnv, ctx: 
     }
   }
 }
-export async function boundedRequest(request: Request): Promise<Request> {
+async function readBounded(request: Request, limit: number, consume: (value: Uint8Array) => void) {
   if ((request.headers.get("idempotency-key")?.length ?? 0) > 200)
     throw new SpendingError(400, "invalid_request", "Idempotency-Key must contain at most 200 characters.");
-  if (!request.body) return request;
+  if (!request.body) return 0;
   const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
   let size = 0;
   for (;;) {
     const { value, done } = await reader.read();
     if (done) break;
     size += value.byteLength;
-    if (size > 1_000_000) { await reader.cancel(); throw new SpendingError(413, "payload_too_large", "The maximum request body is 1 MB."); }
-    chunks.push(value);
+    if (size > limit) { await reader.cancel(); throw new SpendingError(413, "payload_too_large", limit === 1_000_000 ? "The maximum request body is 1 MB." : "The maximum request body is 16 MiB."); }
+    consume(value);
   }
+  return size;
+}
+
+// Decode large System One requests as they arrive, without assembling a second Request or cloning its body.
+export async function boundedText(request: Request, limit: number) {
+  const decoder = new TextDecoder();
+  let text = "";
+  const size = await readBounded(request, limit, chunk => { text += decoder.decode(chunk, { stream: true }); });
+  return { text: text + decoder.decode(), size };
+}
+
+export async function boundedRequest(request: Request): Promise<Request> {
+  const chunks: Uint8Array[] = [];
+  const size = await readBounded(request, 1_000_000, chunk => chunks.push(chunk));
+  if (!request.body) return request;
   const body = new Uint8Array(size); let offset = 0;
   for (const chunk of chunks) { body.set(chunk, offset); offset += chunk.length; }
   return new Request(request, { body });

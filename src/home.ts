@@ -74,6 +74,7 @@ export const HOME_CSS = `${HL_CSS}${CHAT_CSS}
 .block{position:relative}
 .block>.row{margin-top:4px}
 h2{scroll-margin-top:24px}
+#classifier-long{scroll-margin-top:96px}
 .foot{color:var(--dim);border-top:1px solid var(--rule);padding-top:16px}
 .nb{white-space:nowrap}
 .vs{width:auto;margin-top:12px}
@@ -382,7 +383,7 @@ export function renderDoc(doc: string, skipTitle: boolean, swap: Record<string, 
       continue;
     }
     out.push(
-      `<section><h2><span class="syn">## </span>${esc(headingTitle(title))}</h2>${renderBlocks(body)}</section>`,
+      `<section${title === "CLASSIFIER LONG" ? ' id="classifier-long"' : ""}><h2><span class="syn">## </span>${esc(headingTitle(title))}</h2>${renderBlocks(body)}</section>`,
     );
   }
   return out.join("");

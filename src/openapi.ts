@@ -1,3 +1,4 @@
+import { CLASSIFIER_LONG_MAX_QUESTIONS, CLASSIFIER_LONG_PRICE_USD } from "./lib/classification-pricing";
 import { SHARING_SCHEMA, SHARING_DESCRIPTION } from "./training-data";
 import { SPENDING_ERROR_CODES } from "./spending/policy";
 import { DIMENSIONS_SCHEMA } from "./dimensions";
@@ -18,7 +19,7 @@ export const ERROR_CODES = [
   "bad_share_data", "data_sharing_unavailable",
   "bad_model", "bad_processing", "laya_input", "laya_rate_limit", "laya_unavailable",
   "chunklaya_input", "chunklaya_busy", "chunklaya_unavailable",
-  "images_unsupported",
+  "images_unsupported", "classifier_long_input", "classifier_long_unavailable", "classifier_long_response",
   "long_context_payment_required", "long_context_too_large", "long_context_no_evidence", "long_context_unavailable", "long_context_input",
   "job_busy", "job_closed", "part_sequence",
   // 400
@@ -68,7 +69,7 @@ const TYPESAFE_REQUEST_ID_HEADER = {
 };
 const ACCOUNT_BILLING_HEADERS = {
   "x-request-id": { schema: { type: "string" }, description: "Workspace usage request ID. Present when a classifier_agent_ key is used." },
-  "x-billed-input-tokens": { schema: { type: "integer", minimum: 0 }, description: "Successful base-classifier input tokens billed at the published rate; excludes Smart and fallback provider tokens." },
+  "x-billed-input-tokens": { schema: { type: "integer", minimum: 0 }, description: "Successful base-classifier input tokens billed at the published rate; excludes Smart and fallback provider tokens. Zero for flat-rate classifier-long." },
   "x-smart-escalations": { schema: { type: "integer", minimum: 0 }, description: "Successful Smart reviews billed at the flat escalation price." },
   "x-usage-cost-usd": { schema: { type: "string" }, description: "Customer charge in USD before credit rounding. Settlement may still be pending." },
   "x-billing-status": { schema: { type: "string", enum: ["pending", "settled", "refunded", "review"] }, description: "Workspace charge result. Present when a classifier_agent_ key is used." },
@@ -135,6 +136,14 @@ const TYPESAFE_QUESTION = {
 const TYPESAFE_ANSWER = {
   type: "object",
   properties: {
+    evidence: {
+      type: "array", maxItems: 3,
+      description: "Classifier Long only. Selected excerpts with Unicode code point offsets in the text or compact JSON state. The end is exclusive. An empty array indicates no selected support.",
+      items: { type: "object", required: ["text", "start", "end", "score"], properties: {
+        text: { type: "string" }, start: { type: "integer", minimum: 0 }, end: { type: "integer", minimum: 1 },
+        score: { type: "number", minimum: 0, maximum: 1, description: "Excerpt selection probability." },
+      } },
+    },
     unknown_probability: { type: "number", minimum: 0, maximum: 1, description: "Imajev's calibrated probability that none of the options applies." },
     abstained: { type: "boolean", description: "Imajev requests a handoff; do not act on the selected choice when true." },
   },
@@ -585,13 +594,14 @@ export const OPENAPI = {
         description:
           "Wire-compatible with TypeSafe's POST /v1/systemone. The official JavaScript and Python SDKs work unchanged when their base URL is https://classifier.dev. " +
           "Use any non-empty placeholder API key for anonymous per-IP limits, or a classifier_agent_ workspace key to use workspace quota, credits and usage history. Free workspaces have the public ceilings; Pro raises them 10x and Scale 100x. " +
+          `Use classifier-long with a funded workspace for 1 to ${CLASSIFIER_LONG_MAX_QUESTIONS} questions about a trace or document, up to 16 MiB of JSON. Each successful request costs $${CLASSIFIER_LONG_PRICE_USD}. See https://classifier.dev/docs#classifier-long. ` +
           "classifier.dev never forwards caller credentials to TypeSafe. Choice, Noul, Score, structured state, model aliases, usage, validation errors and request IDs retain TypeSafe's shapes. Quota is counted by named questions, not requests. Use imajev-4b with inline images for single-pass image decisions, including unknown_probability and abstained. Image requests are never retained for training. TypeSafe reference: https://docs.typesafe.ai/.",
         tags: ["classify"],
         security: [{ accountKey: [] }, {}],
         requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/TypeSafeSystemOneRequest" } } } },
         responses: {
           "200": {
-            description: "Typed System One answers and token usage. Imajev also reports abstention and calibrated unknown probability.",
+            description: "Typed System One answers and token usage. Classifier Long returns source evidence and reports packed tokens for information only. Imajev also reports abstention and calibrated unknown probability.",
             headers: { ...RATE_LIMIT_HEADERS, ...TYPESAFE_REQUEST_ID_HEADER, ...ACCOUNT_BILLING_HEADERS },
             content: { "application/json": { schema: { $ref: "#/components/schemas/TypeSafeSystemOneResponse" } } },
           },
@@ -601,9 +611,9 @@ export const OPENAPI = {
             content: { "application/json": { schema: { $ref: "#/components/schemas/TypeSafeValidationError" } } },
           },
           "401": { description: "The supplied classifier_agent_ workspace key is invalid or revoked.", content: { "application/json": { schema: { type: "object" } } } },
-          "402": { description: "The workspace balance cannot cover the provider reservation; TypeSafe is not called.", content: { "application/json": { schema: { type: "object" } } } },
+          "402": { description: "Classifier Long requires a funded workspace. The workspace must cover the reservation before the provider is called.", content: { "application/json": { schema: { type: "object" } } } },
           "403": { description: "The workspace key is inactive or the workspace cannot authorize usage.", content: { "application/json": { schema: { type: "object" } } } },
-          "413": { description: "The request body exceeds 1 MB.", content: { "application/json": { schema: { type: "object" } } } },
+          "413": { description: "The request body exceeds 16 MiB for classifier-long or 1 MB for other models.", content: { "application/json": { schema: { type: "object" } } } },
           "400": { description: "Unsupported model (bad_model), Smart tier on System One (bad_tier), invalid inline image (bad_image), or disabled image serving (images_unsupported).", content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } },
           "429": { description: "Request quota or image model capacity reached; Retry-After or Retry-After-Ms is preserved.", headers: { ...RATE_LIMIT_HEADERS, ...TYPESAFE_REQUEST_ID_HEADER, ...ACCOUNT_BILLING_HEADERS }, content: { "application/json": { schema: { type: "object" } } } },
           "502": { description: "The model could not be reached or returned an invalid response.", headers: ACCOUNT_BILLING_HEADERS, content: { "application/json": { schema: { type: "object", properties: { error: { type: "string" } } } } } },
@@ -620,7 +630,7 @@ export const OPENAPI = {
         security: [],
         responses: {
           "200": {
-            description: "Available TypeSafe models and the configured Imajev image model.",
+            description: "Available TypeSafe models and enabled classifier.dev models, including classifier-long when configured.",
             headers: TYPESAFE_REQUEST_ID_HEADER,
             content: { "application/json": { schema: { $ref: "#/components/schemas/TypeSafeModelsResponse" } } },
           },
@@ -1067,11 +1077,34 @@ export const OPENAPI = {
       },
       TypeSafeSystemOneRequest: {
         type: "object",
+        if: { properties: { model: { const: "classifier-long" } } },
+        then: {
+          additionalProperties: false,
+          properties: {
+            model: {}, share_data: {},
+            state: { anyOf: [
+              { type: "string", minLength: 1 }, { type: "object", minProperties: 1 }, { type: "array", minItems: 1 },
+            ] },
+            questions: {
+              type: "object", maxProperties: CLASSIFIER_LONG_MAX_QUESTIONS,
+              propertyNames: { minLength: 1, maxLength: 128 },
+              additionalProperties: {
+                type: "object", additionalProperties: false, required: ["instructions"],
+                properties: { type: {}, instructions: { type: "string", minLength: 1, maxLength: 4096 }, criteria: {} },
+                oneOf: [
+                  { properties: { type: { const: "noul" }, criteria: { type: "null" } } },
+                  { properties: { type: { const: "choice" }, criteria: { type: "object", minProperties: 2, maxProperties: 32, additionalProperties: { type: ["string", "null"] } } } },
+                  { properties: { type: { const: "score" }, criteria: { type: "array", minItems: 2, maxItems: 10, items: { type: "string", minLength: 1 } } } },
+                ],
+              },
+            },
+          },
+        },
         required: ["state", "model", "questions"],
         properties: {
           share_data: SHARING_SCHEMA,
           state: TYPESAFE_ENTRY,
-          model: { type: "string", description: "A TypeSafe name or alias returned by GET /v1/models, imajev-4b for image decisions, or jev-omni for decisions over text, an image, audio or video." },
+          model: { type: "string", description: "A TypeSafe name or alias returned by GET /v1/models, imajev-4b for image decisions, or jev-omni for decisions over text, an image, audio or video. Use classifier-long for nonempty text or structured state with named text questions. Omit Noul criteria, use 2 to 32 labels for Choice and 2 to 10 ordered text descriptions for Score. Classifier Long requests are excluded from training." },
           images: { type: "array", minItems: 1, maxItems: 2,
             items: { type: "string", pattern: "^data:image/(jpeg|png|webp);base64," },
             description: "Imajev-4B only: inline image bytes. Entire request is limited to 1 MB; no external URL fetches. Supports up to eight questions and 4096 processed tokens per question. Images and accompanying state are not retained for training." },
@@ -1454,7 +1487,7 @@ export const OPENAPI = {
     securitySchemes: {
       accountKey: {
         type: "http", scheme: "bearer",
-        description: "Workspace API key (classifier_agent_...) managed at /app/keys. Required for account reads; optional on classification and TypeSafe-compatible endpoints to use workspace quota and credits.",
+        description: "Workspace API key (classifier_agent_...) managed at /app/keys. Required for account reads and classifier-long. Other supported classification calls can use it for workspace quota and credits.",
       },
       partnerKey: {
         type: "http",
@@ -1572,6 +1605,7 @@ with a score. Labels scoring >= 0.7 are returned, most likely first;
 - [Authentication](https://classifier.dev/auth.md): anonymous access, Pro and partner keys
 - [Privacy](https://classifier.dev/privacy), [Terms](https://classifier.dev/terms), [About](https://classifier.dev/about), [Contact](https://classifier.dev/contact)
 - [Documentation](https://classifier.dev): full parameter list, tiers, limits
+- [Classifier Long](https://classifier.dev/docs#classifier-long): typed questions and evidence for agent traces and documents, funded workspaces only
 - [OpenAPI specification](https://classifier.dev/openapi.json): machine-readable, OpenAPI 3.1
 - [Benchmark](https://classifier.dev/benchmark): measured accuracy, calibration, cost and latency
 
@@ -1594,7 +1628,8 @@ per IP. IPv6 addresses share a /64. Smart requires paid workspace balance or
 an active paid subscription.
 Funded workspace keys use their balance and bypass the shared subsidy and
 proxy check; the default maximum request allowance is $10. Request bodies
-are limited to 1 MB for synchronous classification. One whole Jev document can
+allow 1 MB for synchronous classification or 16 MiB with the classifier-long
+model on POST /v1/systemone. One whole Jev document can
 be uploaded to POST /v1/classify as JSON or UTF-8 text/plain: up to 10M tokens
 and 100 MB. Large uploads return 202 with a status_url; poll with the same key.
 Prefer: respond-async requests this behavior at any size. No client splitting
