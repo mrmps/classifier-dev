@@ -1,3 +1,6 @@
+import { capabilities, readCapabilities } from "./capabilities";
+import { sql } from "./analytics-query";
+export { sql } from "./analytics-query";
 import { jevAttemptsQuery } from "./jev-observability";
 import { modelName } from "./model-analytics";
 import type { Env } from "./index";
@@ -11,21 +14,6 @@ const WINDOW_HOURS = 8; // three reports a day
  * deploy or maintain beyond this worker — and emails a plain-text summary.
  * Degrades to KV-only counts if Analytics Engine is unavailable.
  */
-export async function sql(env: Env, query: string, signal?: AbortSignal) {
-  const res = await fetch(
-    `https://api.cloudflare.com/client/v4/accounts/${env.CLOUDFLARE_ACCOUNT_ID}/analytics_engine/sql`,
-    {
-      method: "POST",
-      signal,
-      headers: { authorization: `Bearer ${env.CF_ANALYTICS_TOKEN}`, "content-type": "text/plain" },
-      body: query,
-    },
-  );
-  if (!res.ok) throw new Error(`AE ${res.status}: ${(await res.text()).slice(0, 200)}`);
-  const j = (await res.json()) as { data?: Record<string, unknown>[] };
-  return j.data ?? [];
-}
-
 const num = (v: unknown) => Number(v ?? 0);
 const pad = (s: string, n: number) => s.padEnd(n).slice(0, n);
 
@@ -282,6 +270,27 @@ export async function dailyReport(
   if (aeError) {
     lines.push(`(analytics unavailable: ${aeError})`, "");
   }
+
+  lines.push("CUSTOMER REQUEST SUCCESS · 99.95% target over 30 days",
+    "  Sampled estimates from available tagged requests. Synthetic checks excluded.");
+  try {
+    const [month, day] = await Promise.all([readCapabilities(env, 30 * 1440), readCapabilities(env, 1440)]);
+    for (const [id, name] of Object.entries(capabilities)) {
+      const row = month.find(r => r.id === id);
+      const recent = day.find(r => r.id === id);
+      if (!row || !(row.successful + row.failed)) {
+        lines.push(`  ${name} · no requests`);
+        continue;
+      }
+      const total = row.successful + row.failed;
+      const success = row.successful / total;
+      lines.push(`  ${name} · ${(success * 100).toFixed(3)}% of ${total} requests${success < 0.9995 ? " · below target" : ""}`);
+      if (recent) lines.push(`    24h · $${recent.usd.toFixed(4)} estimated spend · p50/p95/p99 ${recent.p50_ms}/${recent.p95_ms}/${recent.p99_ms}ms · ${recent.fallback_count} fallbacks · ${recent.escalation_failed} failed escalations`);
+    }
+  } catch {
+    lines.push("  Customer reliability and spend estimates unavailable.");
+  }
+  lines.push("");
 
   lines.push("JEV ROUTING", `  gateway: ${env.AI_GATEWAY_DISABLED === "true" ? "disabled (TypeSafe direct)" : env.AI_GATEWAY_API_KEY ? "enabled" : "not configured"}`);
   if (env.JEV_AE) {

@@ -147,7 +147,7 @@ try {
     assert.equal(received, 4);
     assert.equal(events.at(-1)?.blobs[3], "502");
     const beforeProbe = events.length;
-    env.MONITOR_KEY_SHA256 = await hashToken(key);
+    env.MONITOR_KEY_SHA256 = [await hashToken("other-probe"), await hashToken(key)].join(",");
     invalid = false;
     const probe = await send(body);
     assert.equal(probe.response.status, 200);

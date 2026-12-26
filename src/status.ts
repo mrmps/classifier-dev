@@ -78,12 +78,13 @@ function bounds(cutoff: Date, minutes: number) {
 }
 function requestQuery(cutoff: Date, minutes: number, history: boolean) {
   return `SELECT ${history ? "toStartOfInterval(timestamp, INTERVAL '15' MINUTE) AS bucket," : ""}
-    ${history ? "" : "blob12 AS capability,"} blob4 AS status, blob7 AS reason, double5 AS failed_per_request, double15 AS escalated_per_request, sum(_sample_interval) AS requests,
+    ${history ? "" : "blob12 AS capability,"} blob4 AS status, blob7 AS reason, double5 AS failed_per_request, double15 AS escalated_per_request,
+    double16 AS provider_auth, double17 AS provider_quota, sum(_sample_interval) AS requests,
     sum(double2 * _sample_interval) AS ms_sum,
     sum(double5 * _sample_interval) AS escalation_failed,
     sum(double15 * _sample_interval) AS escalated, max(timestamp) AS latest
     FROM classifier_events WHERE ${bounds(cutoff, minutes)}
-    GROUP BY ${history ? "bucket, " : "capability, "}status, reason, failed_per_request, escalated_per_request`;
+    GROUP BY ${history ? "bucket, " : "capability, "}status, reason, failed_per_request, escalated_per_request, provider_auth, provider_quota`;
 }
 function chatQuery(cutoff: Date, minutes: number, history: boolean) {
   return `SELECT ${history ? "toStartOfInterval(timestamp, INTERVAL '15' MINUTE) AS bucket," : ""}
@@ -109,6 +110,7 @@ function component(
     const error = chat
       ? row.outcome === "failed" || row.outcome === "unavailable"
       : /^5\d\d$/.test(String(row.status)) ||
+        n(row.provider_auth) > 0 || n(row.provider_quota) > 0 ||
         (row.status === "429" &&
           providerLimits.includes(String(row.reason)));
     if (ok) successful += count;

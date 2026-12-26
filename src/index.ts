@@ -84,6 +84,7 @@ export interface Env extends MediaEnv, LayaEnv, SpendingEnv, ImajevEnv, JevomniE
   ENTERPRISE_API_KEY?: string;
   /** Dedicated operator credential for bulk agent work; independent of enterprise callers. */
   AGENT_API_KEY?: string;
+  WORKER_REVISION?: string;
   MONITOR_KEY_SHA256?: string;
   BETTER_STACK_WEBHOOK_URL?: string;
   RESEND_API_KEY: string;
@@ -1559,7 +1560,7 @@ const worker = {
           models: { fast: "jev (TypeSafe)", smart: `jev + ${TIERS.smart.chain[0].model}` },
         } : base,
         200,
-        { "cache-control": "no-store" },
+        { "cache-control": "no-store", ...(env.WORKER_REVISION && { "x-classifier-revision": env.WORKER_REVISION }) },
       );
     }
     // The official TypeSafe clients can point their base URL at classifier.dev

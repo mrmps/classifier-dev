@@ -27,6 +27,7 @@ export async function accountApi(request: Request, env: AppEnv & Env, ctx: Execu
   }
   if (!response) return null;
   const headers = new Headers(response.headers);
+  if (env.WORKER_REVISION) headers.set("x-classifier-revision", env.WORKER_REVISION);
   headers.set("access-control-allow-origin", "*");
   const exposed = headers.get("access-control-expose-headers");
   headers.set("access-control-expose-headers", [exposed, "Location", "Retry-After", "x-request-id", "x-billing-status", "x-billed-input-tokens", "x-smart-escalations", "x-usage-cost-usd"].filter(Boolean).join(", "));

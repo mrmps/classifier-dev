@@ -24,8 +24,12 @@ async function payload(name) {
     return { model: "gemini-decision-2", state: "", [name === "image" ? "images" : "media"]: [`data:${type};base64,${bytes.toString("base64")}`],
       questions: choice(labels, "Which label fits best?") };
   }
-  return { input: "I was charged twice for one invoice", labels: ["billing issue", "technical issue"],
-    tier: name === "smart" ? "smart" : "fast", share_data: false };
+  if (name === "smart") {
+    return { items: ["Invoice costs $15. Two transactions for 700 and 800 cents are on my statement."],
+      dimensions: { charge: ["overpaid", "paid correct amount", "underpaid"] }, tier: "smart", share_data: false };
+  }
+  return { items: ["I was charged twice for one invoice"], dimensions: { team: ["billing issue", "technical issue"] },
+    tier: "fast", share_data: false };
 }
 
 function validate(name, body, data, headers) {
@@ -40,8 +44,13 @@ function validate(name, body, data, headers) {
     } else if (data.usage.output_tokens !== 0) return "schema";
   } else {
     if (data.tier !== body.tier || data.results?.length !== 1) return "schema";
-    if (data.results[0].label !== "billing issue") return "label";
-    if (data.usage.escalation_failed || data.usage.fallback) return "fallback";
+    if (data.usage.fallback !== 0) return "fallback";
+    const fields = data.results[0].dimensions;
+    if (name === "smart") {
+      if (data.usage.escalation_failed || data.usage.escalated !== 1 || fields?.charge?.escalated !== true) return "escalation";
+      return fields.charge.label === "paid correct amount" ? "" : "label";
+    }
+    if (fields?.team?.label !== "billing issue") return "label";
     if (name !== "billing") return "";
   }
 
@@ -57,11 +66,14 @@ export async function check(name) {
   if (!names.includes(name)) throw Error("Unknown uptime check");
   const start = performance.now();
   let status = 0;
-  const result = code => ({ name, ok: !code, status, code, ms: Math.round(performance.now() - start) });
-  const key = process.env.CLASSIFIER_MONITOR_KEY;
+  const context = {};
+  const result = code => ({ name, ok: !code, status, code, ...context, ms: Math.round(performance.now() - start) });
+  const key = (name === "smart" && process.env.CLASSIFIER_SMART_MONITOR_KEY) || process.env.CLASSIFIER_MONITOR_KEY;
   if (name !== "health" && !key) return result("missing_key");
   const signal = AbortSignal.timeout(name === "long" ? 60_000 : 30_000);
   async function request(path, body, auth = true) {
+    context.path = path;
+    status = 0;
     const response = await fetch("https://classifier.dev" + path, {
       method: body ? "POST" : "GET", signal, redirect: "manual",
       headers: { "user-agent": "classifier-uptime/1.0", ...(body && { "content-type": "application/json" }),
@@ -69,6 +81,10 @@ export async function check(name) {
       body: JSON.stringify(body),
     });
     status = response.status;
+    const revision = response.headers.get("x-classifier-revision");
+    const requestId = response.headers.get("x-request-id");
+    if (/^[a-f0-9]{12}$/.test(revision)) context.revision = revision;
+    if (/^[a-f0-9-]{36}$/.test(requestId)) context.requestId = requestId;
     return response;
   }
 
@@ -82,8 +98,10 @@ export async function check(name) {
     const body = ["dashboard", "health"].includes(name) ? undefined : await payload(name);
     const path = name === "health" ? "/v1/health" : name === "dashboard" ? "/v1/account/balance"
       : body.model ? "/v1/systemone" : "/v1/classify";
+    if (body) context.route = body.model ?? body.tier;
     const response = await request(path, body, name !== "health");
     const data = await response.json().catch(() => null);
+    if (typeof data?.model === "string" && /^[a-z0-9._/-]{1,100}$/i.test(data.model)) context.model = data.model;
     if (status !== 200) return result(typeof data?.code === "string" && /^[a-z_]{1,64}$/.test(data.code) ? data.code : "http");
     if (name === "health") return result(data?.ok === true && data.service === "classifier.dev" ? "" : "schema");
     if (name === "dashboard") return result(data?.exact === true && data.currency === "USD" ? "" : "schema");

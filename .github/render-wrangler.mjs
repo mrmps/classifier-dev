@@ -46,5 +46,8 @@ if (leftover) {
   process.exit(1);
 }
 
+if (/^[a-f0-9]{40}$/.test(process.env.GITHUB_SHA ?? "")) {
+  toml = toml.replace("[vars]", `[vars]\nWORKER_REVISION = "${process.env.GITHUB_SHA.slice(0, 12)}"`);
+}
 writeFileSync("wrangler.toml", toml);
 console.log("wrangler.toml written from wrangler.example.toml");

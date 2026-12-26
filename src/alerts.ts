@@ -155,6 +155,12 @@ async function checkCapabilities(env: Env, alerts: Alert[], observed: Set<string
         `${row.failed} of ${total} requests failed. Provider auth errors ${row.provider_auth_errors}, quota errors ${row.provider_quota_errors}. Check provider credentials, limits and recent deployments.`,
         !row.successful || row.provider_auth_errors > 0);
     }
+    if (row.id === "smart") {
+      if (row.escalated > 0) observed.add(prefix + "escalation");
+      if (row.escalation_failed > 0)
+        add("escalation", "could not complete reasoning",
+          `${row.escalation_failed} of ${row.escalation_failed + row.escalated} escalations failed. Check the reasoning provider and spending limits.`);
+    }
     if (row.fallback_count >= 3 && row.fallback_count / total >= 0.05)
       add("fallback", "is using fallback", `${row.fallback_count} of ${total} requests used fallback. Check primary provider availability.`);
     const limit = row.id === "long" ? 60000 : row.id === "fast" ? 3000 : 10000;

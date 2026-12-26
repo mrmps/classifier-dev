@@ -189,6 +189,7 @@ jobs:
       # chunklaya_unavailable or jevomni_unavailable.
       - name: Deploy
         env:
+          CLASSIFIER_SMART_MONITOR_KEY: ${{ secrets.CLASSIFIER_SMART_MONITOR_KEY }}
           CLASSIFIER_MONITOR_KEY: ${{ secrets.CLASSIFIER_MONITOR_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -204,14 +205,15 @@ jobs:
           node --input-type=module -e '
             import { writeFileSync } from "node:fs";
             import { createHash } from "node:crypto";
-            const MONITOR_KEY_SHA256 = createHash("sha256").update(process.env.CLASSIFIER_MONITOR_KEY).digest("hex");
+            const MONITOR_KEY_SHA256 = [process.env.CLASSIFIER_MONITOR_KEY, process.env.CLASSIFIER_SMART_MONITOR_KEY]
+              .filter(Boolean).map(key => createHash("sha256").update(key).digest("hex")).join(",");
             const { DATABASE_URL, CLASSIFIER_LONG_URL, CLASSIFIER_LONG_KEY, CHUNKLAYA_URL, CHUNKLAYA_TOKEN, JEVOMNI_URL, JEVOMNI_TOKEN, MARKET_DATABASE_URL, SPONSORED_CLASSIFICATION_WORKSPACE_ID } = process.env;
             writeFileSync(process.env.RUNNER_TEMP + "/classifier-secrets.json",
               JSON.stringify({ DATABASE_URL, MONITOR_KEY_SHA256,
                 ...(CLASSIFIER_LONG_URL && CLASSIFIER_LONG_KEY ? { CLASSIFIER_LONG_URL, CLASSIFIER_LONG_KEY } : {}),
                 ...(CHUNKLAYA_URL && CHUNKLAYA_TOKEN ? { CHUNKLAYA_URL, CHUNKLAYA_TOKEN } : {}), ...(JEVOMNI_URL && JEVOMNI_TOKEN ? { JEVOMNI_URL, JEVOMNI_TOKEN } : {}), ...(MARKET_DATABASE_URL ? { MARKET_DATABASE_URL } : {}), SPONSORED_CLASSIFICATION_WORKSPACE_ID: SPONSORED_CLASSIFICATION_WORKSPACE_ID || "" }), { mode: 0o600 });
           '
-          unset CLASSIFIER_MONITOR_KEY
+          unset CLASSIFIER_MONITOR_KEY CLASSIFIER_SMART_MONITOR_KEY
           npx wrangler deploy --message "$RELEASE" --secrets-file "$RUNNER_TEMP/classifier-secrets.json"
 
       - name: Verify production capabilities and restore confirmed regressions
