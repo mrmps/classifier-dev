@@ -112,6 +112,7 @@ try {
   let received = 0;
   globalThis.fetch = (async (url: string, init: RequestInit) => {
     assert.equal(url, "https://generativelanguage.googleapis.com/v1beta/decisions");
+    assert.equal(init.redirect, "manual");
     const headers = new Headers(init.headers);
     assert.equal(headers.get("x-goog-api-key"), "test-decision-key");
     assert.equal(headers.has("authorization"), false);
