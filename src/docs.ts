@@ -65,6 +65,40 @@ export const URL_CLASSIFICATION = `SCRAPE AND CLASSIFY A URL
   are not stored in the usage ledger. MCP accepts url and include on
   classify_texts, classify_dimensions and classify_multi_label.`;
 
+export const MEDIA_DIRECTORY = `CLASSIFY A DIRECTORY
+
+  Give your agent a folder of photos, audio and video. Set CLASSIFY_API_KEY
+  from https://classifier.dev/app/keys and run this in the parent directory.
+
+    npx classifier-dev wolf,other --dir ./field --json
+
+  Each line of JSON gives a relative path, label and confidence or a file
+  error. Save the results to build a playlist or a video edit. Originals
+  stay in place. Only choose folders you can upload to classifier.dev.
+  Each supported file in the tree gets a separate Gemini Decision 2 request.
+  Hidden entries and symlinks are skipped. Four requests can run at once
+  by default. Change this with --concurrency.
+
+  Install FFmpeg for conversion. For long recordings, ask for a decision
+  every 15 seconds. Each clip gets its own request and time range.
+
+    npx classifier-dev speech,music,silence --dir ./tapes --segment-seconds 15 --json
+
+  Node.js (npm install classifier-dev)
+
+    import { classifyDirectory } from "classifier-dev"
+    for await (const row of classifyDirectory("./field", ["wolf", "other"])) {
+      console.log(row.path, row.error ?? row.label)
+    }
+
+  Python (classifier-dev 0.2.0)
+
+    from classifier_dev import classify_directory
+    for row in classify_directory("./field", ["wolf", "other"]):
+        print(row.path, row.error or row.label)
+
+  Go examples at https://github.com/mrmps/classifier-dev/tree/main/sdk/go`;
+
 export const CLASSIFIER_LONG_DOC = `CLASSIFIER LONG
 
   Ask up to ${CLASSIFIER_LONG_MAX_QUESTIONS} questions about one agent trace or document. Send up to
@@ -191,6 +225,9 @@ TYPESAFE SDK COMPATIBILITY
   Do not put a real TypeSafe API key here: classifier.dev never forwards caller
   credentials. GET /v1/models is public and does not spend quota or credits.
   The corresponding HTTP resources are POST /v1/systemone and GET /v1/models.
+
+${MEDIA_DIRECTORY}
+
 
 ${CLASSIFIER_LONG_DOC}
 

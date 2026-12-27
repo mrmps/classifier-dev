@@ -1,13 +1,52 @@
 # classifier-dev (Python)
 
-The official [classifier.dev](https://classifier.dev) client for zero-shot text
-classification with calibrated confidence. Fast works without an API key.
+The official [classifier.dev](https://classifier.dev) client for zero-shot text, image,
+audio and video classification. Fast text works without an API key.
 The SDK uses the standard library.
 
-    pip install "classifier-dev @ git+https://github.com/mrmps/classifier-dev.git@python-v0.1.0#subdirectory=sdk/python"
+    pip install "classifier-dev @ git+https://github.com/mrmps/classifier-dev.git@python-v0.2.0#subdirectory=sdk/python"
 
 Requires Git. Installs the tagged Python release from GitHub; the SDK has no
 runtime dependencies.
+
+## Classify a folder
+
+Set `CLASSIFY_API_KEY` or `CLASSIFIER_API_KEY`, or call the same method on
+`Client(api_key=...)`. Each supported file is uploaded in a separate billable
+Gemini Decision 2 request. File paths stay local.
+
+```python
+from classifier_dev import classify_directory
+
+for row in classify_directory(
+    "./inbox", ["refund", "bug", "praise", "other"],
+    instructions="What does this customer need?", concurrency=4,
+):
+    if row.error:
+        print(row.path, row.error.code, str(row.error))
+        continue
+    print(row.path, row.label, row.confidence, row.usage)
+```
+
+Results arrive in completion order with relative POSIX paths. Use 2–255 distinct
+labels, 1–32 concurrent workers (default 4), and `recursive=False` to limit the
+scan to the top directory. Dotfiles, dot directories, symlinks and unsupported
+extensions are skipped. A failed file returns an error so the rest can finish.
+
+On POSIX systems the scanner opens files relative to pinned directory handles.
+On Windows, it checks directory links and file identity around each open, but
+these checks are not atomic. Only scan trusted directories on Windows.
+Conversion uses a private temporary copy, so allow disk space for each
+concurrent input and its converted output.
+
+JPEG, PNG, WebP, GIF, WAV, MP3, M4A, AAC, OGG, Opus, FLAC, MP4 and WebM
+files up to 665,000 bytes are sent unchanged. Install `ffmpeg` and `ffprobe` on
+your PATH for larger inputs or BMP, AIFF, MOV, MKV and AVI. When `row.converted`
+is true, the SDK made a temporary JPEG, mono AAC or 4 fps MP4 with optional
+mono audio. Conversion reduces detail and preserves the clip duration.
+Split clips that cannot fit into shorter files. Originals are never modified.
+
+## Classify text
 
 ```python
 from classifier_dev import classify

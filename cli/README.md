@@ -1,7 +1,7 @@
 # classify
 
-The [classifier.dev](https://classifier.dev) CLI. Sort text into your own labels
-from the shell. Fast works without an API key and accepts up to 1,000 lines per
+The [classifier.dev](https://classifier.dev) CLI. Sort text, images, audio and video into
+your own labels from the shell or Node.js. Text classification with Fast works without an API key and accepts up to 1,000 lines per
 request. Single-label answers include calibrated confidence when available.
 Multi-label answers carry a score per label.
 
@@ -23,9 +23,59 @@ One line per input, in input order: `label`, `confidence`, `text`, tab-separated
 everything the API returns; `--quiet` gives labels only; `--count` gives a
 histogram.
 
+## Classify a directory
+
+Set `CLASSIFY_API_KEY` to your workspace key. Give Gemini Decision 2 between
+2 and 255 labels and, optionally, a question.
+
+    classify wolf,bear,bison,bird,other --dir recordings -i "Which animal can you see or hear?" --json > labels.jsonl
+    classify speech,music,silence --file interview.mp4 --segment-seconds 15 --json
+
+The CLI recursively uploads one supported file per request, with four requests
+in flight by default. It skips hidden entries, symlinks and unrelated extensions.
+Files on disk are unchanged. Each JSON line has a relative `path`, `label`,
+`confidence`, `scores`, token `usage`, `cost_usd` (null if unavailable) and
+`converted`. File, directory and clip errors produce a row with `path` and `error`.
+The CLI continues in directory order and exits 1 if any item failed.
+Authentication, billing and daily quota errors stop new uploads.
+The client retries transport failures up to twice with the same idempotency
+key. If the service already admitted the upload, a duplicate request error
+can occur instead of a second charge.
+
+- JPEG, PNG, WebP, GIF, WAV, MP3, M4A, AAC, OGG, Opus, FLAC, MP4 and WebM
+  up to 665,000 bytes upload as-is, including any embedded metadata.
+- Install FFmpeg with ffprobe for BMP, MOV, MKV, AVI, AIF/AIFF, larger files
+  and segmentation. Allow temporary disk space for a private copy of each
+  input being converted. Conversion is lossy. Images become JPEG, audio becomes
+  mono AAC, and video becomes MP4 at 4 fps with the first audio track if
+  present. Oversized GIF and WebP require manual conversion.
+- `--segment-seconds 15` splits audio and video into consecutive 15-second
+  requests, including the final partial clip. Each decision includes
+  `start_seconds` and `end_seconds`. Images still produce one result. Each
+  clip is billed separately. Files that cannot fit return errors.
+
+### Node.js
+
+Install with `npm install classifier-dev`. Node.js 18+ and ESM required.
+
+```js
+import { classifyDirectory } from "classifier-dev";
+
+const labels = ["speech", "music", "silence"];
+for await (const row of classifyDirectory("recordings", labels, { segmentSeconds: 15 })) {
+  if ("error" in row) console.error(row.path, row.error);
+  else console.log(row.path, row.start_seconds, row.label, row.confidence);
+}
+```
+
+`await classifyFile(path, labels, options)` returns a single decision or throws.
+`classifySegments(path, labels, { segmentSeconds: 15 })` streams clips of one
+file. All three accept `apiKey`, `endpoint`, `instructions` and `timeoutMs`.
+Use `concurrency` to tune directory or clip processing.
+
 ## Training-data sharing
 
-Synchronous requests are retained for training and operator review by default,
+Synchronous text requests are retained for training and operator review by default,
 with doubled classification quotas. Use `--no-share-data` on every invocation
 to opt out and use standard quotas:
 
@@ -34,7 +84,7 @@ to opt out and use standard quotas:
 `--share-data` explicitly enables sharing. Contribute only content you have
 permission to share. Redaction is best effort, records are retained until
 deleted, and billing is unchanged. Read the [privacy policy](https://classifier.dev/privacy).
-Background `--document` jobs do not participate.
+Media and background `--document` jobs do not participate.
 
 ## One whole document
 
@@ -51,7 +101,7 @@ Interrupting the CLI does not cancel accepted work; stderr includes its job ID.
 
 ## Built for agents
 
-The confidence is calibrated (on a six-way emotion set, answers at ≥ 0.9 were
+Text confidence is calibrated (on a six-way emotion set, answers at ≥ 0.9 were
 right 82% of the time; below 0.5, 29%), so the useful move is to trust the sure
 ones and look at the rest yourself:
 
@@ -77,6 +127,10 @@ exit code 1.
         --no-share-data       opt out of training-data retention
         --share-data          explicitly enable sharing (default)
     -i, --instructions <text>  extra criteria
+        --dir <path>           upload a directory of media recursively
+        --file <path>          upload one media file
+        --segment-seconds <n>  classify consecutive audio/video clips
+        --concurrency <n>      simultaneous media requests, 1–32 (default 4)
         --document <file>      one whole UTF-8 document (funded workspace)
     -r, --review <t>           print only inputs with confidence below t
     -c, --count                label histogram instead of rows
@@ -94,7 +148,7 @@ request, default 180), `CLASSIFY_NO_PROGRESS`, and
 
 ## What it refuses to do quietly
 
-An answer from the API that is short, empty, or in the wrong shape stops the
+For text, an answer from the API that is short, empty, or in the wrong shape stops the
 run with exit 1 rather than printing fewer rows. Every retry — rate limit,
 upstream error, network — is announced on stderr, and a timed-out request is
 retried once, not five times. With `--smart`, answers the reasoning model could

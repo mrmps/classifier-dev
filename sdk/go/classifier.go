@@ -1,5 +1,5 @@
-// Package classifier is the official Go client for classifier.dev: zero-shot
-// text classification over plain HTTP, no API key.
+// Package classifier is the official Go client for classifier.dev. Fast text
+// classification works without a key. Media requires a funded workspace key.
 //
 //	results, err := classifier.Classify(ctx, []string{"the app crashes", "love it"}, []string{"bug", "praise"})
 //	// results[0].Label == "bug", results[0].Confidence ~ 0.99
@@ -26,7 +26,7 @@ type Client struct {
 	BaseURL string
 	// HTTPClient defaults to http.DefaultClient.
 	HTTPClient *http.Client
-	// APIKey is optional: a partner key that lifts the per-IP limits.
+	// APIKey authorizes paid requests. Optional for Fast text.
 	APIKey string
 }
 
@@ -80,22 +80,7 @@ func (e *Error) Error() string {
 	return fmt.Sprintf("classifier.dev: %s (%s, HTTP %d)", e.Message, e.Code, e.Status)
 }
 
-// Classify sends one request. Inputs: 1-1,000 texts; labels: 2-100 names.
-func (c *Client) Classify(ctx context.Context, req Request) (*Response, error) {
-	if len(req.Inputs) == 0 || len(req.Inputs) > 1000 {
-		return nil, errors.New("classifier.dev: inputs must hold 1 to 1,000 texts")
-	}
-	if len(req.Labels) < 2 || len(req.Labels) > 100 {
-		return nil, errors.New("classifier.dev: labels must hold 2 to 100 names")
-	}
-	if req.MaxLabels < 0 {
-		return nil, errors.New("classifier.dev: max_labels must be a whole number above 0")
-	}
-	// The API treats max_labels as a multi-label request even when the caller
-	// omitted multi. Make the response contract match what was sent.
-	if req.MaxLabels > 0 {
-		req.Multi = true
-	}
+func (c *Client) post(ctx context.Context, path string, req any) ([]byte, error) {
 	base := c.BaseURL
 	if base == "" {
 		base = "https://classifier.dev"
@@ -108,12 +93,12 @@ func (c *Client) Classify(ctx context.Context, req Request) (*Response, error) {
 	if err != nil {
 		return nil, err
 	}
-	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, base+"/v1/classify", bytes.NewReader(body))
+	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, base+path, bytes.NewReader(body))
 	if err != nil {
 		return nil, err
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
-	httpReq.Header.Set("User-Agent", "classifier-dev-go/0.1.0")
+	httpReq.Header.Set("User-Agent", "classifier-dev-go/0.2.0")
 	if c.APIKey != "" {
 		httpReq.Header.Set("Authorization", "Bearer "+c.APIKey)
 	}
@@ -133,6 +118,29 @@ func (c *Client) Classify(ctx context.Context, req Request) (*Response, error) {
 			e.RetryAfter = time.Duration(s) * time.Second
 		}
 		return nil, e
+	}
+	return raw, nil
+}
+
+// Classify sends one request. Inputs: 1-1,000 texts; labels: 2-100 names.
+func (c *Client) Classify(ctx context.Context, req Request) (*Response, error) {
+	if len(req.Inputs) == 0 || len(req.Inputs) > 1000 {
+		return nil, errors.New("classifier.dev: inputs must hold 1 to 1,000 texts")
+	}
+	if len(req.Labels) < 2 || len(req.Labels) > 100 {
+		return nil, errors.New("classifier.dev: labels must hold 2 to 100 names")
+	}
+	if req.MaxLabels < 0 {
+		return nil, errors.New("classifier.dev: max_labels must be a whole number above 0")
+	}
+	// The API treats max_labels as a multi-label request even when the caller
+	// omitted multi. Make the response contract match what was sent.
+	if req.MaxLabels > 0 {
+		req.Multi = true
+	}
+	raw, err := c.post(ctx, "/v1/classify", req)
+	if err != nil {
+		return nil, err
 	}
 	var out Response
 	if err := json.Unmarshal(raw, &out); err != nil {
