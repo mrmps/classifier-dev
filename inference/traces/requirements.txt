@@ -1,0 +1,5 @@
+-r media-requirements.txt
+fastapi==0.168.5
+uvicorn==0.58.0
+httpx==0.29.0
+tiktoken==0.14.0

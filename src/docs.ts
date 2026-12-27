@@ -99,7 +99,43 @@ export const MEDIA_DIRECTORY = `CLASSIFY A DIRECTORY
 
   Go examples at https://github.com/mrmps/classifier-dev/tree/main/sdk/go`;
 
-export const CLASSIFIER_LONG_DOC = `CLASSIFIER LONG
+export const CLASSIFIER_LONG_DOC = `TRACE CLASSIFICATION
+
+  POST /v1/traces accepts an ordered array, a JSON object or text, including
+  ATIF rows. Use a workspace key. Include the bytes of each referenced file.
+  The service never follows URLs or opens paths in the supplied trace.
+
+    curl https://classifier.dev/v1/traces \\
+      -H "Authorization: Bearer $CLASSIFIER_API_KEY" \\
+      -H "Content-Type: application/json" \\
+      -d '{"trace":[{"role":"tool","content":"Build failed. See log."}],
+           "attachments":[{"id":"log","name":"build.txt",
+             "mime_type":"text/plain","data":"ZXhpdCBjb2RlIDE="}],
+           "questions":{"build":{"type":"choice","instructions":"Did the build pass?",
+             "criteria":{"yes":null,"no":null,"unknown":"No evidence"}}}}'
+
+  Send 1 to 8 choice questions, each up to 3,800 characters with 2 to 31
+  labels. Use a unique id per file and raw base64 for data. Reference the id
+  with attachment_id. ATIF urn:sha256 references match the decoded bytes.
+  Maximum 100 MB of JSON including base64, 10 million cl100k text tokens
+  after extraction and 256 attachments. Each attachment may be up to 32 MiB.
+  The parser bounds output per file to 64 parts or 24 MiB. Up to 256 media
+  parts and 100 MB of decoded media data URLs across the request.
+
+  Screenshots are tiled as needed. PDFs contribute text and rendered pages.
+  Office files contribute text and supported embedded images without layout.
+  Large recordings use sampled frames and audio segments. Text offsets are
+  Unicode code points into compact JSON or extracted part text. An action
+  index citation is a derived preview with zero-based message numbers.
+  Inspect coverage.gaps and nullable choices before accepting a result.
+  Complete coverage means no detected input gaps. Models can miss evidence.
+
+  Keep the connection open. Each successful classifier-long window and
+  reduction costs $${CLASSIFIER_LONG_PRICE_USD}. Media calls use Gemini Decision
+  pricing. Successful calls remain billed if a later call fails. Retry only
+  if you accept additional charges. Trace inputs are excluded from training.
+
+CLASSIFIER LONG
 
   Ask up to ${CLASSIFIER_LONG_MAX_QUESTIONS} questions about one agent trace or document. Send up to
   16 MiB of UTF-8 JSON to POST /v1/systemone with model "classifier-long".

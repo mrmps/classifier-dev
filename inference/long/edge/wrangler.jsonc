@@ -10,7 +10,14 @@
     "image": "../Dockerfile",
     "max_instances": 1,
     "instance_type": "standard-3"
+  }, {
+    "class_name": "TraceInference",
+    "image": "../../traces/Dockerfile",
+    "max_instances": 1,
+    "instance_type": "standard-3"
   }],
-  "durable_objects": { "bindings": [{ "class_name": "LongInference", "name": "INFERENCE" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LongInference"] }]
+  "durable_objects": { "bindings": [{ "class_name": "LongInference", "name": "INFERENCE" },
+    { "class_name": "TraceInference", "name": "TRACES" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LongInference"] },
+    { "tag": "v2", "new_sqlite_classes": ["TraceInference"] }]
 }
