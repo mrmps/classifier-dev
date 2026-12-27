@@ -69,22 +69,32 @@ func (c *Client) ClassifyDirectory(ctx context.Context, root string, req Directo
 	if strings.TrimSpace(req.Instructions) == "" {
 		req.Instructions = "Which label best describes this file?"
 	}
-	root, err := filepath.Abs(root)
+	before, err := os.Lstat(filepath.Clean(root))
 	if err != nil {
 		return nil, err
 	}
+	if !before.IsDir() {
+		return nil, errors.New("classifier.dev: expected a directory, not a file or symlink")
+	}
+	tree, err := os.OpenRoot(filepath.Clean(root))
+	if err != nil {
+		return nil, err
+	}
+	defer tree.Close()
+	if current, err := tree.Stat("."); err != nil || !os.SameFile(before, current) {
+		return nil, errors.New("classifier.dev: directory changed before discovery")
+	}
+
 	rows := []FileResult{}
-	err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+	var originals []fs.FileInfo
+	err = fs.WalkDir(tree.FS(), ".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		if path == root {
-			if !d.IsDir() {
-				return errors.New("classifier.dev: expected a directory, not a file or symlink")
-			}
+		if path == "." {
 			return nil
 		}
 		if strings.HasPrefix(d.Name(), ".") {
@@ -96,11 +106,14 @@ func (c *Client) ClassifyDirectory(ctx context.Context, root string, req Directo
 		if !d.Type().IsRegular() || mediaTypes[strings.ToLower(filepath.Ext(path))] == "" {
 			return nil
 		}
-		rel, err := filepath.Rel(root, path)
+		info, err := tree.Lstat(path)
 		if err != nil {
 			return err
 		}
-		rows = append(rows, FileResult{Path: filepath.ToSlash(rel)})
+		if info.Mode().IsRegular() {
+			rows = append(rows, FileResult{Path: path})
+			originals = append(originals, info)
+		}
 		return nil
 	})
 	if err != nil {
@@ -108,14 +121,18 @@ func (c *Client) ClassifyDirectory(ctx context.Context, root string, req Directo
 	}
 
 	var wg sync.WaitGroup
-	jobs := make(chan *FileResult)
+	type job struct {
+		row      *FileResult
+		original fs.FileInfo
+	}
+	jobs := make(chan job)
 	for range min(req.Concurrency, len(rows)) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			for row := range jobs {
-				if err := c.classifyFile(ctx, filepath.Join(root, row.Path), req.Instructions, criteria, row); err != nil {
-					row.Error = err.Error()
+			for j := range jobs {
+				if err := c.classifyFile(ctx, tree, j.original, req.Instructions, criteria, j.row); err != nil {
+					j.row.Error = err.Error()
 				}
 			}
 		}()
@@ -126,7 +143,7 @@ dispatch:
 		case <-ctx.Done():
 			rows = rows[:i]
 			break dispatch
-		case jobs <- &rows[i]:
+		case jobs <- job{&rows[i], originals[i]}:
 		}
 	}
 	close(jobs)
@@ -160,15 +177,30 @@ var mediaTypes = map[string]string{
 	".avi":  "video/x-msvideo",
 }
 
-func (c *Client) classifyFile(ctx context.Context, path, instructions string, criteria map[string]string, row *FileResult) error {
-	info, err := os.Lstat(path)
+func (c *Client) classifyFile(ctx context.Context, tree *os.Root, original fs.FileInfo, instructions string, criteria map[string]string, row *FileResult) error {
+	current, err := tree.Lstat(row.Path)
 	if err != nil {
 		return err
+	}
+	if !current.Mode().IsRegular() || !os.SameFile(original, current) {
+		return errors.New("file changed since discovery")
+	}
+	file, err := tree.Open(row.Path)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil {
+		return err
+	}
+	if !os.SameFile(original, info) {
+		return errors.New("file changed during open")
 	}
 	if !info.Mode().IsRegular() || info.Size() == 0 {
 		return errors.New("expected a nonempty regular file")
 	}
-	ext := strings.ToLower(filepath.Ext(path))
+	ext := strings.ToLower(filepath.Ext(row.Path))
 	needsConversion := false
 	switch ext {
 	case ".mov", ".mkv", ".avi", ".aif", ".aiff", ".bmp":
@@ -181,18 +213,18 @@ func (c *Client) classifyFile(ctx context.Context, path, instructions string, cr
 			return err
 		}
 		defer os.RemoveAll(dir)
-		path, err = convertMedia(ctx, dir, path, mime)
+		path, err := convertMedia(ctx, dir, file, info.Size(), ext, mime)
 		if err != nil {
 			return err
 		}
 		mime = mediaTypes[filepath.Ext(path)]
+		file, err = os.Open(path)
+		if err != nil {
+			return err
+		}
+		defer file.Close()
 		row.Converted = true
 	}
-	file, err := os.Open(path)
-	if err != nil {
-		return err
-	}
-	defer file.Close()
 	data, err := io.ReadAll(io.LimitReader(file, maxFileBytes+1))
 	if err != nil {
 		return err

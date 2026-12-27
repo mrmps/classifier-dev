@@ -33,6 +33,12 @@ labels, 1–32 concurrent workers (default 4), and `recursive=False` to limit th
 scan to the top directory. Dotfiles, dot directories, symlinks and unsupported
 extensions are skipped. A failed file returns an error so the rest can finish.
 
+On POSIX systems the scanner opens files relative to pinned directory handles.
+On Windows, it checks directory links and file identity around each open, but
+these checks are not atomic. Only scan trusted directories on Windows.
+Conversion uses a private temporary copy, so allow disk space for each
+concurrent input and its converted output.
+
 JPEG, PNG, WebP, GIF, WAV, MP3, M4A, AAC, OGG, Opus, FLAC, MP4 and WebM
 files up to 665,000 bytes are sent unchanged. Install `ffmpeg` and `ffprobe` on
 your PATH for larger inputs or BMP, AIFF, MOV, MKV and AVI. When `row.converted`

@@ -9,7 +9,7 @@ import { classifyDirectory, classifyFile, classifySegments } from "./media.js";
 import { createReadStream, readFileSync, writeFileSync, mkdirSync, statSync, realpathSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const PKG = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
@@ -523,7 +523,7 @@ async function media(o) {
     instructions: o.instructions || undefined, timeoutMs: TIMEOUT_MS };
   const rows = o.dir ? classifyDirectory(o.dir, o.labels, options)
     : o.segmentSeconds !== undefined ? classifySegments(o.file, o.labels, options)
-    : [await classifyFile(o.file, o.labels, options)];
+    : [await classifyFile(o.file, o.labels, options).catch(e => ({ path: basename(o.file), error: e.message }))];
   const tally = new Map();
   let failed = 0, total = 0, converted = 0;
   process.stdout.on("error", e => { if (e.code === "EPIPE") process.exit(0); else throw e; });

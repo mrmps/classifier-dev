@@ -20,6 +20,11 @@ with tempfile.TemporaryDirectory() as tmp:
         "ffmpeg", "-loglevel", "error", "-i", str(examples / "voicemails/vm-0412.m4a"),
         "-ar", "48000", "-ac", "2", str(root / "c.wav"),
     ], check=True)
+    # An odd width cannot be encoded directly as yuv420p.
+    subprocess.run([
+        "ffmpeg", "-loglevel", "error", "-i", str(root / "nested/b.mp4"),
+        "-vf", "scale=639:-2", "-pix_fmt", "yuv444p", "-c:v", "libx264", str(root / "odd.mov"),
+    ], check=True)
     (root / "bad.jpg").touch()
     (root / ".ignore.jpg").touch()
     (root / "nested/ignore.txt").touch()
@@ -33,13 +38,13 @@ with tempfile.TemporaryDirectory() as tmp:
     artifact.parent.mkdir(exist_ok=True)
     artifact.write_text(json.dumps(report, indent=2))
     print(artifact)
-    assert len(rows) == 4
+    assert len(rows) == 5
     assert {r.path: r.label for r in rows} == {
-        "a.webp": "dog", "nested/b.mp4": "export failure", "c.wav": "refund", "bad.jpg": None,
+        "a.webp": "dog", "nested/b.mp4": "export failure", "c.wav": "refund", "odd.mov": "export failure", "bad.jpg": None,
     }, report
     for row in rows:
         if row.path == "bad.jpg":
             assert row.error and row.error.status == 0
         else:
             assert not row.error and row.usage["input_tokens"] > 0 and 0 <= row.confidence <= 1
-            assert row.converted == (row.path == "c.wav")
+            assert row.converted == (row.path in {"c.wav", "odd.mov"})

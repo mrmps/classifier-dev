@@ -35,14 +35,15 @@ The CLI recursively uploads one supported file per request, with four requests
 in flight by default. It skips hidden entries, symlinks and unrelated extensions.
 Files on disk are unchanged. Each JSON line has a relative `path`, `label`,
 `confidence`, `scores`, token `usage`, `cost_usd` (null if unavailable) and
-`converted`. Directory and clip errors produce a row with `path` and `error`.
+`converted`. File, directory and clip errors produce a row with `path` and `error`.
 The CLI continues in directory order and exits 1 if any item failed.
 Authentication, billing and daily quota errors stop new uploads.
 
 - JPEG, PNG, WebP, GIF, WAV, MP3, M4A, AAC, OGG, Opus, FLAC, MP4 and WebM
   up to 665,000 bytes upload as-is, including any embedded metadata.
 - Install FFmpeg with ffprobe for BMP, MOV, MKV, AVI, AIF/AIFF, larger files
-  and segmentation. Conversion is lossy. Images become JPEG, audio becomes
+  and segmentation. Allow temporary disk space for a private copy of each
+  input being converted. Conversion is lossy. Images become JPEG, audio becomes
   mono AAC, and video becomes MP4 at 4 fps with the first audio track if
   present. Oversized GIF and WebP require manual conversion.
 - `--segment-seconds 15` splits audio and video into consecutive 15-second

@@ -4,10 +4,12 @@ from __future__ import annotations
 import base64
 import math
 import os
+import shutil
+import stat
 import subprocess
 import tempfile
 from pathlib import Path
-from typing import Iterator
+from typing import BinaryIO, Generator, Optional
 
 # Leave room for the data URL header, base64 expansion, question and labels.
 _MAX_BYTES = 665_000
@@ -27,16 +29,65 @@ _INPUT = ["-v", "error", "-protocol_whitelist", "file", "-format_whitelist",
           "png_pipe,jpeg_pipe,bmp_pipe,webp_pipe,gif,apng"]
 
 
-def files(root: Path, recursive: bool) -> Iterator[Path]:
-    with os.scandir(root) as entries:
-        for entry in entries:
-            if entry.name.startswith(".") or entry.is_symlink():
+def _plain_directory(path: Path) -> bool:
+    info = path.lstat()
+    return stat.S_ISDIR(info.st_mode) and not (
+        getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+    )
+
+
+def _check_parents(root: Path, parent: Path, original: os.stat_result) -> None:
+    if not os.path.samestat(root.lstat(), original):
+        raise OSError("Directory changed")
+    while True:
+        if not _plain_directory(parent):
+            raise OSError("Directory replaced with link")
+        if parent == root:
+            return
+        parent = parent.parent
+
+
+def files(root: Path, recursive: bool) -> Generator[tuple[Path, Optional[BinaryIO]], None, None]:
+    """Pin each file at discovery. The receiving worker owns the open stream."""
+    original = root.lstat()
+    if hasattr(os, "fwalk"):
+        walk = os.fwalk(root, follow_symlinks=False)
+    else:
+        # Windows has no dir_fd. Check for junctions and revalidate after opening.
+        walk = ((base, dirs, names, None) for base, dirs, names in os.walk(root))
+    for base, dirs, names, fd in walk:
+        parent = Path(base)
+        if fd is None:
+            _check_parents(root, parent, original)
+        elif parent == root and not os.path.samestat(os.fstat(fd), original):
+            raise OSError("Directory changed")
+        dirs[:] = [d for d in dirs if recursive and not d.startswith(".")
+                   and (fd is not None or _plain_directory(parent / d))]
+        for name in names:
+            path = parent / name
+            if name.startswith(".") or path.suffix.lower() not in _MIME:
                 continue
-            path = Path(entry.path)
-            if recursive and entry.is_dir(follow_symlinks=False):
-                yield from files(path, True)
-            elif entry.is_file(follow_symlinks=False) and path.suffix.lower() in _MIME:
-                yield path
+            source = None
+            try:
+                candidate = path if fd is None else name
+                info = os.stat(candidate, dir_fd=fd, follow_symlinks=False)
+                if (not stat.S_ISREG(info.st_mode)
+                        or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+                    continue
+                if fd is None:
+                    _check_parents(root, parent, original)
+                    source = path.open("rb")
+                    _check_parents(root, parent, original)
+                else:
+                    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+                    source = os.fdopen(os.open(name, flags, dir_fd=fd), "rb")
+                if not os.path.samestat(info, os.fstat(source.fileno())):
+                    raise OSError("File changed")
+            except OSError:
+                if source is not None:
+                    source.close()
+                source = None
+            yield path, source
 
 
 def _duration(path: Path) -> float:
@@ -71,7 +122,7 @@ def _convert(path: Path, kind: str, out: Path) -> Path:
                 raise ValueError("Video too long")
             target = out / "clip.mp4"
             options = [
-                "-map", "0:v:0", "-map", "0:a:0?", "-vf", "fps=4,scale='min(iw,640)':-2",
+                "-map", "0:v:0", "-map", "0:a:0?", "-vf", "fps=4,scale='trunc(min(iw,640)/2)*2':-2",
                 "-pix_fmt", "yuv420p", "-c:v", "libx264", "-b:v", f"{min(1200, kbps - 32)}k",
                 "-ac", "1", "-c:a", "aac", "-b:a", "32k",
             ]
@@ -91,12 +142,16 @@ def _convert(path: Path, kind: str, out: Path) -> Path:
     return target
 
 
-def encode(path: Path) -> tuple[str, str, bool]:
+def encode(path: Path, source: BinaryIO) -> tuple[str, str, bool]:
     suffix = path.suffix.lower()
     kind = _MIME[suffix].split("/")[0]
-    converted = suffix in _CONVERT or path.stat().st_size > _MAX_BYTES
+    converted = suffix in _CONVERT or os.fstat(source.fileno()).st_size > _MAX_BYTES
     if converted:
         with tempfile.TemporaryDirectory() as tmp:
+            # Never give ffprobe or ffmpeg a path from the mutable input tree.
+            path = Path(tmp) / ("source" + suffix)
+            with path.open("xb") as copy:
+                shutil.copyfileobj(source, copy)
             try:
                 path = _convert(path, kind, Path(tmp))
             except FileNotFoundError:
@@ -104,8 +159,7 @@ def encode(path: Path) -> tuple[str, str, bool]:
             with path.open("rb") as f:
                 data = f.read(_MAX_BYTES + 1)
     else:
-        with path.open("rb") as f:
-            data = f.read(_MAX_BYTES + 1)
+        data = source.read(_MAX_BYTES + 1)
     if not data or len(data) > _MAX_BYTES:
         raise ValueError("File is empty or too large; split large inputs before classification")
     return ("images" if kind == "image" else "media",

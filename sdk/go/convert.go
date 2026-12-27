@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"math"
 	"os"
 	"os/exec"
@@ -30,11 +31,31 @@ func duration(ctx context.Context, path string) (float64, error) {
 	return seconds, nil
 }
 
-func convertMedia(ctx context.Context, dir, path, mime string) (string, error) {
+func convertMedia(ctx context.Context, dir string, source *os.File, size int64, ext, mime string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
+	// FFmpeg and ffprobe reopen filenames. Give both the same private snapshot
+	// of the verified handle so a later rename cannot redirect either read.
+	path := filepath.Join(dir, "input"+ext)
+	snapshot, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if err != nil {
+		return "", err
+	}
+	n, err := io.Copy(snapshot, io.LimitReader(source, size+1))
+	closeErr := snapshot.Close()
+	if err != nil {
+		return "", err
+	}
+	if closeErr != nil {
+		return "", closeErr
+	}
+	if n != size {
+		return "", errors.New("file size changed during conversion")
+	}
 	args := append([]string{"-nostdin", "-xerror"}, inputFlags...)
 	switch mime {
+	case "image/gif":
+		args = append(args, "-f", "gif")
 	case "image/jpeg", "image/bmp", "image/webp":
 		args = append(args, "-f", strings.TrimPrefix(mime, "image/")+"_pipe")
 	}
@@ -43,7 +64,7 @@ func convertMedia(ctx context.Context, dir, path, mime string) (string, error) {
 	seconds := 0.0
 	if strings.HasPrefix(mime, "image/") {
 		// A second decoded frame identifies animation; never send only its first frame.
-		args = append(args, "-frames:v", "2", "-vf", "scale=w='min(iw,1280)':h='min(ih,1280)':force_original_aspect_ratio=decrease", "-q:v", "4")
+		args = append(args, "-frames:v", "2", "-fps_mode", "passthrough", "-vf", "scale=w='min(iw,1280)':h='min(ih,1280)':force_original_aspect_ratio=decrease", "-q:v", "4")
 	} else {
 		var err error
 		seconds, err = duration(ctx, path)

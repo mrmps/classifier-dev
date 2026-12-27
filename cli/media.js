@@ -1,5 +1,7 @@
 import { execFile } from "node:child_process";
-import { lstat, mkdtemp, readFile, readdir, rm, stat } from "node:fs/promises";
+import { constants, createWriteStream } from "node:fs";
+import { pipeline } from "node:stream/promises";
+import { lstat, mkdtemp, open, readFile, readdir, readlink, realpath, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -18,13 +20,21 @@ const MAX_BYTES = 665_000;
 const MODEL = "gemini-decision-2";
 
 async function* walk(root, prefix = "") {
-  const entries = await readdir(join(root, prefix), { withFileTypes: true });
+  let entries;
+  try {
+    const dir = join(root, prefix);
+    if (!(await lstat(dir)).isDirectory()) throw new Error("Expected a directory, not a file or link.");
+    entries = await readdir(dir, { withFileTypes: true });
+  } catch (e) {
+    yield { path: prefix || ".", error: e.message };
+    return;
+  }
   entries.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
   for (const entry of entries) {
     if (entry.name.startsWith(".") || entry.isSymbolicLink()) continue;
     const path = prefix + entry.name;
     if (entry.isDirectory()) yield* walk(root, path + "/");
-    else if (entry.isFile() && mime(path)) yield path;
+    else if (entry.isFile() && mime(path)) yield { path };
   }
 }
 
@@ -108,17 +118,51 @@ function settings(labels, options) {
   return { apiKey, concurrency, segmentSeconds, url, labels, questions, timeoutMs };
 }
 
-async function checkFile(file) {
-  const info = await lstat(file);
-  if (!info.isFile() || !info.size || !mime(file)) throw new Error("Expected a nonempty supported media file, not a directory or link.");
-  return info;
+// Canonicalize only the caller's parent (e.g. /tmp on macOS), never a
+// descendant encountered during traversal or the requested file itself.
+async function canonicalPath(path) {
+  const absolute = resolve(path);
+  return join(await realpath(dirname(absolute)), basename(absolute));
+}
+
+async function prepare(file, segment = false) {
+  const expected = await lstat(file, { bigint: true });
+  const type = mime(file);
+  if (!expected.isFile() || !expected.size || !type) throw new Error("Expected a nonempty supported media file, not a directory or link.");
+  // Darwin's O_NOFOLLOW_ANY also rejects links in ancestor components.
+  const noFollow = process.platform === "darwin" ? 0x20000000 : constants.O_NOFOLLOW;
+  const handle = await open(file, constants.O_RDONLY | constants.O_NONBLOCK | noFollow);
+  try {
+    const info = await handle.stat({ bigint: true });
+    const actual = process.platform === "linux" ? await readlink(`/proc/self/fd/${handle.fd}`) : await realpath(file);
+    if (actual !== file || expected.dev !== info.dev || expected.ino !== info.ino || !info.isFile())
+      throw new Error("File changed or a link was encountered during traversal.");
+    if (!segment && info.size <= MAX_BYTES && type.includes("/"))
+      return { bytes: await handle.readFile(), type, converted: false };
+
+    // Both ffprobe and ffmpeg must use the same verified bytes, even if
+    // a path is replaced between probing and encoding multiple clips.
+    const dir = await mkdtemp(join(tmpdir(), "classify-input-"));
+    const staged = join(dir, "input" + extname(file));
+    let keep = false;
+    try {
+      await pipeline(handle.createReadStream(), createWriteStream(staged, { flags: "wx", mode: 0o600 }));
+      keep = segment;
+      if (segment) return { staged };
+      return { ...await convert(staged, type.split("/")[0]), converted: true };
+    } finally {
+      if (!keep) await rm(dir, { recursive: true, force: true });
+    }
+  } finally {
+    await handle.close();
+  }
 }
 
 async function submit(file, path, config, clip) {
   const { url, apiKey, questions, labels, timeoutMs } = config;
-  const info = await checkFile(file);
-  const converted = !!clip || info.size > MAX_BYTES || !mime(file).includes("/");
-  const { bytes, type } = converted ? await convert(file, mime(file).split("/")[0], clip) : { bytes: await readFile(file), type: mime(file) };
+  const { bytes, type, converted } = clip
+    ? { ...await convert(file, mime(file).split("/")[0], clip), converted: true }
+    : await prepare(file);
   const field = type.startsWith("image/") ? "images" : "media";
   const body = JSON.stringify({ model: MODEL, state: "", [field]: [`data:${type};base64,${bytes.toString("base64")}`], questions });
   for (let attempt = 0; ; attempt++) {
@@ -152,25 +196,31 @@ async function submit(file, path, config, clip) {
 
 export async function classifyFile(path, labels, options = {}) {
   if (options.segmentSeconds !== undefined) throw new Error("Use classifySegments for individual clips.");
-  return submit(resolve(path), basename(path), settings(labels, options));
+  return submit(await canonicalPath(path), basename(path), settings(labels, options));
 }
 
 async function* jobs(root, paths, segmentSeconds) {
-  for await (const path of paths) {
+  for await (const { path, error } of paths) {
+    if (error) { yield { path, error }; continue; }
     const file = join(root, path);
     if (!segmentSeconds || mime(path)?.startsWith("image")) {
       yield { file, path };
       continue;
     }
+    let staged;
+    const active = new Set();
     try {
-      await checkFile(file);
-      const { duration, audio } = await probe(file);
+      ({ staged } = await prepare(file, true));
+      const { duration, audio } = await probe(staged);
       for (let start = 0; start < duration; start += segmentSeconds) {
         const end = Math.min(start + segmentSeconds, duration);
-        yield { file, path, clip: { start_seconds: start, end_seconds: end, duration: end - start, audio } };
+        yield { file: staged, path, active, clip: { start_seconds: start, end_seconds: end, duration: end - start, audio } };
       }
     } catch (e) {
       yield { path, error: e.message };
+    } finally {
+      await Promise.all(active);
+      if (staged) await rm(dirname(staged), { recursive: true, force: true });
     }
   }
 }
@@ -178,28 +228,38 @@ async function* jobs(root, paths, segmentSeconds) {
 async function* classifyMany(root, paths, config) {
   // Bound pending work and preserve traversal order even if the first item stalls.
   const pending = [];
-  for await (const { file, path, clip, error } of jobs(root, paths, config.segmentSeconds)) {
-    if (config.stop) break;
-    const times = clip ? { start_seconds: clip.start_seconds, end_seconds: clip.end_seconds } : {};
-    pending.push(error ? { path, error } : submit(file, path, config, clip)
-      .then(row => ({ ...row, ...times }), e => ({ path, ...times, error: e.message })));
-    if (pending.length === config.concurrency) yield await pending.shift();
+  let failure;
+  try {
+    for await (const { file, path, clip, active, error } of jobs(root, paths, config.segmentSeconds)) {
+      if (config.stop) break;
+      const times = clip ? { start_seconds: clip.start_seconds, end_seconds: clip.end_seconds } : {};
+      const row = error ? { path, error } : submit(file, path, config, clip)
+        .then(result => ({ ...result, ...times }), e => ({ path, ...times, error: e.message }));
+      if (active) {
+        active.add(row);
+        row.then(() => active.delete(row));
+      }
+      pending.push(row);
+      if (pending.length === config.concurrency) yield await pending.shift();
+    }
+  } catch (error) {
+    failure = error;
   }
   for (const row of pending) yield await row;
+  if (failure) throw failure;
   if (config.stop) throw new Error(`Stopped media uploads. ${config.stop.message}`);
 }
 
 export async function* classifySegments(file, labels, options = {}) {
   const config = settings(labels, options);
   if (!config.segmentSeconds) throw new Error("Provide segmentSeconds for classifySegments.");
-  yield* classifyMany(dirname(resolve(file)), [basename(resolve(file))], config);
+  const absolute = await canonicalPath(file);
+  yield* classifyMany(dirname(absolute), [{ path: basename(absolute) }], config);
 }
 
 export async function* classifyDirectory(directory, labels, options = {}) {
   const config = settings(labels, options);
   if (!directory) throw new Error("Provide a media directory.");
-  if (!directory) throw new Error("Provide a directory path.");
-  const root = resolve(directory);
-  if (!(await lstat(root)).isDirectory()) throw new Error("Expected a directory, not a file or link.");
+  const root = await canonicalPath(directory);
   yield* classifyMany(root, walk(root), config);
 }

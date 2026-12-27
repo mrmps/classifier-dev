@@ -1,5 +1,7 @@
 # classifier.dev Go client
 
+Requires Go 1.24 or newer.
+
     go get github.com/mrmps/classifier-dev/sdk/go
 
 ```go
@@ -37,7 +39,8 @@ successful response shapes return errors. HTTP errors are `*classifier.Error` wi
 
 Use a funded workspace key. The SDK sends one paid Decision 2 request per
 prepared file. It uploads the media and your question, without the file path.
-Original files stay in place.
+Original files stay in place. Conversion uses a temporary local copy of each
+source, deleted after processing. Allow disk space for one copy per worker.
 
 ```go
 client := &classifier.Client{APIKey: os.Getenv("CLASSIFY_API_KEY")}

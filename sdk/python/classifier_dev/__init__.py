@@ -15,12 +15,13 @@ import socket
 import math
 import sys
 import subprocess
+from contextlib import closing
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from pathlib import Path
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
-from typing import Any, Dict, Iterator, List, Optional, Sequence, Union
+from typing import Any, BinaryIO, Dict, Iterator, List, Optional, Sequence, Union
 
 from . import _media
 
@@ -230,10 +231,13 @@ class Client:
         criteria = {v: v for v in labels}
         question = {"type": "choice", "instructions": instructions, "criteria": criteria}
 
-        def classify_one(path: Path) -> FileResult:
+        def classify_one(path: Path, source: Optional[BinaryIO]) -> FileResult:
             row = FileResult(path.relative_to(root).as_posix())
             try:
-                slot, uri, row.converted = _media.encode(path)
+                if source is None:
+                    raise ValueError("File changed or could not be opened")
+                with source:
+                    slot, uri, row.converted = _media.encode(path, source)
                 payload = self._post("/v1/systemone", {
                     "model": "gemini-decision-2", "state": "", slot: [uri],
                     "questions": {"label": question},
@@ -253,15 +257,19 @@ class Client:
                 row.error = ClassifierError(message, "media_error", 0)
             return row
 
-        paths = _media.files(root, recursive)
-        with ThreadPoolExecutor(max_workers=concurrency) as pool:
+        with closing(_media.files(root, recursive)) as paths, ThreadPoolExecutor(max_workers=concurrency) as pool:
             pending = set()
             while True:
                 while len(pending) < concurrency:
-                    path = next(paths, None)
-                    if path is None:
+                    item = next(paths, None)
+                    if item is None:
                         break
-                    pending.add(pool.submit(classify_one, path))
+                    try:
+                        pending.add(pool.submit(classify_one, *item))
+                    except BaseException:
+                        if item[1] is not None:
+                            item[1].close()
+                        raise
                 if not pending:
                     return
                 done, pending = wait(pending, return_when=FIRST_COMPLETED)
