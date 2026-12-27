@@ -38,6 +38,9 @@ Files on disk are unchanged. Each JSON line has a relative `path`, `label`,
 `converted`. File, directory and clip errors produce a row with `path` and `error`.
 The CLI continues in directory order and exits 1 if any item failed.
 Authentication, billing and daily quota errors stop new uploads.
+The client retries transport failures up to twice with the same idempotency
+key. If the service already admitted the upload, a duplicate request error
+can occur instead of a second charge.
 
 - JPEG, PNG, WebP, GIF, WAV, MP3, M4A, AAC, OGG, Opus, FLAC, MP4 and WebM
   up to 665,000 bytes upload as-is, including any embedded metadata.

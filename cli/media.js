@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { execFile } from "node:child_process";
 import { constants, createWriteStream } from "node:fs";
 import { pipeline } from "node:stream/promises";
@@ -165,13 +166,22 @@ async function submit(file, path, config, clip) {
     : await prepare(file);
   const field = type.startsWith("image/") ? "images" : "media";
   const body = JSON.stringify({ model: MODEL, state: "", [field]: [`data:${type};base64,${bytes.toString("base64")}`], questions });
+  // A lost reply may have already been billed. Reuse one key for this
+  // file or clip so admission rejects a duplicate instead of charging twice.
+  const headers = { authorization: "Bearer " + apiKey, "content-type": "application/json", "idempotency-key": randomUUID() };
   for (let attempt = 0; ; attempt++) {
     if (config.stop) throw config.stop;
-    const res = await fetch(url, {
-      method: "POST", redirect: "error", signal: AbortSignal.timeout(timeoutMs), body,
-      headers: { authorization: "Bearer " + apiKey, "content-type": "application/json" },
-    });
-    const result = await res.json().catch(() => null);
+    let res, result;
+    try {
+      res = await fetch(url, { method: "POST", redirect: "error", signal: AbortSignal.timeout(timeoutMs), body, headers });
+      result = await res.json();
+    } catch (error) {
+      if (error instanceof SyntaxError) result = null;
+      else if (attempt < 2 && error instanceof TypeError && error.cause?.code) {
+        await sleep(250 * 2 ** attempt);
+        continue;
+      } else throw error;
+    }
     if (!res.ok) {
       const delay = Number(res.headers.get("retry-after")) || 2 ** attempt;
       if (res.status === 429 && result?.code !== "rate_limit_day" && attempt < 3 && delay <= 60) {
