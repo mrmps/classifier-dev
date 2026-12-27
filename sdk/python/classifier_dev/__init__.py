@@ -9,6 +9,7 @@ Standard library only. FFmpeg is optional for media conversion.
 """
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import socket
@@ -252,6 +253,8 @@ class Client:
                 row.label, row.confidence, row.usage = answer["choice"], answer["confidence"], usage
             except ClassifierError as e:
                 row.error = e.with_traceback(None)
+            except http.client.HTTPException:
+                row.error = ClassifierError("Incomplete HTTP response", "network", 0)
             except (OSError, ValueError, subprocess.SubprocessError) as e:
                 message = str(e) if isinstance(e, ValueError) else "Could not read or convert file"
                 row.error = ClassifierError(message, "media_error", 0)
@@ -261,7 +264,12 @@ class Client:
             pending = set()
             while True:
                 while len(pending) < concurrency:
-                    item = next(paths, None)
+                    try:
+                        item = next(paths, None)
+                    except OSError:
+                        for future in pending:
+                            yield future.result()
+                        raise
                     if item is None:
                         break
                     try:

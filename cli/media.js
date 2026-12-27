@@ -185,6 +185,8 @@ async function submit(file, path, config, clip) {
     if (!res.ok) {
       const delay = Number(res.headers.get("retry-after")) || 2 ** attempt;
       if (res.status === 429 && result?.code !== "rate_limit_day" && attempt < 3 && delay <= 60) {
+        // A quota refusal did no inference but can consume the reservation key.
+        if (result?.code === "rate_limit_minute") headers["idempotency-key"] = randomUUID();
         await sleep(delay * 1000);
         continue;
       }

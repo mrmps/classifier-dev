@@ -31,9 +31,24 @@ func duration(ctx context.Context, path string) (float64, error) {
 	return seconds, nil
 }
 
+type stagingReader struct {
+	ctx    context.Context
+	source io.Reader
+}
+
+func (r stagingReader) Read(p []byte) (int, error) {
+	if err := r.ctx.Err(); err != nil {
+		return 0, err
+	}
+	return r.source.Read(p)
+}
+
 func convertMedia(ctx context.Context, dir string, source *os.File, size int64, ext, mime string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
 	// FFmpeg and ffprobe reopen filenames. Give both the same private snapshot
 	// of the verified handle so a later rename cannot redirect either read.
 	path := filepath.Join(dir, "input"+ext)
@@ -41,7 +56,7 @@ func convertMedia(ctx context.Context, dir string, source *os.File, size int64, 
 	if err != nil {
 		return "", err
 	}
-	n, err := io.Copy(snapshot, io.LimitReader(source, size+1))
+	n, err := io.Copy(snapshot, stagingReader{ctx, io.LimitReader(source, size+1)})
 	closeErr := snapshot.Close()
 	if err != nil {
 		return "", err

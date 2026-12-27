@@ -47,14 +47,18 @@ def _check_parents(root: Path, parent: Path, original: os.stat_result) -> None:
         parent = parent.parent
 
 
+def _raise_walk_error(error: OSError) -> None:
+    raise error
+
+
 def files(root: Path, recursive: bool) -> Generator[tuple[Path, Optional[BinaryIO]], None, None]:
     """Pin each file at discovery. The receiving worker owns the open stream."""
     original = root.lstat()
     if hasattr(os, "fwalk"):
-        walk = os.fwalk(root, follow_symlinks=False)
+        walk = os.fwalk(root, follow_symlinks=False, onerror=_raise_walk_error)
     else:
         # Windows has no dir_fd. Check for junctions and revalidate after opening.
-        walk = ((base, dirs, names, None) for base, dirs, names in os.walk(root))
+        walk = ((base, dirs, names, None) for base, dirs, names in os.walk(root, onerror=_raise_walk_error))
     for base, dirs, names, fd in walk:
         parent = Path(base)
         if fd is None:
