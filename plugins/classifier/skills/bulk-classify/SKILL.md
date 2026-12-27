@@ -10,6 +10,20 @@ license: MIT
 One HTTP call takes up to a thousand texts at a time and comes back in about a
 second, each with a confidence you can act on.
 
+## Classify media directories
+
+For images, audio and video, set CLASSIFY_API_KEY from the workspace and run
+this only on a folder the user authorized for upload. Each supported file
+is sent separately to classifier.dev for Gemini Decision 2. Keep the JSON
+output outside the input directory. Hidden entries and symlinks are skipped.
+
+    npx classifier-dev@0.2.0 wolf,bird,bison,bear,other --dir ./field --json > results.jsonl
+
+Read each line for path, label and confidence. Check error rows before
+acting. Install FFmpeg for conversion. Add `--segment-seconds 15` for long
+recordings to classify each clip separately with start and end times.
+Review matches before moving or deleting originals.
+
 ## Data sharing and workspace usage
 
 Synchronous classification text, labels, instructions and results are retained

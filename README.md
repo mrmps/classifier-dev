@@ -62,11 +62,16 @@ backend through a local ledger.
     npm i -g classifier-dev
     classify bug,feature,praise < feedback.txt
 
-`cli/` is a separate npm package (`classifier-dev`, bin `classify`): one
-dependency-free Node file, tests against a mock API (`npm test`), semver with
+For media, set `CLASSIFY_API_KEY` and choose a directory you can upload.
+Each supported file gets a separate request. Install FFmpeg for conversion.
+
+    classify wolf,bird,bison,bear,other --dir ./field --json
+
+See the [CLI and Node guide](cli/README.md), [Python](sdk/python) and [Go](sdk/go).
+
+`cli/` is a dependency-free npm package (`classifier-dev`, bin `classify`) with
 its own CHANGELOG, released with `npm run release patch|minor|major` which
-tags `cli-v<version>` and lets `.github/workflows/publish-cli.yml` publish
-(needs an `NPM_TOKEN` repo secret). It talks to the API exactly like curl does.
+tags `cli-v<version>` and lets `.github/workflows/publish-cli.yml` publish via trusted publishing.
 
 ## Layout
 

@@ -1,7 +1,7 @@
 {
   "name": "classifier-dev",
-  "version": "0.1.5",
-  "description": "Classify text from the command line with classifier.dev: up to 1,000 lines per request, calibrated confidence, no API key.",
+  "version": "0.2.0",
+  "description": "Classify text, images, audio and video with classifier.dev from Node or the command line.",
   "keywords": [
     "classify",
     "classification",
@@ -25,6 +25,8 @@
   },
   "files": [
     "classify.js",
+    "media.js",
+    "media.d.ts",
     "README.md",
     "CHANGELOG.md",
     "LICENSE"
@@ -36,5 +38,7 @@
     "test": "node --test",
     "smoke": "CLASSIFY_E2E=1 node --test",
     "release": "node release.js"
-  }
+  },
+  "main": "./media.js",
+  "types": "./media.d.ts"
 }

@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "classifier-dev"
-version = "0.1.0"
-description = "Official Python client for classifier.dev: zero-shot text classification over HTTP, calibrated confidence, no API key."
+version = "0.2.0"
+description = "Official Python client for classifier.dev: zero-shot text, image, audio and video classification."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.9"

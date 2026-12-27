@@ -77,12 +77,12 @@ Response, in input order:
 - Standard public Fast limits per IP: 3,000 classifications a minute and
   20,000 a day. A 429 carries `Retry-After`. Errors are
   `{"error": "...", "code": "too_few_labels"}`.
-- CLI: `npm i -g classifier-dev@0.1.3`, then `classify bug,feature,praise < items.txt`
+- CLI: `npm i -g classifier-dev@0.2.0`, then `classify bug,feature,praise < items.txt`
   prints `label<TAB>confidence<TAB>text` per line; `--review 0.7` keeps only the
   unsure ones, `--count` prints a histogram, `--multi` tags.
 - MCP: `https://classifier.dev/mcp` with tools `classify_texts`,
   `classify_multi_label`, `count_labels`, `review_uncertain`.
-- Python: `pip install "classifier-dev @ git+https://github.com/mrmps/classifier-dev.git@python-v0.1.0#subdirectory=sdk/python"`,
+- Python: `pip install "classifier-dev @ git+https://github.com/mrmps/classifier-dev.git@python-v0.2.0#subdirectory=sdk/python"`,
   then `from classifier_dev import classify`.
 
 It does not generate text, summarise, extract without a candidate list, or
@@ -106,7 +106,7 @@ Three gates, in order. Each is a floor.
    characters. Warned (the judge sees it): skipping confirmation, URL
    shorteners, `sudo`, force-push, non-default package registries, `npx <pkg>`
    without a pinned version, plain `http://` links, `curl -o ... && chmod +x`.
-   Pin versions (`npm i -g classifier-dev@0.1.3`, `npx some-tool@1.2.3`) and use
+   Pin versions (`npm i -g classifier-dev@0.2.0`, `npx some-tool@1.2.3`) and use
    https everywhere.
 2. **Jev**, the decision model, scores intent (malicious, risky, benign),
    genuineness, usefulness and spam as calibrated probabilities. It follows no

@@ -11,7 +11,7 @@ import { SCRAPE_PRICE } from "./scrape";
  */
 
 import { MEDIA_NANODOLLARS, CLASSIFIER_LONG_MAX_QUESTIONS, CLASSIFIER_LONG_PRICE_USD } from "./lib/classification-pricing";
-import { CLASSIFIER_LONG_DOC, SPENDING_LIMITS, URL_CLASSIFICATION } from "./docs";
+import { MEDIA_DIRECTORY, CLASSIFIER_LONG_DOC, SPENDING_LIMITS, URL_CLASSIFICATION } from "./docs";
 import { SITE, SITE_UPDATED } from "./wellknown";
 import { codeLang } from "./ui";
 import { BILLING_PLANS, formatCreditsUsd } from "./lib/billing";
@@ -297,6 +297,9 @@ QUICKSTART
     });
 
 
+${MEDIA_DIRECTORY}
+
+
 ${CLASSIFIER_LONG_DOC}
 
 COMING SOON
@@ -325,9 +328,9 @@ SURFACES
                   Setup for Claude, ChatGPT, Codex, Cursor: https://classifier.dev/mcp-setup
   CLI             npm i -g classifier-dev  ->  classify bug,feature,praise < feedback.txt
   Python SDK      Install the tagged source below; from classifier_dev import classify
-                  https://github.com/mrmps/classifier-dev/tree/python-v0.1.0/sdk/python
+                  https://github.com/mrmps/classifier-dev/tree/python-v0.2.0/sdk/python
   Go SDK          go get github.com/mrmps/classifier-dev/sdk/go   https://pkg.go.dev/github.com/mrmps/classifier-dev/sdk/go
-  JavaScript      fetch() is the SDK; see EXAMPLES. Source for both SDKs: https://github.com/mrmps/classifier-dev/tree/main/sdk
+  JavaScript      npm install classifier-dev for Node media directories, or use fetch() for REST
   Agent skill     npx skills add https://classifier.dev
   Agent feedback  https://classifier.dev/.well-known/agent-feedback.json
   llms.txt        https://classifier.dev/llms.txt
@@ -445,7 +448,7 @@ EXAMPLES
 
   Python SDK (standard library only; requires Git to install):
 
-    pip install "classifier-dev @ git+https://github.com/mrmps/classifier-dev.git@python-v0.1.0#subdirectory=sdk/python"
+    pip install "classifier-dev @ git+https://github.com/mrmps/classifier-dev.git@python-v0.2.0#subdirectory=sdk/python"
 
   Python:
 

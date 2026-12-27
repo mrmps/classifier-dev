@@ -3,6 +3,13 @@
 All notable changes to the `classify` CLI. Semver; the API it talks to is
 versioned separately at https://classifier.dev.
 
+## 0.2.0 — 2026-12-27
+
+- Classify images, audio and video with `--dir` or `--file`. Add
+  `--segment-seconds` for timestamped audio and video decisions.
+- Import `classifyDirectory`, `classifyFile` and `classifySegments` in Node.js.
+  Includes TypeScript declarations.
+
 ## 0.1.5 — 2026-12-17
 
 - `--smart` requires a paid workspace or eligible partner API key. Removed

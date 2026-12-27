@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// classify — the classifier.dev CLI. One file, no dependencies, Node 18+.
+// classify — the classifier.dev CLI. No npm dependencies, Node 18+.
 //
 // Built for agents first: every output is one line per input, in input order,
 // tab-separated and greppable, or NDJSON with --json. Errors go to stderr with
 // exit 1; nothing else ever does.
 
+import { classifyDirectory, classifyFile, classifySegments } from "./media.js";
 import { createReadStream, readFileSync, writeFileSync, mkdirSync, statSync, realpathSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { homedir } from "node:os";
@@ -19,10 +20,12 @@ const CONCURRENCY = 4;
 // because a thousand inputs on the smart tier is legitimately slow.
 const TIMEOUT_MS = (Number(process.env.CLASSIFY_TIMEOUT) || 180) * 1000;
 
-const HELP = `classify ${PKG.version} — sort text into your own labels, with a confidence you can act on.
+const HELP = `classify ${PKG.version} — sort text or media into your own labels, with a confidence you can act on.
 
 USAGE
   classify <labels> "<text>"           one text, prints the label
+  classify <labels> --dir media/      classify images, audio and video recursively
+  classify <labels> --file photo.jpg  classify a single media file
   classify <labels> --document file.txt  one whole document, uploads and waits
   classify <labels> < items.txt        one line per input, in order
   cat items.jsonl | classify <labels> --field title
@@ -49,6 +52,10 @@ OPTIONS
       --share-data          explicitly share for training (default); double rate limits
                             share only authorized, non-sensitive content
   -i, --instructions <text>  extra criteria: "judge only the service, ignore the food"
+      --dir <path>           upload supported media recursively (API key)
+      --file <path>          upload one image, audio clip or video (API key)
+      --segment-seconds <n>  classify each N seconds of audio/video separately
+      --concurrency <n>      simultaneous media requests, 1–32 (default 4)
       --document <file>      upload one UTF-8 document, up to 10M tokens (paid workspace)
   -r, --review <t>           print only inputs with confidence below t
   -c, --count                print a label histogram instead of rows
@@ -62,11 +69,16 @@ OPTIONS
   -h, --help
 
 INPUT
+  Media uses Gemini Decision 2. FFmpeg converts large files locally when possible.
+  --dir skips hidden entries, links and unsupported extensions. --json emits path,
+  label, confidence, scores, usage, cost_usd and converted, or path and error.
+
   stdin is plain lines (blank lines skipped), a JSON array of strings or objects,
   or NDJSON objects. Up to 1,000 inputs go in one request; more are batched and
   run 4 at a time, so 10,000 lines take a few seconds.
 
 EXAMPLES
+  classify wolf,bear,bison,bird,other --dir recordings --json
   classify spam,"not spam" "Win a free iPhone now"
   grep -v '^#' urls.txt | classify relevant,"not relevant" -i "relevant means about GPU pricing"
   classify bug,feature,praise,other --count < feedback.txt
@@ -75,7 +87,7 @@ EXAMPLES
   classify a,b --json < items.txt | jq -c 'select(.confidence < 0.8)'
 
 CONFIDENCE
-  Calibrated: on a six-way emotion set, answers at >= 0.9 were right 82% of the
+  Text classification: on a six-way emotion set, answers at >= 0.9 were right 82% of the
   time and answers below 0.5 were right 29%. Act on the sure ones; --review the
   rest. It is not a fit score — add a label like "none of these" when
   none-of-the-above is a real outcome.
@@ -117,6 +129,11 @@ function parseArgs(argv) {
     else if (a === "--id") o.id = next();
     else if (a === "--endpoint") o.endpoint = next();
     else if (a === "--api-key") o.apiKey = next();
+    else if (a === "--dir") o.dir = next();
+    else if (a === "--file") o.file = next();
+    else if (a === "--recursive") o.recursive = true;
+    else if (a === "--segment-seconds") o.segmentSeconds = Number(next());
+    else if (a === "--concurrency") o.concurrency = Number(next());
     else if (a === "--document") o.document = next();
     else if (a === "--model") o.model = next();
     else if (a === "--processing") o.processing = next();
@@ -450,6 +467,10 @@ export function formatCount(o, results) {
     const labels = o.multi ? r.labels || [] : [r.label];
     for (const l of labels) tally.set(l, (tally.get(l) || 0) + 1);
   }
+  return formatTally(o, tally);
+}
+
+function formatTally(o, tally) {
   for (const l of o.labels) if (!tally.has(l)) tally.set(l, 0);
   return [...tally.entries()].sort((a, b) => b[1] - a[1]).map(([l, n]) => `${n}\t${l}`);
 }
@@ -494,6 +515,41 @@ export function newer(a, b) {
   return false;
 }
 
+async function media(o) {
+  if ((o.dir !== undefined) === (o.file !== undefined) || o.dir === "" || o.file === "" ||
+      o.document !== null || o.text !== null || o.smart || o.multi || o.model !== "jev" || o.id !== null || o.field !== "text" || o.shareData)
+    throw new Error("Use exactly one of --dir or --file with single-label classification and optional --instructions.");
+  const options = { apiKey: o.apiKey, endpoint: o.endpoint, concurrency: o.concurrency, segmentSeconds: o.segmentSeconds,
+    instructions: o.instructions || undefined, timeoutMs: TIMEOUT_MS };
+  const rows = o.dir ? classifyDirectory(o.dir, o.labels, options)
+    : o.segmentSeconds !== undefined ? classifySegments(o.file, o.labels, options)
+    : [await classifyFile(o.file, o.labels, options)];
+  const tally = new Map();
+  let failed = 0, total = 0, converted = 0;
+  process.stdout.on("error", e => { if (e.code === "EPIPE") process.exit(0); else throw e; });
+  for await (const row of rows) {
+    total++;
+    const text = row.start_seconds === undefined ? row.path : `${row.path} [${row.start_seconds}–${row.end_seconds}s]`;
+    if (row.error) {
+      failed++;
+      process.stderr.write(`classify: ${esc(text)}: ${esc(row.error)}\n`);
+      if (o.json && !o.count) process.stdout.write(JSON.stringify(row) + "\n");
+      continue;
+    }
+    if (row.converted) converted++;
+    if (!kept(o, row)) continue;
+    if (o.count) tally.set(row.label, (tally.get(row.label) || 0) + 1);
+    else {
+      const line = o.json ? JSON.stringify(row) : formatRow(o, { text }, row);
+      process.stdout.write(line + "\n");
+    }
+  }
+  if (!total) throw new Error("No supported media files found.");
+  if (o.count) process.stdout.write(formatTally(o, tally).join("\n") + "\n");
+  if (converted) process.stderr.write(`classify: converted ${converted} file(s) or clips locally. Converted videos use 4 fps.\n`);
+  return failed ? 1 : 0;
+}
+
 // ---------------------------------------------------------------- main
 
 export async function main(argv) {
@@ -502,7 +558,11 @@ export async function main(argv) {
   if (o.version) { process.stdout.write(`${PKG.version}\n`); return 0; }
   if (!o.labels) { process.stdout.write(HELP); return 2; }
   if (o.labels.length < 2) fail("give at least two labels, comma-separated: classify spam,\"not spam\" ...");
+  if (o.recursive && !o.dir) fail("--recursive requires --dir.");
+  if (o.dir !== undefined || o.file !== undefined) return media(o);
   if (o.labels.length > 100) fail("at most 100 labels");
+  if (o.segmentSeconds !== undefined) fail("--segment-seconds requires --dir or --file.");
+  if (o.concurrency !== undefined) fail("--concurrency requires --dir or --file.");
   try { batchSize(o); } catch (e) { fail(e.message); }
 
   if (o.document) {

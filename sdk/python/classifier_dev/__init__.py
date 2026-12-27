@@ -4,9 +4,8 @@
     results = classify(["the app crashes", "love it"], ["bug", "praise"])
     results[0].label, results[0].confidence   # "bug", 0.99
 
-Zero-shot text classification over plain HTTP, no API key. One call carries
-up to 1,000 texts and returns in about a second, each answer with a calibrated
-confidence. Standard library only.
+Classify up to 1,000 texts per request, or iterate over media in a directory.
+Standard library only. FFmpeg is optional for media conversion.
 """
 from __future__ import annotations
 
@@ -15,13 +14,18 @@ import os
 import socket
 import math
 import sys
+import subprocess
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from pathlib import Path
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, Iterator, List, Optional, Sequence, Union
 
-__all__ = ["classify", "Client", "Result", "Response", "ClassifierError"]
-__version__ = "0.1.0"
+from . import _media
+
+__all__ = ["classify", "classify_directory", "FileResult", "Client", "Result", "Response", "ClassifierError"]
+__version__ = "0.2.0"
 
 DEFAULT_BASE_URL = "https://classifier.dev"
 
@@ -68,6 +72,18 @@ class Response:
     results: List[Result]
     usage: Dict[str, Any]
     models_used: List[str] = field(default_factory=list)
+
+
+@dataclass
+class FileResult:
+    """One relative POSIX path, with either a classification or an error."""
+
+    path: str
+    label: Optional[str] = None
+    confidence: Optional[float] = None
+    usage: Dict[str, Any] = field(default_factory=dict)
+    error: Optional[ClassifierError] = None
+    converted: bool = False
 
 
 class Client:
@@ -118,32 +134,7 @@ class Client:
             body["multi"] = True
         if max_labels is not None:
             body["max_labels"] = max_labels
-        headers = {"content-type": "application/json", "user-agent": f"classifier-dev-python/{__version__}"}
-        if self.api_key:
-            headers["authorization"] = f"Bearer {self.api_key}"
-        req = urllib.request.Request(f"{self.base_url}/v1/classify", data=json.dumps(body).encode(), headers=headers)
-        try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as res:
-                payload = json.load(res)
-        except urllib.error.HTTPError as e:
-            try:
-                err = json.loads(e.read() or b"{}")
-            except ValueError:
-                err = {}
-            if not isinstance(err, dict):
-                err = {}
-            retry = e.headers.get("Retry-After")
-            raise ClassifierError(err.get("error", f"HTTP {e.code}"), err.get("code", f"http_{e.code}"), e.code, int(retry) if retry and retry.isdigit() else None) from None
-        except (urllib.error.URLError, OSError) as e:
-            # No answer at all: a refused connection, a DNS miss, a socket that
-            # timed out. One exception type for the caller to catch, as promised.
-            reason = getattr(e, "reason", e)
-            timed_out = isinstance(reason, (socket.timeout, TimeoutError)) or "timed out" in str(reason).lower()
-            raise ClassifierError(f"{'timed out' if timed_out else 'network error'}: {reason}", "timeout" if timed_out else "network", 0) from e
-        except ValueError as e:
-            raise ClassifierError(f"response was not JSON: {e}", "bad_response", 200) from None
-        if not isinstance(payload, dict):
-            raise ClassifierError("response was not a JSON object", "bad_response", 200)
+        payload = self._post("/v1/classify", body)
         results = payload.get("results")
         if not isinstance(results, list) or len(results) != len(input_values):
             raise ClassifierError(f"{len(results) if isinstance(results, list) else 0} results for {len(input_values)} inputs", "bad_response", 200)
@@ -178,6 +169,110 @@ class Client:
             usage=payload.get("usage", {}),
             results=parsed,
         )
+
+    def _post(self, endpoint: str, body: Dict[str, Any]) -> Dict[str, Any]:
+        encoded = json.dumps(body).encode()
+        if endpoint == "/v1/systemone" and len(encoded) > 1_000_000:
+            raise ClassifierError("File and question exceed 1 MB", "payload_too_large", 0)
+        headers = {"content-type": "application/json", "user-agent": f"classifier-dev-python/{__version__}"}
+        req = urllib.request.Request(f"{self.base_url}{endpoint}", data=encoded, headers=headers)
+        if self.api_key:
+            req.add_unredirected_header("Authorization", f"Bearer {self.api_key}")
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as res:
+                payload = json.load(res)
+        except urllib.error.HTTPError as e:
+            try:
+                err = json.loads(e.read() or b"{}")
+            except ValueError:
+                err = {}
+            if not isinstance(err, dict):
+                err = {}
+            retry = e.headers.get("Retry-After")
+            raise ClassifierError(err.get("error", f"HTTP {e.code}"), err.get("code", f"http_{e.code}"), e.code, int(retry) if retry and retry.isdigit() else None) from None
+        except (urllib.error.URLError, OSError) as e:
+            # No answer at all: a refused connection, a DNS miss, a socket that
+            # timed out. One exception type for the caller to catch, as promised.
+            reason = getattr(e, "reason", e)
+            timed_out = isinstance(reason, (socket.timeout, TimeoutError)) or "timed out" in str(reason).lower()
+            raise ClassifierError(f"{'timed out' if timed_out else 'network error'}: {reason}", "timeout" if timed_out else "network", 0) from e
+        except ValueError as e:
+            raise ClassifierError(f"response was not JSON: {e}", "bad_response", 200) from None
+        if not isinstance(payload, dict):
+            raise ClassifierError("response was not a JSON object", "bad_response", 200)
+        return payload
+
+    def classify_directory(
+        self,
+        directory: Union[str, Path],
+        labels: Sequence[str],
+        *,
+        instructions: str = "Which label best describes this file?",
+        concurrency: int = 4,
+        recursive: bool = True,
+    ) -> Iterator[FileResult]:
+        """Stream independent media decisions in completion order. Inspect each row's error."""
+        if isinstance(labels, (str, bytes)) or not 2 <= len(labels) <= 255 or not all(
+            isinstance(v, str) and v.strip() for v in labels
+        ) or len(set(labels)) != len(labels):
+            raise ValueError("Supply 2 to 255 unique, nonempty labels")
+        if not isinstance(instructions, str) or not instructions.strip():
+            raise ValueError("Supply nonempty instructions")
+        if type(concurrency) is not int or not 1 <= concurrency <= 32:
+            raise ValueError("concurrency must be an integer between 1 and 32")
+        if not self.api_key:
+            raise ValueError("Set CLASSIFY_API_KEY or use Client(api_key=...) for media classification")
+        if not directory:
+            raise ValueError("Supply a directory")
+        root = Path(directory).expanduser().absolute()
+        if root.is_symlink() or not root.is_dir():
+            raise ValueError("Supply a directory that is not a symbolic link")
+        criteria = {v: v for v in labels}
+        question = {"type": "choice", "instructions": instructions, "criteria": criteria}
+
+        def classify_one(path: Path) -> FileResult:
+            row = FileResult(path.relative_to(root).as_posix())
+            try:
+                slot, uri, row.converted = _media.encode(path)
+                payload = self._post("/v1/systemone", {
+                    "model": "gemini-decision-2", "state": "", slot: [uri],
+                    "questions": {"label": question},
+                })
+                answers, usage = payload.get("answers"), payload.get("usage")
+                answer = answers.get("label") if isinstance(answers, dict) else None
+                if (payload.get("model") != "gemini-decision-2" or not isinstance(answer, dict)
+                        or answer.get("type") != "choice"
+                        or not isinstance(answer.get("choice"), str) or answer["choice"] not in criteria
+                        or not _probability(answer.get("confidence")) or not isinstance(usage, dict)):
+                    raise ClassifierError("Invalid media decision", "bad_response", 200)
+                row.label, row.confidence, row.usage = answer["choice"], answer["confidence"], usage
+            except ClassifierError as e:
+                row.error = e.with_traceback(None)
+            except (OSError, ValueError, subprocess.SubprocessError) as e:
+                message = str(e) if isinstance(e, ValueError) else "Could not read or convert file"
+                row.error = ClassifierError(message, "media_error", 0)
+            return row
+
+        paths = _media.files(root, recursive)
+        with ThreadPoolExecutor(max_workers=concurrency) as pool:
+            pending = set()
+            while True:
+                while len(pending) < concurrency:
+                    path = next(paths, None)
+                    if path is None:
+                        break
+                    pending.add(pool.submit(classify_one, path))
+                if not pending:
+                    return
+                done, pending = wait(pending, return_when=FIRST_COMPLETED)
+                for future in done:
+                    yield future.result()
+
+
+def classify_directory(directory: Union[str, Path], labels: Sequence[str], **kwargs: Any) -> Iterator[FileResult]:
+    """Classify media using CLASSIFY_API_KEY or CLASSIFIER_API_KEY."""
+    api_key = os.getenv("CLASSIFY_API_KEY") or os.getenv("CLASSIFIER_API_KEY")
+    return Client(api_key=api_key).classify_directory(directory, labels, **kwargs)
 
 
 def classify(inputs: Sequence[str], labels: Sequence[str], **kwargs: Any) -> List[Result]:
