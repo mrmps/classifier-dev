@@ -103,10 +103,10 @@ export const MEDIA_DIRECTORY = `CLASSIFY A DIRECTORY
 
 export const CLASSIFIER_LONG_DOC = `TRACE CLASSIFICATION
 
-  Send one session to \`POST /v1/traces\`. Put the entire log in \`trace\` and
-  the choices you want in \`questions\`. You can pass a Codex or Claude Code
-  JSONL file as a string, including inline screenshots. Keep the connection
-  open until you receive the result.
+  Send a session to \`POST /v1/traces\`. Put the raw log in \`trace\` and ask up
+  to eight questions in one model call. Pass a Codex or Claude Code JSONL
+  file as a string, including inline screenshots. Keep the connection open
+  until you receive the result.
 
   Set CLASSIFIER_API_KEY to a key from https://classifier.dev/app/keys
   for a workspace with a paid balance or active subscription. This command
@@ -168,16 +168,16 @@ TRACE ATTACHMENTS
   records match the decoded bytes by SHA-256. Check \`coverage.gaps\` for
   missing files, truncated results and gaps declared by the recorder.
 
-  Screenshots may be split into tiles. PDFs contribute text and rendered
-  pages. Office files contribute text and supported images without layout.
-  Large recordings use sampled frames and audio segments. These limitations
-  can appear in \`coverage.gaps\` even when the API returns HTTP 200.
+  PDFs contribute text and rendered pages. Office files contribute text
+  and supported images without layout. A screenshot can span several tiles.
+  The model sees up to two images. Larger sets use numbered previews of
+  up to 16 image parts sampled across the session. Images take priority
+  over audio and video clips. Without images, one clip can be included.
+  Check coverage.gaps for previews, skipped parts and sampled recordings.
 
 TRACE EVIDENCE
 
-  In this response excerpt, \`answers.build.choice\` is the label and
-  \`source\` points back to the log. The API read two text windows and
-  made a third call to combine their answers.
+  The build answer cites the exact words in build.txt.
 
     {
       "answers": {"build": {
@@ -191,20 +191,26 @@ TRACE EVIDENCE
         "complete": true, "gaps": [], "without_evidence": [],
         "attachments": 1, "text_windows": 2, "media_parts": 0
       },
-      "usage": {"calls": 3}
+      "usage": {"calls": 1}
     }
 
-  Before automating a decision, check \`coverage.complete\`. If false, inspect
-  each gap's source and reason. For \`missing_attachment\`, supply the file
-  and rerun. Complete means no input gaps were detected. The model can
-  still miss evidence. Review null choices, unknown labels and questions in
-  \`coverage.without_evidence\` before acting.
+  For long sessions the API scans the log and extracted files, then selects
+  excerpts using your questions, user requests and the closing reply.
+  Compare \`coverage.selection.selected_chars\` with \`original_chars\` to see
+  how much text went to the decision service. Classifier Long can narrow
+  that selection again. \`coverage.complete\` means no input gaps were detected.
+  It does not guarantee that the model saw every detail.
 
-  Text evidence uses Unicode code points in compact JSON or extracted text,
-  from start inclusive to end exclusive. For JSONL, use the compact JSON
-  array of records after inline files are replaced by attachment references.
-  Media evidence names a source and part, such as page 2. The action_index
-  source is a derived preview with zero-based message numbers.
+  Inspect \`coverage.gaps\` for missing data. Review any question listed in
+  \`coverage.without_evidence\` before acting. Include an unknown choice if
+  the evidence might be insufficient.
+
+  Text offsets count Unicode code points, start inclusive and end exclusive.
+  For JSONL, use the compact JSON array after replacing inline files with
+  attachment references. The \`action_index\` source is a derived preview of
+  recorded actions. Media citations identify a source and part. They use
+  spare question slots, so a request with eight questions gets no media
+  citations.
 
 TRACE LIMITS AND COST
 
@@ -217,13 +223,10 @@ TRACE LIMITS AND COST
     Media          Up to 256 parts and 100 MB of media data URLs
     Preparation    120 seconds before HTTP 408
 
-  When a label lacks evidence, the service can make one extra billed call
-  per session to look for support. It may still return an empty evidence list.
-  Each successful text window or call to combine answers costs $${CLASSIFIER_LONG_PRICE_USD}.
-  The build example costs $${(3 * CLASSIFIER_LONG_PRICE_USD).toFixed(3)} for three calls. Gemini Decision 2 media calls
-  cost $${GEMINI_RETAIL.toFixed(6)} per million input tokens. \`usage.calls\` counts successful
-  calls across models. A later error leaves earlier charges in place.
-  Back off on HTTP 429 and allow for repeat charges before retrying.
+  Each successful request makes one decision for all questions.
+  Text and extracted text files cost $${CLASSIFIER_LONG_PRICE_USD} per session. With images or a
+  clip, Gemini Decision 2 processes the text and media together at
+  $${GEMINI_RETAIL.toFixed(6)} per million input tokens. Retrying can incur another charge.
   Trace inputs are excluded from training.
 
 CLASSIFIER LONG

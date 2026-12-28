@@ -19,14 +19,23 @@ import httpx
 import pypdfium2 as pdf
 
 
-def raven(case, extract):
+def wire(value):
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+
+def raven(case, extract, positions=False):
     messages = []
     for m in case["trace"]["messages"]:
         role = {"assistant": "ai", "user": "human"}.get(m["role"], m["role"])
         content = m["content"]
-        messages.append(
-            {"role": role, "content": content if isinstance(content, str) else json.dumps(content)}
-        )
+        if not isinstance(content, str):
+            content = wire(content)
+        if positions:
+            content = f"position {m['position']}\n" + content
+        for field in ("contentBlocks", "tool_calls"):
+            if m.get(field):
+                content += "\n" + wire(m[field])
+        messages.append({"role": role, "content": content})
     for f in case["attachments"]:
         kind = f["mime_type"]
         raw = base64.b64decode(f["data"])
@@ -56,7 +65,7 @@ def raven(case, extract):
     return messages
 
 
-def predict(method, case, endpoint):
+def predict(method, case, endpoint, positions):
     qs = case["questions"]
     data = {"questions": qs}
     if method == "compact":
@@ -66,7 +75,11 @@ def predict(method, case, endpoint):
     elif method.startswith("raven"):
         url = "https://openrouter.ai/api/v1/decisions"
         key = os.environ["OPENROUTER_API_KEY"]
-        data.update(model="langchain/raven-1", state=raven(case, method == "raven_text"))
+        data.update(
+            model="langchain/raven-1",
+            state=raven(case, method == "raven_text", positions),
+            provider={"data_collection": "deny", "only": ["langchain"]},
+        )
     else:
         url = endpoint
         key = os.environ["CLASSIFIER_AGENT_KEY"]
@@ -111,6 +124,7 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--endpoint", default="https://classifier.dev/v1/traces")
     parser.add_argument("--methods", nargs="+", default=["compact", "raven", "raven_text", "full"])
+    parser.add_argument("--positions", action="store_true", help="Retain message positions in Raven's content")
     args = parser.parse_args()
     if args.endpoint != "https://classifier.dev/v1/traces" and not args.endpoint.startswith(
         "http://127.0.0.1:"
@@ -122,12 +136,14 @@ def main():
     cases = json.loads(raw)
     if any(set(x["questions"]) != set(x["gold"]) for x in cases):
         parser.error("Missing labels")
-    report = {"sha256": args.digest, "runs": {}}
+    if "compact" in args.methods and any("compact" not in x for x in cases):
+        parser.error("These cases have no compact input. Use --methods full raven")
+    report = {"sha256": args.digest, "positions": args.positions, "runs": {}}
     with ThreadPoolExecutor(max_workers=4) as pool:
 
         def evaluate(method):
             for case in cases:
-                r = predict(method, case, args.endpoint)
+                r = predict(method, case, args.endpoint, args.positions)
                 print(method, case["id"], r["status"], r["seconds"], flush=True)
                 report["runs"].setdefault(case["id"], {})[method] = r
 

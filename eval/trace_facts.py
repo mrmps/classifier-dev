@@ -2,7 +2,8 @@
 
 Input is a directory of JSON requests containing trace.messages. Run once per split:
 python trace_facts.py private/sessions private/locked.json
-Pass the printed digest and private output to trace_bench.py. Keep both files private.
+python trace_bench.py private/locked.json <digest> private/scores.json --positions --methods full raven
+Keep the corpus and results private. The second command makes billed requests.
 """
 
 import hashlib

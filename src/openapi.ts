@@ -596,7 +596,7 @@ export const OPENAPI = {
       post: {
         operationId: "classifyTrace",
         summary: "Classify an agent trace and its attachments",
-        description: "Send one session to a funded workspace. Keep the connection open. Allow 100 MB of JSON including base64 and 10 million cl100k_base text tokens after extraction. Paths and URLs are never fetched. Each successful text window, media decision, aggregation and optional evidence lookup is billed separately, even if a later call fails. Trace inputs are excluded from training.",
+        description: "Send one session to a funded workspace. Keep the connection open. Allow 100 MB of JSON including base64 and 10 million cl100k_base text tokens after extraction. Paths and URLs are never fetched. One decision covers all questions. Long inputs use selected excerpts. Images and clips share the same decision with the text. Review coverage for previews and omissions. Trace inputs are excluded from training.",
         externalDocs: { url: "https://classifier.dev/docs#trace-classification" },
         security: [{ accountKey: [] }],
         requestBody: { required: true, content: { "application/json": {
@@ -622,7 +622,7 @@ export const OPENAPI = {
                     instructions: { type: "string", pattern: "\\S" },
                     criteria: {
                       type: "object", minProperties: 2, maxProperties: 31,
-                      propertyNames: { pattern: "\\S", not: { const: "__no_evidence__" } },
+                      propertyNames: { pattern: "\\S" },
                       additionalProperties: { type: ["string", "null"] },
                     },
                   },
@@ -646,7 +646,7 @@ export const OPENAPI = {
         } } },
         responses: {
           "200": {
-            description: "Review coverage.gaps, null choices and coverage.without_evidence before using the answers. Complete coverage means no input gaps were detected.",
+            description: "Review coverage.selection, coverage.gaps and coverage.without_evidence before using the answers. Complete coverage means no input gaps were detected.",
             content: { "application/json": { schema: {
               type: "object", required: ["model", "answers", "coverage", "usage"],
               properties: {
@@ -657,7 +657,7 @@ export const OPENAPI = {
                     type: "object", required: ["type", "choice", "confidence", "probabilities", "evidence"],
                     properties: {
                       type: { type: "string", const: "choice" },
-                      choice: { type: ["string", "null"], description: "A supplied label or null for insufficient evidence." },
+                      choice: { type: "string", description: "A supplied label. Include an unknown option for insufficient evidence." },
                       confidence: { type: ["number", "null"], minimum: 0, maximum: 1 },
                       probabilities: { type: ["object", "null"], additionalProperties: { type: "number", minimum: 0, maximum: 1 } },
                       evidence: { type: "array", items: {
@@ -677,7 +677,7 @@ export const OPENAPI = {
                   },
                 },
                 coverage: {
-                  type: "object", required: ["complete", "gaps", "without_evidence", "attachments", "text_windows", "media_parts", "text_tokens"],
+                  type: "object", required: ["complete", "gaps", "without_evidence", "attachments", "text_windows", "media_parts", "text_tokens", "selection"],
                   properties: {
                     complete: { type: "boolean" },
                     gaps: { type: "array", items: {
@@ -686,7 +686,15 @@ export const OPENAPI = {
                     } },
                     without_evidence: { type: "array", items: { type: "string" }, description: "Question names with no supporting citations." },
                     attachments: { type: "integer", minimum: 0 },
-                    text_windows: { type: "integer", minimum: 0 },
+                    text_windows: { type: "integer", minimum: 0, description: "Source excerpts sent to the decision service." },
+                    selection: {
+                      type: "object", required: ["original_chars", "selected_chars"],
+                      description: "Unicode characters in the extracted text and unique characters selected before any further model-side selection.",
+                      properties: {
+                        original_chars: { type: "integer", minimum: 0 },
+                        selected_chars: { type: "integer", minimum: 0 },
+                      },
+                    },
                     media_parts: { type: "integer", minimum: 0 },
                     text_tokens: { type: "integer", minimum: 0, description: "Extracted cl100k_base tokens before window overlap." },
                   },
@@ -695,7 +703,7 @@ export const OPENAPI = {
                   type: "object", required: ["input_tokens", "output_tokens", "calls"],
                   properties: {
                     input_tokens: { type: "integer", minimum: 0 }, output_tokens: { type: "integer", minimum: 0 },
-                    calls: { type: "integer", minimum: 1, description: "Successful model calls including aggregation." },
+                    calls: { type: "integer", const: 1, description: "One decision for all questions." },
                   },
                 },
               },
