@@ -1,3 +1,4 @@
+import { AccountSessions } from "../security/security";
 import { Activity } from "../usage/activity";
 import { ExamplePage } from "../examples/examples";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
@@ -324,6 +325,7 @@ function Settings({
             </form>
           </SettingRow>
         </NativeSettingsSection>
+        <AccountSessions identityId={identity.id} />
         <NativeSettingsSection
           title="Appearance"
           description="Saved to this browser."

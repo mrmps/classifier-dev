@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { OrganizationDomains } from "../security/security";
 import { CopyButton } from "@/components/ui/copy-button";
 import {
   NativeSettingsSection,
@@ -29,7 +30,7 @@ export function OrganizationSettings({
     setMessage("");
     setError("");
   }, [context.active.id]);
-  const canEdit = false;
+  const canEdit = context.mode === "workos" && context.active.kind === "organization" && context.active.role !== "member";
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
@@ -116,6 +117,7 @@ export function OrganizationSettings({
           <span className="text-sm capitalize">{context.active.role}</span>
         </NativeSettingsRow>
       </NativeSettingsSection>
+      {canEdit && <OrganizationDomains workspaceId={context.active.id} owner={context.active.role === "owner"} />}
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
