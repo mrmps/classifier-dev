@@ -503,7 +503,7 @@ async def run(request: Request):
                 fail(413, "Trace exceeds 100 MB.")
             buf.extend(chunk)
 
-        async def connected(work):
+        async def connected(work, cancel_parser=None):
             task = asyncio.create_task(work)
             try:
                 while not task.done():
@@ -512,18 +512,22 @@ async def run(request: Request):
                         fail(499, "Client disconnected.")
                 return task.result()
             finally:
-                task.cancel()
+                if not task.done() and cancel_parser is not None:
+                    # Cancelling to_thread does not stop the parser. Keep its slot until it exits.
+                    cancel_parser()
+                    await asyncio.gather(task, return_exceptions=True)
+                else:
+                    task.cancel()
 
         cancelled = Event()
         try:
             async with asyncio.timeout(120):
-                prepared = await connected(asyncio.to_thread(lambda: prepare(json.loads(buf), cancelled)))
+                preparation = asyncio.to_thread(lambda: prepare(json.loads(buf), cancelled))
+                prepared = await connected(preparation, cancelled.set)
         except TimeoutError:
             fail(408, "Trace preparation timed out.")
         except (ValueError, RecursionError, UnicodeError, OverflowError):
             fail(400, "Malformed trace or attachment.")
-        finally:
-            cancelled.set()
         buf.clear()
         async with httpx.AsyncClient(
             headers={"authorization": auth}, timeout=60, trust_env=False
