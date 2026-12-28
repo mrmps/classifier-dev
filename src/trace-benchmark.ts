@@ -39,13 +39,35 @@ ${table(run.all)}
 We tested text and tool records on December 28, 2026 UTC. One AI reviewer
 labeled every session without seeing predictions. A second independently
 reviewed ${run.reviewedTwice}. These labels reflect the visible work. Contributors did
-not confirm the outcomes. The private sessions exclude media and files.
+not confirm the outcomes. We excluded files and media, limited sessions
+per contributor and sampled extra sessions from less common tools. The
+mix differs from the full inventory. Training overlap is unknown.
 
-Classifier Long selects passages from the whole trace. The full trace API
-processes windows and combines the answers. The experimental workflow
-asked Long again in ${run.secondPasses} sessions with an unclear outcome, using the request,
-recent checks and final reply. Only the outcome could change. This extra
-call is not automatic. One request failed after retries and counted as a miss.
+Each method received the same two initial questions and label choices.
+We counted exact matches to the first reviewer's labels.
+
+  "Which type of work did the user ask for in this session? If requests
+  are short, use earlier context, tools and replies."
+
+  build_feature, fix_bug, refactor, write_tests, devops, data_analysis,
+  write_docs, writing, explain_or_research, review, design, planning,
+  operations, learning, unclear
+
+  "By the end of this session, was the request done? Read the closing
+  reply and evidence from tools, errors and checks."
+
+  completed, partial, failed, unclear
+
+Raven-1 received the messages with roles mapped to its format. Classifier
+Long selects passages from the whole trace. The full trace API processes
+windows and combines the answers.
+
+The experimental workflow ran Long separately. Only an outcome of
+"unclear" triggered another call (${run.secondPasses} sessions). We asked Long to
+compare the request with the final reply, tools and last three checks,
+ignoring earlier errors fixed later. We kept the original task label and
+replaced the outcome. The API does not run this second pass.
+We counted failures after retries as misses (${run.all.adaptive.failures} in this workflow).
 
 Times include retries on successful sessions. We ran methods under varying
 load, with one client worker for the experimental workflow and two for the
