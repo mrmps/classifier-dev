@@ -178,20 +178,22 @@ export default function BatchPage({ snapshot, filesView, navigate }: {
             : !filesView && !batches.length ? <p className="text-sm text-muted-foreground">No batches submitted.</p>
             : (
               <div className="overflow-hidden rounded-xl border border-border">
-                <Table className="min-w-[620px]">
+                <Table className="md:min-w-[620px]">
                   <TableHeader><TableRow>
                     <TableHead>Input file</TableHead>
-                    <TableHead>{filesView ? "Size" : "Status"}</TableHead>
-                    <TableHead>{filesView ? "Requests" : "Processed"}</TableHead>
-                    <TableHead>Expires</TableHead>
+                    <TableHead className={filesView ? "hidden md:table-cell" : undefined}>{filesView ? "Size" : "Status"}</TableHead>
+                    <TableHead className="hidden sm:table-cell">{filesView ? "Requests" : "Processed"}</TableHead>
+                    <TableHead className="hidden md:table-cell">Expires</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow></TableHeader>
                   <TableBody>{filesView ? files.map((item) => (
                     <TableRow key={item.id}>
-                      <TableCell className="max-w-52 truncate" title={item.name}>{item.name}</TableCell>
-                      <TableCell>{Math.max(1, Math.ceil(item.bytes / 1000))} KB</TableCell>
-                      <TableCell>{item.total}</TableCell>
-                      <TableCell>{deadline(item.expires)}</TableCell>
+                      <TableCell className="max-w-32 truncate md:max-w-52" title={item.name}>
+                        {item.name}<span className="block text-xs text-muted-foreground sm:hidden">{item.total} requests</span>
+                      </TableCell>
+                      <TableCell className="hidden md:table-cell">{Math.max(1, Math.ceil(item.bytes / 1000))} KB</TableCell>
+                      <TableCell className="hidden sm:table-cell">{item.total}</TableCell>
+                      <TableCell className="hidden md:table-cell">{deadline(item.expires)}</TableCell>
                       <TableCell className="text-right">
                         <Button size="sm" variant="ghost" disabled={busy} onClick={() => void act({ type: "input", id: item.id })}>Download</Button>
                         <Button size="sm" variant="ghost" disabled={busy} onClick={() => setConfirmation({ type: "delete", id: item.id, name: item.name })}>Delete</Button>
@@ -199,10 +201,13 @@ export default function BatchPage({ snapshot, filesView, navigate }: {
                     </TableRow>
                   )) : batches.map((job) => (
                     <TableRow key={job.id}>
-                      <TableCell className="max-w-52 truncate" title={job.fileName}>{job.fileName}</TableCell>
-                      <TableCell><Badge variant={job.status === "failed" ? "destructive" : "secondary"} className="capitalize">{job.status}</Badge></TableCell>
-                      <TableCell className="tabular-nums">{job.processed} / {job.total}{job.errors > 0 && ` · ${job.errors} failed`}</TableCell>
-                      <TableCell>{deadline(job.expires)}</TableCell>
+                      <TableCell className="max-w-28 truncate md:max-w-52" title={job.fileName}>{job.fileName}</TableCell>
+                      <TableCell>
+                        <Badge variant={job.status === "failed" ? "destructive" : "secondary"} className="capitalize">{job.status}</Badge>
+                        <span className="mt-1 block text-xs tabular-nums text-muted-foreground sm:hidden">{job.processed} / {job.total}</span>
+                      </TableCell>
+                      <TableCell className="hidden tabular-nums sm:table-cell">{job.processed} / {job.total}{job.errors > 0 && ` · ${job.errors} failed`}</TableCell>
+                      <TableCell className="hidden md:table-cell">{deadline(job.expires)}</TableCell>
                       <TableCell className="text-right">
                         {active(job)
                           ? <Button size="sm" variant="ghost" disabled={busy || job.status === "canceling"} onClick={() => setConfirmation({ type: "cancel", id: job.id, name: job.fileName })}>Cancel batch</Button>
