@@ -32,14 +32,24 @@ type Client struct {
 
 // Request is the body of POST /v1/classify.
 type Request struct {
-	Inputs       []string `json:"inputs"`
-	Labels       []string `json:"labels"`
-	Tier         string   `json:"tier,omitempty"`         // "fast" (default) or "smart" (paid API key required)
-	Model        string   `json:"model,omitempty"`        // "jev" (default) or experimental "laya"
-	Processing   string   `json:"processing,omitempty"`   // Laya only: "fast" (default) or "bulk"
-	Instructions string   `json:"instructions,omitempty"` // extra criteria
-	Multi        bool     `json:"multi,omitempty"`        // every label that applies
-	MaxLabels    int      `json:"max_labels,omitempty"`   // cap for multi-label
+	Inputs        []string `json:"inputs,omitempty"`
+	Input         string   `json:"input,omitempty"` // one text or inline media data URL
+	Labels        []string `json:"labels"`
+	Tier          string   `json:"tier,omitempty"`           // "fast" (default) or "smart" (paid API key required)
+	Model         string   `json:"model,omitempty"`          // classifier-auto by default
+	ProviderModel string   `json:"provider_model,omitempty"` // optional provider pin
+	Processing    string   `json:"processing,omitempty"`     // Laya only: "fast" (default) or "bulk"
+	Instructions  string   `json:"instructions,omitempty"`   // extra criteria
+	Multi         bool     `json:"multi,omitempty"`          // every label that applies
+	MaxLabels     int      `json:"max_labels,omitempty"`     // cap for multi-label
+}
+
+// Evidence is a source excerpt returned by Classifier Long.
+type Evidence struct {
+	Text  string  `json:"text"`
+	Start int     `json:"start"`
+	End   int     `json:"end"`
+	Score float64 `json:"score"`
 }
 
 // Result is one answer, in the order of the inputs.
@@ -51,14 +61,40 @@ type Result struct {
 	Escalated  bool               `json:"escalated"`
 	Unscored   string             `json:"unscored,omitempty"`
 	Model      string             `json:"model"`
+	Evidence   []Evidence         `json:"evidence,omitempty"`
+}
+
+// Model describes an available classifier from the public catalog.
+type Model struct {
+	ID          string   `json:"id"`
+	Version     string   `json:"version"`
+	Description string   `json:"description"`
+	Inputs      []string `json:"inputs"`
+	Pricing     string   `json:"pricing"`
+	Limits      string   `json:"limits"`
+	Access      string   `json:"access"`
+	Providers   []string `json:"providers"`
+}
+
+// Classification describes the requested route and the model that answered.
+// ProviderModel is empty when unknown. A nil cost means no price was reported.
+type Classification struct {
+	Requested      string   `json:"requested"`
+	Resolved       string   `json:"resolved"`
+	Version        string   `json:"version"`
+	ProviderModel  string   `json:"provider_model"`
+	ProviderModels []string `json:"provider_models,omitempty"`
+	CostUSD        *float64 `json:"cost_usd"`
+	LatencyMS      float64  `json:"latency_ms"`
 }
 
 // Response is the body of a successful call.
 type Response struct {
-	Tier       string   `json:"tier"`
-	Model      string   `json:"model"`
-	ModelsUsed []string `json:"modelsUsed"`
-	Results    []Result `json:"results"`
+	Classifier *Classification `json:"classifier,omitempty"`
+	Tier       string          `json:"tier"`
+	Model      string          `json:"model"`
+	ModelsUsed []string        `json:"modelsUsed"`
+	Results    []Result        `json:"results"`
 	Usage      struct {
 		Classifications  int `json:"classifications"`
 		Escalated        int `json:"escalated"`
@@ -80,7 +116,7 @@ func (e *Error) Error() string {
 	return fmt.Sprintf("classifier.dev: %s (%s, HTTP %d)", e.Message, e.Code, e.Status)
 }
 
-func (c *Client) post(ctx context.Context, path string, req any) ([]byte, error) {
+func (c *Client) request(ctx context.Context, method, path string, req any) ([]byte, error) {
 	base := c.BaseURL
 	if base == "" {
 		base = "https://classifier.dev"
@@ -89,16 +125,20 @@ func (c *Client) post(ctx context.Context, path string, req any) ([]byte, error)
 	if hc == nil {
 		hc = http.DefaultClient
 	}
-	body, err := json.Marshal(req)
-	if err != nil {
-		return nil, err
+	var body io.Reader
+	if req != nil {
+		data, err := json.Marshal(req)
+		if err != nil {
+			return nil, err
+		}
+		body = bytes.NewReader(data)
 	}
-	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, base+path, bytes.NewReader(body))
+	httpReq, err := http.NewRequestWithContext(ctx, method, base+path, body)
 	if err != nil {
 		return nil, err
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
-	httpReq.Header.Set("User-Agent", "classifier-dev-go/0.2.1")
+	httpReq.Header.Set("User-Agent", "classifier-dev-go/0.3.0")
 	if c.APIKey != "" {
 		httpReq.Header.Set("Authorization", "Bearer "+c.APIKey)
 	}
@@ -122,9 +162,36 @@ func (c *Client) post(ctx context.Context, path string, req any) ([]byte, error)
 	return raw, nil
 }
 
-// Classify sends one request. Inputs: 1-1,000 texts; labels: 2-100 names.
+// Models lists classifier IDs, version pins, supported inputs, access and pricing.
+func (c *Client) Models(ctx context.Context) ([]Model, error) {
+	raw, err := c.request(ctx, http.MethodGet, "/v1/models", nil)
+	if err != nil {
+		return nil, err
+	}
+	var out struct {
+		Classifiers []Model `json:"classifiers"`
+	}
+	if err := json.Unmarshal(raw, &out); err != nil || out.Classifiers == nil {
+		return nil, errors.New("classifier.dev: invalid model catalog")
+	}
+	for _, m := range out.Classifiers {
+		if m.ID == "" {
+			return nil, errors.New("classifier.dev: missing model ID")
+		}
+	}
+	return out.Classifiers, nil
+}
+
+// Classify sends one text or media data URL in Input, or 1-1,000 texts in Inputs.
 func (c *Client) Classify(ctx context.Context, req Request) (*Response, error) {
-	if len(req.Inputs) == 0 || len(req.Inputs) > 1000 {
+	count := len(req.Inputs)
+	if req.Input != "" {
+		if count != 0 {
+			return nil, errors.New("classifier.dev: supply Input or Inputs, not both")
+		}
+		count = 1
+	}
+	if count == 0 || count > 1000 {
 		return nil, errors.New("classifier.dev: inputs must hold 1 to 1,000 texts")
 	}
 	if len(req.Labels) < 2 || len(req.Labels) > 100 {
@@ -138,7 +205,7 @@ func (c *Client) Classify(ctx context.Context, req Request) (*Response, error) {
 	if req.MaxLabels > 0 {
 		req.Multi = true
 	}
-	raw, err := c.post(ctx, "/v1/classify", req)
+	raw, err := c.request(ctx, http.MethodPost, "/v1/classify", req)
 	if err != nil {
 		return nil, err
 	}
@@ -146,8 +213,8 @@ func (c *Client) Classify(ctx context.Context, req Request) (*Response, error) {
 	if err := json.Unmarshal(raw, &out); err != nil {
 		return nil, fmt.Errorf("classifier.dev: bad response: %w", err)
 	}
-	if len(out.Results) != len(req.Inputs) {
-		return nil, fmt.Errorf("classifier.dev: %d results for %d inputs", len(out.Results), len(req.Inputs))
+	if len(out.Results) != count {
+		return nil, fmt.Errorf("classifier.dev: %d results for %d inputs", len(out.Results), count)
 	}
 	// json.Unmarshal accepts an empty object as a Result. Check the answer
 	// shape as well, so a structurally invalid 200 cannot look like a valid
@@ -155,7 +222,7 @@ func (c *Client) Classify(ctx context.Context, req Request) (*Response, error) {
 	var wire struct {
 		Results []json.RawMessage `json:"results"`
 	}
-	if err := json.Unmarshal(raw, &wire); err != nil || len(wire.Results) != len(req.Inputs) {
+	if err := json.Unmarshal(raw, &wire); err != nil || len(wire.Results) != count {
 		return nil, errors.New("classifier.dev: bad response: results is not an array")
 	}
 	for i, rawResult := range wire.Results {

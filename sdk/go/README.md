@@ -2,7 +2,7 @@
 
 Requires Go 1.24 or newer.
 
-    go get github.com/mrmps/classifier-dev/sdk/go
+    go get github.com/mrmps/classifier-dev/sdk/go@v0.3.0
 
 ```go
 import classifier "github.com/mrmps/classifier-dev/sdk/go"
@@ -35,9 +35,45 @@ successful response shapes return errors. HTTP errors are `*classifier.Error` wi
 `Status` and, on 429, `RetryAfter`. A request that never got an answer returns the
 `net/http` error as is. Docs: https://classifier.dev/developers
 
+## Choose a model
+
+Omit `Model` for `classifier-auto`. Only Fast text is free without a key.
+Use `classifier-fast` for text, `classifier-smart` to review uncertain text
+decisions, `classifier-long` for a single long input and `classifier-omni` for
+images, audio, video or PDFs. Smart, Long and Omni require a funded workspace.
+
+```go
+models, err := c.Models(ctx)
+if err != nil {
+    log.Fatal(err)
+}
+for _, model := range models {
+    fmt.Println(model.ID, model.Version, model.Access, model.Pricing)
+}
+response, err := c.Classify(ctx, classifier.Request{
+    Input: "The app crashes on startup", Labels: []string{"bug", "praise"},
+    Model: "classifier-fast-v1",
+})
+if err != nil {
+    log.Fatal(err)
+}
+fmt.Println(response.Results[0].Label, response.Classifier.Resolved)
+```
+
+Use `Input` for one text or inline media data URL and `Inputs` for a text
+batch. Set `Model` to a catalog entry's `Version` to pin it. To pin a provider
+on `Request` or `DirectoryRequest`, set `ProviderModel` to `d1.3` for eligible
+images or audio, `gemini-decision-2` for media, or `jev-1.13.0` for Fast text.
+`Response.Classifier` and `FileResult.Classifier` expose the requested and
+resolved model, version, provider model, cost in USD and latency in milliseconds.
+On older servers the metadata pointer is nil.
+
+On explicit `classifier-long` calls, read source excerpts in
+`response.Results[0].Evidence`.
+
 ## Classify a directory of images, audio and video
 
-Use a funded workspace key. The SDK sends one paid Decision 2 request per
+Use a funded workspace key. The SDK sends one paid media request per
 prepared file. It uploads the media and your question, without the file path.
 Original files stay in place. Conversion uses a temporary local copy of each
 source, deleted after processing. Allow disk space for one copy per worker.

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import base64
+import io
 import math
 import os
 import shutil
@@ -145,6 +146,16 @@ def _convert(path: Path, kind: str, out: Path) -> Path:
     if duration and _duration(target) < duration - 0.5:
         raise ValueError("Incomplete conversion")
     return target
+
+
+def file_url(source: BinaryIO) -> str:
+    """Read an open media file without reopening its path or taking ownership."""
+    name = getattr(source, "name", None)
+    if not isinstance(name, (str, Path)) or Path(name).suffix.lower() not in _MIME:
+        raise ValueError("Supply an open binary media file with a supported extension")
+    if isinstance(source, io.TextIOBase) or not source.readable() or not stat.S_ISREG(os.fstat(source.fileno()).st_mode):
+        raise ValueError("Open a regular media file in binary mode")
+    return encode(Path(name), source)[1]
 
 
 def encode(path: Path, source: BinaryIO) -> tuple[str, str, bool]:

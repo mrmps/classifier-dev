@@ -92,7 +92,7 @@ export const MEDIA_DIRECTORY = `CLASSIFY A DIRECTORY
       console.log(row.path, row.error ?? row.label)
     }
 
-  Python (classifier-dev 0.2.1)
+  Python (classifier-dev 0.3.0)
 
     from classifier_dev import classify_directory
     for row in classify_directory("./field", ["wolf", "other"]):
@@ -257,6 +257,43 @@ CLASSIFIER LONG
   x-usage-cost-usd header reports the charge.
 `;
 
+export const MODEL_GUIDE = `CHOOSE A MODEL
+
+  Omit model to use classifier-auto. Fast text works without a key. All
+  other routes require paid credits or an active paid plan. Auto never
+  adds a Smart review unless you request Smart.
+
+    POST /v1/classify
+    {"model":"classifier-auto","input":"I was charged twice","labels":["billing","support"],"share_data":false}
+
+  classifier-fast   Text, batches and dimensions. Up to 32,000 characters per input.
+  classifier-smart  Text with reasoning review for uncertain decisions.
+  classifier-omni   One inline media data URL and labels, or typed media questions.
+  classifier-long   One text input and labels, or typed questions with source evidence.
+
+  To classify a file, set input to a base64 data URL such as
+  data:image/jpeg;base64,... and send a funded workspace key. Send one
+  file per call. The CLI and SDKs handle entire directories.
+
+  POST /v1/systemone accepts Auto, Fast, Omni and Long with state and
+  questions. Use /v1/classify for Smart. Text over 32,000 characters on
+  /v1/classify keeps the existing document pricing and streaming limits
+  under Auto. Explicit classifier-long uses the evidence service and a
+  flat per-request price. Use /v1/systemone for requests over 1 MB.
+
+  GET /v1/models returns classifiers alongside the original TypeSafe models.
+  Use an ID like classifier-omni-v1 to pin the routing contract. Add
+  provider_model to require d1.3 or gemini-decision-2 for media, or
+  jev-1.13.0 for Fast. An unsupported pin fails instead of switching providers.
+  A version fixes routing rules, not the provider's model weights.
+
+  Successful synchronous JSON responses include classifier.requested,
+  resolved, version, provider_model, provider_models, latency_ms and
+  cost_usd. The cost is the metered amount before credits. Existing tier,
+  model, results and answers fields keep their meanings. Legacy provider
+  aliases, processing modes and asynchronous jobs retain their own formats.
+  See https://classifier.dev/models for rates and limits.`;
+
 export const DOCS = `classifier.dev
 
 Zero-shot classification over plain HTTP. Send text and labels for a label,
@@ -267,6 +304,9 @@ moment you paste it.
 
 Agents: the OpenAPI 3.1 description is at https://classifier.dev/openapi.json
 and a short index at https://classifier.dev/llms.txt
+
+
+${MODEL_GUIDE}
 
 
 ${URL_CLASSIFICATION}

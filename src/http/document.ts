@@ -1,3 +1,4 @@
+import { inlineMedia } from "../lib/models";
 import type { Env } from "../index";
 import { countContextTokens, LONG_CONTEXT_MAX_TOKENS, LONG_CONTEXT_THRESHOLD } from "../long-context";
 import { AppError } from "../server/db";
@@ -28,7 +29,7 @@ export async function documentRequest(request: Request, env: Partial<Env>): Prom
         const body = JSON.parse(new TextDecoder().decode(bytes));
         const inputs = body.input ?? body.inputs ?? body.items;
         const input = typeof inputs === "string" ? inputs : Array.isArray(inputs) && inputs.length === 1 ? inputs[0] : null;
-        if ((body.model === undefined || body.model === "jev") && typeof input === "string" && input.length > LONG_CONTEXT_THRESHOLD)
+        if ((body.model === undefined || body.model === "jev" || body.model === "classifier-auto" || body.model === "classifier-auto-v1") && typeof input === "string" && input.length > LONG_CONTEXT_THRESHOLD && !inlineMedia(input))
           asynchronous = countContextTokens(input) > LONG_CONTEXT_MAX_TOKENS;
       } catch { /* Ordinary validation owns malformed small requests. */ }
       request = new Request(request, { body: bytes });

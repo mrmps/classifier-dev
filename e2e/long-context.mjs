@@ -5,6 +5,19 @@ import { countTokens } from 'gpt-tokenizer/encoding/cl100k_base';
 
 const report = { runtime: 'built Worker in workerd', upstream: 'deterministic HTTP fixtures, not an accuracy benchmark', results: [] };
 const calls = [];
+
+// Concurrent batches can arrive in either order. Each batch must preserve
+// its internal order and every byte of the source must appear exactly once.
+function assertScreened(requests, source) {
+  const batches = requests.filter(c => c.screening).map(c => c.body.state.map(s => s.text).join(''));
+  assert.equal(batches.reduce((n, batch) => n + batch.length, 0), source.length);
+  function matches(offset, remaining) {
+    if (!remaining.length) return offset === source.length;
+    return remaining.some((batch, i) => remaining.indexOf(batch) === i && source.startsWith(batch, offset) &&
+      matches(offset + batch.length, remaining.filter((_, j) => i !== j)));
+  }
+  assert.ok(matches(0, batches), 'screening batches must exactly reconstruct the input');
+}
 let mode = 'normal', measuredTokens = 123;
 const estimatedTokens = text => {
   let ascii = 0, other = 0;
@@ -74,7 +87,7 @@ try {
     const recoveryCalls = calls.slice(start);
     assert.equal(payload.usage.long_context.full_input_passes, 0);
     assert.ok(payload.usage.long_context.screening_calls > 0);
-    assert.equal(recoveryCalls.filter(call => call.screening).flatMap(call => call.body.state.map(state => state.text)).join(''), fullDocument.repeat(extra.dimensions ? 2 : 1));
+    assertScreened(recoveryCalls, fullDocument.repeat(extra.dimensions ? 2 : 1));
     assert.equal(payload.pricing.estimated_usd, countTokens(fullDocument) * 84 / 1e9);
     report.results.push({ name: 'provider context refusal recovers through honest screening', mode: extra.dimensions ? 'dimensions' : 'single', usage: payload.usage, pricing: payload.pricing });
   }
@@ -91,7 +104,7 @@ try {
   assert.equal(result.pricing.input_usd_per_million, 0.084);
   assert.equal(result.pricing.estimated_usd, countTokens(document) * 84 / 1e9);
   assert.equal(result.usage.input_tokens, (calls.length - screenedStart) * measuredTokens);
-  assert.equal(calls.slice(screenedStart).filter(c => c.screening).flatMap(c => c.body.state.map(s => s.text)).join(''), document);
+  assertScreened(calls.slice(screenedStart), document);
   const finalText = calls.slice(screenedStart).filter(c => !c.screening).flatMap(c => c.body.state.map(s => s.text)).join('\n');
   assert.ok(finalText.includes('DECISIVE START') && finalText.includes('DECISIVE END'));
   assert.ok(finalText.indexOf('DECISIVE START') < finalText.indexOf('DECISIVE END'));
@@ -146,7 +159,7 @@ try {
   assert.equal(unicodeResponse.status, 200, await unicodeResponse.clone().text());
   const unicodeResult = await unicodeResponse.json();
   assert.equal(unicodeResult.pricing.input_tokens, countTokens(unicode, { disallowedSpecial: new Set() }));
-  assert.equal(calls.slice(unicodeStart).filter(c => c.screening).flatMap(c => c.body.state.map(s => s.text)).join(''), unicode);
+  assertScreened(calls.slice(unicodeStart), unicode);
   report.results.push({ name: 'Unicode and special-token text preserved; exact billable token count', usage: unicodeResult.usage });
   mode = 'normal';
   const short = await send({ input: 'A short ordinary request.', labels: ['yes', 'no'] });
@@ -159,7 +172,7 @@ try {
   assert.equal(slow.status, 200, await slow.clone().text());
   const slowCalls = calls.slice(slowStart).filter(call => call.screening);
   assert.ok(slowCalls.every(call => call.body.state.length <= 8));
-  assert.equal(slowCalls.flatMap(call => call.body.state).map(state => state.text).join(''), document);
+  assertScreened(slowCalls, document);
   report.results.push({ name: 'screening can take longer than the ordinary 10-second deadline without retries', screeningCalls: slowCalls.length });
 } finally {
   await mkdir('captures', { recursive: true });

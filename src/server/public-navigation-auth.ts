@@ -16,6 +16,7 @@ const PUBLIC_DOCUMENT_PATHS = new Set([
   "developers",
   "docs",
   "mcp-setup",
+  "models",
   "pricing",
   "status",
   "about",

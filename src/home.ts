@@ -29,7 +29,7 @@ export const JSON_LD = () => {
       featureList: ["Zero-shot classification into your own labels", "Calibrated confidence per answer", "1,000 texts per request", "Multi-label mode", "MCP server", "CLI", "Free Fast classification without an API key"],
       author: { "@id": "https://classifier.dev/#author" },
       publisher: { "@id": "https://classifier.dev/#org" },
-      sameAs: [SITE.repo, SITE.author.x, "https://www.npmjs.com/package/classifier-dev", "https://github.com/mrmps/classifier-dev/tree/python-v0.2.0/sdk/python", "https://pkg.go.dev/github.com/mrmps/classifier-dev/sdk/go", "https://registry.modelcontextprotocol.io/v0/servers?search=dev.classifier"],
+      sameAs: [SITE.repo, SITE.author.x, "https://www.npmjs.com/package/classifier-dev", "https://github.com/mrmps/classifier-dev/tree/python-v0.3.0/sdk/python", "https://pkg.go.dev/github.com/mrmps/classifier-dev/sdk/go", "https://registry.modelcontextprotocol.io/v0/servers?search=dev.classifier"],
       softwareHelp: { "@type": "CreativeWork", url: "https://classifier.dev/developers" },
       installUrl: "https://classifier.dev/mcp-setup",
       license: "https://github.com/mrmps/classifier-dev/blob/main/LICENSE",

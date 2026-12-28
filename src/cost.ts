@@ -37,6 +37,7 @@ export type ModelTokenUsage = TokenCounts & {
 
 /** Per-request accumulator. Token counts are upstream usage, not a retail price. */
 export type Meter = {
+  pinJev?: boolean;
   synthetic?: boolean;
   providerAuthError?: boolean;
   providerQuotaError?: boolean;

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "classifier-dev"
-version = "0.2.1"
+version = "0.3.0"
 description = "Official Python client for classifier.dev: zero-shot text, image, audio and video classification."
 readme = "README.md"
 license = "MIT"

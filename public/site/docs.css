@@ -928,3 +928,15 @@
   gap: 8px 18px;
   font: var(--t-small);
 }
+
+.sub-page--models summary {
+  cursor: pointer;
+  font: 500 15px/24px var(--font-ui);
+}
+.sub-page--models details[open] summary {
+  margin-bottom: 12px;
+}
+.sub-page--models .prow__body a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

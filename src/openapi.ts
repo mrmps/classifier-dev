@@ -1,3 +1,4 @@
+import { CLASSIFIERS, DEFAULT_MODEL } from "./lib/models";
 import { CLASSIFIER_LONG_MAX_QUESTIONS, CLASSIFIER_LONG_PRICE_USD } from "./lib/classification-pricing";
 import { SHARING_SCHEMA, SHARING_DESCRIPTION } from "./training-data";
 import { SPENDING_ERROR_CODES } from "./spending/policy";
@@ -184,6 +185,8 @@ const ERRORS = errors(false);
 const GET_ERRORS = errors(true);
 
 /** Served at /openapi.json and /.well-known/openapi.json */
+const PROVIDER_PIN = { type: "string", enum: [...new Set(CLASSIFIERS.flatMap(m => [...m.providers]))], description:"Require this provider model or fail." };
+
 export const OPENAPI = {
   openapi: "3.1.0",
   info: {
@@ -747,8 +750,8 @@ export const OPENAPI = {
     "/v1/models": {
       get: {
         operationId: "listTypeSafeModels",
-        summary: "List available models and aliases in the official SDK shape.",
-        description: "Wire-compatible with TypeSafe's GET /v1/models and consumed by client.models.list() / client.models.list().",
+        summary: "List classifier models, pricing, limits and TypeSafe aliases.",
+        description: "Read classifiers for public model IDs, version pins and provider options. The models field remains wire-compatible with TypeSafe.",
         tags: ["classify"],
         security: [],
         responses: {
@@ -1227,7 +1230,8 @@ export const OPENAPI = {
         properties: {
           share_data: SHARING_SCHEMA,
           state: TYPESAFE_ENTRY,
-          model: { type: "string", description: "A TypeSafe name or alias returned by GET /v1/models, or gemini-decision-2 for images, audio, video or PDF. Omit for automatic media routing. Use classifier-long for nonempty text or structured state with named text questions. Omit Noul criteria, use 2 to 32 labels for Choice and 2 to 10 ordered text descriptions for Score. Classifier Long requests are excluded from training." },
+          provider_model: PROVIDER_PIN,
+          model: { type: "string", description: "Use classifier-auto (default), classifier-fast, classifier-omni or classifier-long, optionally suffixed -v1. A TypeSafe name or alias returned by GET /v1/models, or gemini-decision-2 for images, audio, video or PDF. Omit for automatic media routing. Use classifier-long for nonempty text or structured state with named text questions. Omit Noul criteria, use 2 to 32 labels for Choice and 2 to 10 ordered text descriptions for Score. Classifier Long requests are excluded from training." },
           images: { type: "array", minItems: 1, maxItems: 2,
             items: { type: "string", pattern: "^data:image/(jpeg|png|webp);base64," },
             description: "Send up to two inline images and eight questions in 1 MB. Images and accompanying state are not retained for training." },
@@ -1246,6 +1250,7 @@ export const OPENAPI = {
         type: "object",
         required: ["model", "answers", "usage"],
         properties: {
+          classifier: { $ref: "#/components/schemas/ClassifierRoute" },
           model: { type: "string" },
           answers: {
             type: "object", minProperties: 1,
@@ -1256,9 +1261,23 @@ export const OPENAPI = {
           } },
         },
       },
+      ClassifierRoute: {
+        type:"object", properties:{
+          requested:{type:"string"}, resolved:{type:"string"}, version:{type:"string"},
+          provider_model:{ type:["string","null"] }, provider_models:{type:"array",items:{type:"string"}},
+          cost_usd:{type:["number","null"]}, latency_ms:{type:"integer"}
+        },
+      },
       TypeSafeModelsResponse: {
         type: "object", required: ["models"],
-        properties: { models: { type: "array", items: { type: "object", required: ["name", "description", "release_date"], properties: {
+        properties: {
+          default_model: {type:"string",const:DEFAULT_MODEL},
+          classifiers: {type:"array",items:{type:"object",properties:{
+            id:{type:"string"},version:{type:"string"},description:{type:"string"},
+            inputs:{type:"array",items:{type:"string"}},providers:{type:"array",items:{type:"string"}},
+            rates_usd:{type:"object",additionalProperties:true},limits:{type:"string"},access:{type:"string"},pricing:{type:"string"},
+          }}},
+          models: { type: "array", items: { type: "object", required: ["name", "description", "release_date"], properties: {
           name: { type: "string" }, description: { type: "string" }, release_date: { type: "string", format: "date" },
         } } } },
       },
@@ -1287,7 +1306,8 @@ export const OPENAPI = {
         properties: {
           url: { type: "string", format: "uri", maxLength: 8192, description: "One public HTTP(S) URL instead of input/inputs/items. Requires a funded workspace key and sufficient balance. Context.dev scrapes once for $0.0022 per provider-billed attempt plus classification. Only Jev; long articles use Fast tier. No OCR. Up to 8 MB response and 250,000 tokens, never silently truncated. Successful scrapes and uncertain dispatched attempts remain charged even if classification fails; inspect pricing on errors." },
           include: { type: "array", items: { type: "string", enum: ["markdown", "html"] }, description: "With url only: opt into article.markdown and/or article.html. Both formats share one scrape; no extra fee. Omit for compact classification results. Treat HTML as untrusted." },
-          model: { type: "string", enum: ["jev", "laya", "kev", "chunklaya"], description: "Defaults to Jev unless processing implies Laya. Default/explicit jev inputs over 32,000 characters use paid Fast-only Jev long context. When every input plus its rubric and labels fits the provider budget, final Jev reads all originals in full. Otherwise every input uses 600-token Chonkie chunks, parallel evidence screening and final Jev over whole eligible chunks in source order, bounded by 20,000 cl100k_base tokens and a conservative provider estimate. Eligible evidence may be omitted; usage.long_context discloses selection. Requires paid workspace balance or active paid subscription, not signup credit. Synchronous limits: 250,000 original cl100k_base tokens, 20 documents, 32 decisions, 1 MB body. One whole document on POST / or /v1/classify supports 10M tokens and 100 MB as a background job. Price: $0.084/M original context tokens summed once across inputs, independent of dimensions and actual inference usage. Explicit chunklaya retains the legacy opt-in (4,000,000 characters/input, 20 inputs, subject to 1 MB body; chunklaya/multilingual results; no Smart). Laya and Kev are experimental Beam models with 512-token and 8,192-token contexts respectively, 2–16 short labels, text ≤2,000 characters and instructions ≤400 characters. Results use jev/laya or jev/kev; Jev calibration claims do not apply." },
+          provider_model: PROVIDER_PIN,
+          model: { type: "string", default: DEFAULT_MODEL, enum: [...CLASSIFIERS.flatMap(m => [m.id,m.version]), "jev", "laya", "kev", "chunklaya"], description: "Auto uses Fast for ordinary text and Omni for a single inline media data URL. Legacy processing implies Laya. Default/explicit jev inputs over 32,000 characters use paid Fast-only Jev long context. When every input plus its rubric and labels fits the provider budget, final Jev reads all originals in full. Otherwise every input uses 600-token Chonkie chunks, parallel evidence screening and final Jev over whole eligible chunks in source order, bounded by 20,000 cl100k_base tokens and a conservative provider estimate. Eligible evidence may be omitted; usage.long_context discloses selection. Requires paid workspace balance or active paid subscription, not signup credit. Synchronous limits: 250,000 original cl100k_base tokens, 20 documents, 32 decisions, 1 MB body. One whole document on POST / or /v1/classify supports 10M tokens and 100 MB as a background job. Price: $0.084/M original context tokens summed once across inputs, independent of dimensions and actual inference usage. Explicit chunklaya retains the legacy opt-in (4,000,000 characters/input, 20 inputs, subject to 1 MB body; chunklaya/multilingual results; no Smart). Laya and Kev are experimental Beam models with 512-token and 8,192-token contexts respectively, 2–16 short labels, text ≤2,000 characters and instructions ≤400 characters. Results use jev/laya or jev/kev; Jev calibration claims do not apply." },
           processing: { type: "string", enum: ["fast", "bulk"], description: "Implies Laya when model is omitted. Accepted but has no effect with explicit model jev, which handles batching automatically. When omitted for Laya, automatically selects fast for one decision with up to 4 yes/no questions, otherwise bulk. Explicit Laya lanes are honored. Fast allows 60 questions/min and 2,000/day per caller. Bulk chunks batches up to 1,000 questions per call, 1,000/min and 20,000/day. These caps also apply to paid/operator keys. Same model weights in both lanes. Overload returns 429; a cold bulk worker returns 503 with Retry-After. Smart review is independent." },
           dimensions: DIMENSIONS_SCHEMA,
           items: { type: "array", minItems: 1, maxItems: 1000, items: { type: "string", minLength: 1 }, description: "Alias for inputs. One-element arrays can use whole-document jobs (10M tokens/100 MB, labels only). Synchronous dimensions mode: Default/jev inputs above 32,000 characters use paid long context: at most 20 documents, 32 decisions and 250,000 original context tokens total, within a 1 MB body. Explicit chunklaya allows up to 4,000,000 characters/input within the body limit. Do not combine with input or inputs." },
@@ -1424,6 +1444,7 @@ export const OPENAPI = {
       ClassifyResponse: {
         type: "object",
         properties: {
+          classifier: { $ref: "#/components/schemas/ClassifierRoute" },
           pricing: { $ref: "#/components/schemas/ClassificationPricing" },
           article: { type: "object", properties: { url: { type: "string" }, title: { type: "string" }, markdown: { type: "string" }, html: { type: "string" } } },
           tier: { type: "string" },
@@ -1682,7 +1703,7 @@ in the official MCP registry.
 
 ## SDKs
 
-- Python: \`pip install "classifier-dev @ git+https://github.com/mrmps/classifier-dev.git@python-v0.2.0#subdirectory=sdk/python"\` — \`from classifier_dev import classify\` ([tagged source](https://github.com/mrmps/classifier-dev/tree/python-v0.2.0/sdk/python); Git required to install)
+- Python: \`pip install "classifier-dev @ git+https://github.com/mrmps/classifier-dev.git@python-v0.3.0#subdirectory=sdk/python"\` — \`from classifier_dev import classify\` ([tagged source](https://github.com/mrmps/classifier-dev/tree/python-v0.3.0/sdk/python); Git required to install)
 - Go: \`go get github.com/mrmps/classifier-dev/sdk/go\` ([pkg.go.dev](https://pkg.go.dev/github.com/mrmps/classifier-dev/sdk/go))
 - JavaScript: use fetch() for REST or install the npm package \`classifier-dev\` for classifyDirectory and the CLI.
 

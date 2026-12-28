@@ -4,10 +4,58 @@ The official [classifier.dev](https://classifier.dev) client for zero-shot text,
 audio and video classification. Fast text works without an API key.
 The SDK uses the standard library.
 
-    pip install "classifier-dev @ git+https://github.com/mrmps/classifier-dev.git@python-v0.2.1#subdirectory=sdk/python"
+    pip install "classifier-dev @ git+https://github.com/mrmps/classifier-dev.git@python-v0.3.0#subdirectory=sdk/python"
 
 Requires Git. Installs the tagged Python release from GitHub; the SDK has no
 runtime dependencies.
+
+## Choose a model
+
+Omit `model` for `classifier-auto`. Only Fast text is free without a key.
+Smart review, media and long inputs require a funded workspace. Existing
+`tier="smart"` and batch calls still work.
+
+```python
+from classifier_dev import Client
+
+client = Client()
+for model in client.models():
+    print(model["id"], model["version"], model["access"], model["pricing"])
+
+response = client.classify(
+    input="The app crashes on startup", labels=["bug", "praise"],
+    model="classifier-fast-v1",
+)
+print(response.results[0].label, response.classifier)
+```
+
+Choose `classifier-fast` for regular text, `classifier-smart` to review uncertain
+text decisions, `classifier-long` for a single long input or `classifier-omni`
+for media. To pin a version, use the catalog's `version` value as `model`.
+The `classifier` dictionary reports `requested`, `resolved`, `version`,
+`provider_model`, `cost_usd` and `latency_ms`.
+
+```python
+import os
+from classifier_dev import Client
+
+client = Client(api_key=os.environ["CLASSIFY_API_KEY"])
+with open("recording.mp4", "rb") as clip:
+    response = client.classify(
+        input=clip, model="classifier-omni",
+        labels=["demo", "bug report", "other"],
+    )
+print(response.results[0].label, response.classifier["provider_model"])
+```
+
+Open files in binary mode. A plain filename string is treated as text.
+Single-file requests also accept a base64 data URL. To pin a provider, set
+`provider_model` on `client.classify` or `client.classify_directory`. Use
+`d1.3` for eligible images and audio, `gemini-decision-2` for media including
+video and PDFs, or `jev-1.13.0` for Fast text.
+
+On explicit `classifier-long` calls, read source excerpts in
+`response.results[0].evidence`.
 
 ## Classify a folder
 

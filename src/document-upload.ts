@@ -168,7 +168,7 @@ export async function receiveDocument(request: Request, save: Save) {
         }
       }
       if (!root || !closed || !input) throw invalid("Provide a JSON object with one input string and labels.");
-      if (body.model !== undefined && body.model !== "jev") throw invalid("Document uploads use the Jev model.");
+      if (body.model !== undefined && !["jev","classifier-auto","classifier-auto-v1"].includes(String(body.model))) throw invalid("Document uploads use the Jev model.");
     } catch (error) {
       if (error instanceof LongContextError) throw error;
       throw invalid("Send valid UTF-8 JSON with one input string and labels.");

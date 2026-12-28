@@ -300,16 +300,29 @@ try {
     await browser("wait", "--text", "Keep this key private.");
   }
   if (feature === "playground") {
+    await browser("open", origin + "/models");
+    await ready("Models");
+    for (const model of ["auto", "fast", "smart", "omni", "long"])
+      assert.match(await browser("get", "text", "main"), new RegExp("classifier-" + model));
+    await browser("wait", "--fn", "document.fonts.status === 'loaded'");
+    await delay(750);
+    await screenshot("models-public");
+    await browser("set", "viewport", "390", "844");
+    assert.equal((await browser("eval", "document.documentElement.scrollWidth <= innerWidth")).trim(), "true");
+    await screenshot("models-public-mobile");
+    await browser("set", "viewport", "1440", "960");
     await browser("open", origin + "/app/models");
     await ready("Models");
-    await browser("wait", "--text", "Media decisions");
+    await browser("wait", "--text", "classifier-omni");
     await screenshot("models");
-    await browser("find", "role", "button", "click", "--name", "Jev details");
+    await browser("find", "role", "button", "click", "--name", "classifier-auto details");
     await browser("wait", "--text", "Request parameter");
+    await delay(250);
     await screenshot("model-details");
     await browser("find", "role", "link", "click", "--name", "Open in Playground");
     await ready("Playground");
     await browser("wait", "--text", "Run request");
+    await browser("find", "role", "tab", "click", "--name", "Typed decision");
     await browser("find", "role", "button", "click", "--name", "Run request");
     await browser("wait", "--fn", "document.querySelector('[aria-label=Result]').innerText.includes('HTTP 200')");
     assert.match(await browser("get", "text", '[aria-label="Result"]'), /bug/);

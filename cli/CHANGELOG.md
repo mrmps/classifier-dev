@@ -3,6 +3,13 @@
 All notable changes to the `classify` CLI. Semver; the API it talks to is
 versioned separately at https://classifier.dev.
 
+## 0.3.0 — 2026-12-28
+
+- Discover classifier models with `classify models --json` or `listModels()`.
+- Classify text from Node with `classify(input, labels, options)`.
+- Select a classifier version or provider model for text and media.
+  Existing default commands keep their original wire format.
+
 ## 0.2.1 — 2026-12-28
 
 - Directory scans now upload PDFs as well as images, video and audio.

@@ -5,7 +5,8 @@
 // tab-separated and greppable, or NDJSON with --json. Errors go to stderr with
 // exit 1; nothing else ever does.
 
-import { classifyDirectory, classifyFile, classifySegments } from "./media.js";
+import { waitDocument } from "./client.js";
+import { classifyDirectory, classifyFile, classifySegments, listModels } from "./media.js";
 import { createReadStream, readFileSync, writeFileSync, mkdirSync, statSync, realpathSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { homedir } from "node:os";
@@ -23,6 +24,7 @@ const TIMEOUT_MS = (Number(process.env.CLASSIFY_TIMEOUT) || 180) * 1000;
 const HELP = `classify ${PKG.version} — sort text or media into your own labels, with a confidence you can act on.
 
 USAGE
+  classify models [--json]              list available models, inputs and prices
   classify <labels> "<text>"           one text, prints the label
   classify <labels> --dir media/      classify images, audio and video recursively
   classify <labels> --file photo.jpg  classify a single media file
@@ -45,7 +47,10 @@ OPTIONS
   -m, --multi                every label that applies (comma-joined), plus a score per label
   -k, --max <n>              at most n labels (implies --multi)
   -s, --smart                re-ask uncertain answers with a reasoning model (paid API key required)
-      --model laya          opt into the automatically routed Laya trial (default: jev)
+      --model <id>           classifier-auto (default), classifier-fast, classifier-smart,
+                             classifier-omni or classifier-long. Append -v1 to pin a version.
+      --provider-model <id>  pin d1.3 or gemini-decision-2 for media, jev-1.13.0 for Fast
+      --model laya           opt into the automatically routed Laya trial
       --model chunklaya     opt into the legacy long-document model
       --processing bulk     Laya bulk lane; default fast is one decision per call
       --no-share-data       opt out of training-data retention; standard rate limits
@@ -92,7 +97,7 @@ CONFIDENCE
   rest. It is not a fit score — add a label like "none of these" when
   none-of-the-above is a real outcome.
 
-Fast works without an API key or account. The standard public limit is
+Only Fast text works without an API key or account. The standard public limit is
 3,000 classifications/min per IP.
 Env: CLASSIFY_BATCH (1-1,000), CLASSIFY_TIMEOUT (seconds, default 180),
 CLASSIFY_NO_PROGRESS, CLASSIFY_NO_UPDATE_CHECK.
@@ -104,7 +109,7 @@ Docs: https://classifier.dev   Agent skill: npx skills add https://classifier.de
 function parseArgs(argv) {
   const o = { labels: null, text: null, multi: false, max: null, smart: false, instructions: "",
     review: null, count: false, json: false, quiet: false, field: "text", id: null,
-    endpoint: ENDPOINT, model: "jev", processing: "fast", document: null, apiKey: process.env.CLASSIFY_API_KEY || process.env.CLASSIFIER_API_KEY || "", help: false, version: false };
+    endpoint: ENDPOINT, timeoutMs: TIMEOUT_MS, model: "jev", processing: "fast", document: null, apiKey: process.env.CLASSIFY_API_KEY || process.env.CLASSIFIER_API_KEY || "", help: false, version: false };
   const positional = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -135,7 +140,12 @@ function parseArgs(argv) {
     else if (a === "--segment-seconds") o.segmentSeconds = Number(next());
     else if (a === "--concurrency") o.concurrency = Number(next());
     else if (a === "--document") o.document = next();
-    else if (a === "--model") o.model = next();
+    else if (a === "--model") {
+      const model = next();
+      if (/^classifier-(auto|fast|smart|omni|long)(-v1)?$/.test(model)) o.classifier = model;
+      else o.model = model;
+    }
+    else if (a === "--provider-model") o.providerModel = next();
     else if (a === "--processing") o.processing = next();
     else if (a.startsWith("--") && a.includes("=")) { argv.splice(i + 1, 0, a.slice(a.indexOf("=") + 1)); argv[i] = a.slice(0, a.indexOf("=")); i--; }
     else if (a.startsWith("-") && a.length > 1 && !/^-\d/.test(a)) fail(`unknown option ${a} (see classify --help)`);
@@ -148,7 +158,13 @@ function parseArgs(argv) {
     if (!(Number.isInteger(o.max) && o.max > 0)) fail("--max takes a whole number above 0, e.g. --max 3");
     o.multi = true; // the API reads max_labels as multi-label; a single label cannot be capped
   }
-  if (!["jev", "laya", "kev", "chunklaya"].includes(o.model)) fail("--model must be jev, laya, kev or chunklaya");
+  if (!["jev", "laya", "kev", "chunklaya"].includes(o.model)) fail("unknown --model. Run classify models for available models.");
+  if (o.model !== "jev" && (o.classifier || o.providerModel)) fail("Legacy models cannot be combined with classifier or provider pins.");
+  if (o.providerModel !== undefined && !["d1.3", "gemini-decision-2", "jev-1.13.0"].includes(o.providerModel))
+    fail("unknown --provider-model. Use d1.3, gemini-decision-2 or jev-1.13.0.");
+  o.family = o.classifier?.replace(/-v1$/, "");
+  if (o.smart && o.family && !["classifier-auto", "classifier-smart"].includes(o.family)) fail("--smart conflicts with this model.");
+  if (o.family === "classifier-smart") o.smart = true;
   if (!["fast", "bulk"].includes(o.processing) || (o.model === "jev" || o.model === "chunklaya") && o.processing !== "fast") fail("--processing bulk requires --model laya or --model kev");
   return o;
 }
@@ -201,12 +217,14 @@ async function readStdin() {
 // ---------------------------------------------------------------- api
 
 async function post(o, inputs) {
-  const body = { inputs, labels: o.labels };
+  const body = o.family === "classifier-long" ? { input: inputs[0], labels: o.labels } : { inputs, labels: o.labels };
+  if (o.classifier) body.model = o.classifier;
+  if (o.providerModel) body.provider_model = o.providerModel;
   if (o.model !== "jev") { body.model = o.model; if (o.model !== "chunklaya") body.processing = o.processing; }
   if (o.shareData !== undefined) body.share_data = o.shareData;
   if (o.multi) body.multi = true;
   if (o.max) body.max_labels = o.max;
-  if (o.smart) body.tier = "smart";
+  if (o.smart && o.family !== "classifier-smart") body.tier = "smart";
   if (o.instructions) body.instructions = o.instructions;
   const headers = { "content-type": "application/json", "user-agent": `classify-cli/${PKG.version}` };
   if (o.apiKey) headers.authorization = `Bearer ${o.apiKey}`;
@@ -251,32 +269,6 @@ async function post(o, inputs) {
     break; // 4xx: our fault, no point retrying
   }
   throw new Error(last);
-}
-
-async function waitDocument(o, accepted) {
-  const url = new URL(accepted.status_url, o.endpoint);
-  if (url.origin !== new URL(o.endpoint).origin) throw new Error("The API returned an invalid job URL.");
-  if (!process.env.CLASSIFY_NO_PROGRESS) process.stderr.write(`classify: document accepted; waiting for ${accepted.id}\n`);
-  const deadline = Date.now() + (Number(process.env.CLASSIFY_JOB_TIMEOUT) || 86400) * 1000;
-  let failures = 0;
-  while (Date.now() < deadline) {
-    let response;
-    try {
-      response = await fetch(url, { headers: { authorization: `Bearer ${o.apiKey}` }, signal: AbortSignal.timeout(TIMEOUT_MS) });
-    } catch {
-      if (++failures >= 5) throw new Error(`Polling interrupted. Your job continues at ${url}`);
-      await sleep(2000); continue;
-    }
-    const job = await response.json().catch(() => ({}));
-    if (response.ok && job.status === "finished") return job.result;
-    if (job.status === "failed") throw new Error(job.error?.message || "Document classification failed; the reservation was refunded.");
-    if (!response.ok && response.status !== 429 && response.status < 500)
-      throw new Error(job.error || `Unable to read job: HTTP ${response.status}`);
-    if (!response.ok && ++failures >= 5) throw new Error(`Polling interrupted. Your job continues at ${url}`);
-    if (response.ok) failures = 0;
-    await sleep(Math.min(30, Math.max(1, Number(response.headers.get("retry-after")) || 2)) * 1000);
-  }
-  throw new Error(`Stopped waiting. Check your job at ${url}`);
 }
 
 async function classifyDocument(o) {
@@ -331,6 +323,7 @@ function configuredBatch() {
 }
 
 function batchSize(o) {
+  if (o.family === "classifier-long") return 1;
   if (o.model === "chunklaya") return Math.min(configuredBatch(), 20); // one document is one upstream request there
   if (o.model !== "jev") return Math.min(configuredBatch(), o.processing === "fast" ? 1 : Math.floor(MAX_BATCH / (o.multi ? o.labels.length : 1)));
   return configuredBatch();
@@ -351,6 +344,8 @@ export function checkResults(o, payload, n) {
   if (o.smart && failed) {
     process.stderr.write(`classify: the smart tier could not re-ask ${failed} uncertain ${failed === 1 ? "answer" : "answers"}; ${failed === 1 ? "it carries" : "they carry"} the fast answer\n`);
   }
+  // A batch carries one charge. Don't duplicate it across rows in NDJSON.
+  if (n === 1 && payload.classifier) return [{ ...results[0], classifier: payload.classifier }];
   return results;
 }
 
@@ -519,7 +514,7 @@ async function media(o) {
   if ((o.dir !== undefined) === (o.file !== undefined) || o.dir === "" || o.file === "" ||
       o.document !== null || o.text !== null || o.smart || o.multi || o.model !== "jev" || o.id !== null || o.field !== "text" || o.shareData)
     throw new Error("Use exactly one of --dir or --file with single-label classification and optional --instructions.");
-  const options = { apiKey: o.apiKey, endpoint: o.endpoint, concurrency: o.concurrency, segmentSeconds: o.segmentSeconds,
+  const options = { apiKey: o.apiKey, model: o.classifier, providerModel: o.providerModel, endpoint: o.endpoint, concurrency: o.concurrency, segmentSeconds: o.segmentSeconds,
     instructions: o.instructions || undefined, timeoutMs: TIMEOUT_MS };
   const rows = o.dir ? classifyDirectory(o.dir, o.labels, options)
     : o.segmentSeconds !== undefined ? classifySegments(o.file, o.labels, options)
@@ -556,10 +551,26 @@ export async function main(argv) {
   const o = parseArgs(argv);
   if (o.help) { process.stdout.write(HELP); return 0; }
   if (o.version) { process.stdout.write(`${PKG.version}\n`); return 0; }
+  if (o.labels?.length === 1 && o.labels[0] === "models" && o.text === null) {
+    const models = await listModels(o);
+    process.stdout.write((o.json ? JSON.stringify(models) : models.map(m => [m.id, m.version, m.inputs.join(","), m.access, m.pricing, m.description].join("\t")).join("\n")) + "\n");
+    return 0;
+  }
   if (!o.labels) { process.stdout.write(HELP); return 2; }
   if (o.labels.length < 2) fail("give at least two labels, comma-separated: classify spam,\"not spam\" ...");
   if (o.recursive && !o.dir) fail("--recursive requires --dir.");
   if (o.dir !== undefined || o.file !== undefined) return media(o);
+  if (o.providerModel && (o.providerModel !== "jev-1.13.0" || o.smart || o.document || o.family === "classifier-long"))
+    fail("Use a Jev pin only for Fast text, and media pins with --file or --dir.");
+  if (o.family === "classifier-long" && o.multi) fail("classifier-long accepts one choice. Use --document for multi-label documents.");
+  if (o.family === "classifier-omni") fail("Use --file or --dir with classifier-omni.");
+  if (o.document && o.classifier && o.classifier !== "classifier-auto")
+    fail("--document streams text to the whole-document service. Omit --model or use classifier-auto.");
+  if (o.classifier || o.providerModel) {
+    const url = new URL(o.endpoint);
+    if (url.pathname === "/") url.pathname = "/v1/classify";
+    o.endpoint = url.href;
+  }
   if (o.labels.length > 100) fail("at most 100 labels");
   if (o.segmentSeconds !== undefined) fail("--segment-seconds requires --dir or --file.");
   if (o.concurrency !== undefined) fail("--concurrency requires --dir or --file.");

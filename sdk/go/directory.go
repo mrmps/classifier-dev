@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -17,9 +18,11 @@ import (
 
 // DirectoryRequest specifies one choice question for all supported media files.
 type DirectoryRequest struct {
-	Labels       []string
-	Instructions string
-	Concurrency  int // 1–32, defaults to 4
+	Model         string // classifier-auto or classifier-omni
+	ProviderModel string // optional provider pin
+	Labels        []string
+	Instructions  string
+	Concurrency   int // 1–32, defaults to 4
 }
 
 // MediaUsage reports token counts for one media request.
@@ -31,12 +34,13 @@ type MediaUsage struct {
 // FileResult includes the slash-separated path relative to the input directory.
 // Check Error before using Label. Converted indicates a local FFmpeg conversion.
 type FileResult struct {
-	Path       string      `json:"path"`
-	Label      string      `json:"label,omitempty"`
-	Confidence *float64    `json:"confidence,omitempty"`
-	Usage      *MediaUsage `json:"usage,omitempty"`
-	Converted  bool        `json:"converted"`
-	Error      string      `json:"error,omitempty"`
+	Classifier *Classification `json:"classifier,omitempty"`
+	Path       string          `json:"path"`
+	Label      string          `json:"label,omitempty"`
+	Confidence *float64        `json:"confidence,omitempty"`
+	Usage      *MediaUsage     `json:"usage,omitempty"`
+	Converted  bool            `json:"converted"`
+	Error      string          `json:"error,omitempty"`
 }
 
 // ClassifyDirectory recursively classifies nonhidden regular media files in
@@ -131,7 +135,7 @@ func (c *Client) ClassifyDirectory(ctx context.Context, root string, req Directo
 		go func() {
 			defer wg.Done()
 			for j := range jobs {
-				if err := c.classifyFile(ctx, tree, j.original, req.Instructions, criteria, j.row); err != nil {
+				if err := c.classifyFile(ctx, tree, j.original, req, criteria, j.row); err != nil {
 					j.row.Error = err.Error()
 				}
 			}
@@ -177,7 +181,7 @@ var mediaTypes = map[string]string{
 	".avi":  "video/x-msvideo",
 }
 
-func (c *Client) classifyFile(ctx context.Context, tree *os.Root, original fs.FileInfo, instructions string, criteria map[string]string, row *FileResult) error {
+func (c *Client) classifyFile(ctx context.Context, tree *os.Root, original fs.FileInfo, req DirectoryRequest, criteria map[string]string, row *FileResult) error {
 	current, err := tree.Lstat(row.Path)
 	if err != nil {
 		return err
@@ -239,21 +243,28 @@ func (c *Client) classifyFile(ctx context.Context, tree *os.Root, original fs.Fi
 	if strings.HasPrefix(mime, "image/") {
 		field = "images"
 	}
-	question := map[string]any{"type": "choice", "instructions": instructions, "criteria": criteria}
+	question := map[string]any{"type": "choice", "instructions": req.Instructions, "criteria": criteria}
 	body := map[string]any{
 		"state":     "",
 		"questions": map[string]any{"label": question},
 		field:       []string{"data:" + mime + ";base64," + base64.StdEncoding.EncodeToString(data)},
 	}
+	if req.Model != "" {
+		body["model"] = req.Model
+	}
+	if req.ProviderModel != "" {
+		body["provider_model"] = req.ProviderModel
+	}
 	ctx, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()
-	raw, err := c.post(ctx, "/v1/systemone", body)
+	raw, err := c.request(ctx, http.MethodPost, "/v1/systemone", body)
 	if err != nil {
 		return err
 	}
 	var result struct {
-		Model   string `json:"model"`
-		Answers struct {
+		Classifier *Classification `json:"classifier"`
+		Model      string          `json:"model"`
+		Answers    struct {
 			Label struct {
 				Type       string   `json:"type"`
 				Choice     string   `json:"choice"`
@@ -271,6 +282,7 @@ func (c *Client) classifyFile(ctx context.Context, tree *os.Root, original fs.Fi
 		result.Usage == nil || result.Usage.InputTokens <= 0 || result.Usage.OutputTokens != 0 {
 		return errors.New("classifier.dev: invalid media response")
 	}
+	row.Classifier = result.Classifier
 	row.Label, row.Confidence, row.Usage = a.Choice, a.Confidence, result.Usage
 	return nil
 }

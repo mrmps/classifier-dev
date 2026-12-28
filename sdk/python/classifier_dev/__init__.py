@@ -27,7 +27,7 @@ from typing import Any, BinaryIO, Dict, Iterator, List, Optional, Sequence, Unio
 from . import _media
 
 __all__ = ["classify", "classify_directory", "FileResult", "Client", "Result", "Response", "ClassifierError"]
-__version__ = "0.2.1"
+__version__ = "0.3.0"
 
 DEFAULT_BASE_URL = "https://classifier.dev"
 
@@ -65,6 +65,7 @@ class Result:
     escalated: bool = False
     unscored: Optional[str] = None
     model: Optional[str] = None
+    evidence: List[Dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass
@@ -74,6 +75,7 @@ class Response:
     results: List[Result]
     usage: Dict[str, Any]
     models_used: List[str] = field(default_factory=list)
+    classifier: Dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -86,19 +88,29 @@ class FileResult:
     usage: Dict[str, Any] = field(default_factory=dict)
     error: Optional[ClassifierError] = None
     converted: bool = False
+    classifier: Dict[str, Any] = field(default_factory=dict)
 
 
 class Client:
-    """One classifier.dev deployment. ``api_key`` is optional: a partner key that lifts per-IP limits."""
+    """Fast text works without a key. Paid models require a funded workspace key."""
 
     def __init__(self, base_url: str = DEFAULT_BASE_URL, api_key: Optional[str] = None, timeout: float = 180.0):
         self.base_url, self.api_key, self.timeout = base_url.rstrip("/"), api_key, timeout
 
+    def models(self) -> List[Dict[str, Any]]:
+        """List classifier IDs, version pins, supported inputs, access and pricing."""
+        rows = self._request("/v1/models").get("classifiers")
+        if not isinstance(rows, list) or not all(isinstance(row, dict) and isinstance(row.get("id"), str) for row in rows):
+            raise ClassifierError("Invalid model catalog", "bad_response", 200)
+        return rows
+
     def classify(
         self,
-        inputs: Sequence[str],
-        labels: Sequence[str],
+        inputs: Optional[Sequence[str]] = None,
+        labels: Sequence[str] = (),
         *,
+        input: Optional[Union[str, BinaryIO]] = None,
+        provider_model: Optional[str] = None,
         tier: Optional[str] = None,
         model: Optional[str] = None,
         processing: Optional[str] = None,
@@ -106,6 +118,15 @@ class Client:
         multi: bool = False,
         max_labels: Optional[int] = None,
     ) -> Response:
+        """Classify a text batch, or pass input= for one text, data URL or open binary media file."""
+        if input is not None:
+            if inputs is not None:
+                raise ValueError("Supply input or inputs, not both")
+            if not isinstance(input, str):
+                if not self.api_key:
+                    raise ValueError("Media requires Client(api_key=...)")
+                input = _media.file_url(input)
+            inputs = [input]
         if isinstance(inputs, (str, bytes)) or isinstance(labels, (str, bytes)):
             raise ValueError("inputs and labels must be sequences, not strings")
         try:
@@ -123,7 +144,13 @@ class Client:
         if max_labels is not None and (isinstance(max_labels, bool) or not isinstance(max_labels, int) or max_labels < 1):
             raise ValueError("max_labels must be a whole number above 0")
         multi = multi or max_labels is not None
-        body: Dict[str, Any] = {"inputs": input_values, "labels": label_values}
+        body: Dict[str, Any] = {"labels": label_values}
+        if input is not None:
+            body["input"] = input
+        else:
+            body["inputs"] = input_values
+        if provider_model is not None:
+            body["provider_model"] = provider_model
         if tier:
             body["tier"] = tier
         if model is not None:
@@ -136,7 +163,7 @@ class Client:
             body["multi"] = True
         if max_labels is not None:
             body["max_labels"] = max_labels
-        payload = self._post("/v1/classify", body)
+        payload = self._request("/v1/classify", body)
         results = payload.get("results")
         if not isinstance(results, list) or len(results) != len(input_values):
             raise ClassifierError(f"{len(results) if isinstance(results, list) else 0} results for {len(input_values)} inputs", "bad_response", 200)
@@ -162,19 +189,21 @@ class Client:
                     label=raw_result.get("label"), labels=raw_result.get("labels", []), confidence=confidence,
                     scores=None if scores is None else dict(scores), escalated=bool(raw_result.get("escalated")),
                     unscored=raw_result.get("unscored"), model=raw_result.get("model"),
+                    evidence=raw_result.get("evidence", []),
                 )
             )
         return Response(
             tier=payload.get("tier", ""),
             model=payload.get("model", ""),
             models_used=payload.get("modelsUsed", []),
+            classifier=payload.get("classifier", {}),
             usage=payload.get("usage", {}),
             results=parsed,
         )
 
-    def _post(self, endpoint: str, body: Dict[str, Any]) -> Dict[str, Any]:
-        encoded = json.dumps(body).encode()
-        if endpoint == "/v1/systemone" and len(encoded) > 1_000_000:
+    def _request(self, endpoint: str, body: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        encoded = json.dumps(body).encode() if body is not None else None
+        if endpoint == "/v1/systemone" and encoded and len(encoded) > 1_000_000:
             raise ClassifierError("File and question exceed 1 MB", "payload_too_large", 0)
         headers = {"content-type": "application/json", "user-agent": f"classifier-dev-python/{__version__}"}
         req = urllib.request.Request(f"{self.base_url}{endpoint}", data=encoded, headers=headers)
@@ -212,6 +241,8 @@ class Client:
         instructions: str = "Which label best describes this file?",
         concurrency: int = 4,
         recursive: bool = True,
+        model: Optional[str] = None,
+        provider_model: Optional[str] = None,
     ) -> Iterator[FileResult]:
         """Stream independent media decisions in completion order. Inspect each row's error."""
         if isinstance(labels, (str, bytes)) or not 2 <= len(labels) <= 255 or not all(
@@ -239,10 +270,12 @@ class Client:
                     raise ValueError("File changed or could not be opened")
                 with source:
                     slot, uri, row.converted = _media.encode(path, source)
-                payload = self._post("/v1/systemone", {
-                    "state": "", slot: [uri],
-                    "questions": {"label": question},
-                })
+                body: Dict[str, Any] = {"state": "", slot: [uri], "questions": {"label": question}}
+                if model is not None:
+                    body["model"] = model
+                if provider_model is not None:
+                    body["provider_model"] = provider_model
+                payload = self._request("/v1/systemone", body)
                 answers, usage = payload.get("answers"), payload.get("usage")
                 answer = answers.get("label") if isinstance(answers, dict) else None
                 if (payload.get("model") not in ("gemini-decision-2", "d1.3") or not isinstance(answer, dict)
@@ -251,6 +284,7 @@ class Client:
                         or not _probability(answer.get("confidence")) or not isinstance(usage, dict)):
                     raise ClassifierError("Invalid media decision", "bad_response", 200)
                 row.label, row.confidence, row.usage = answer["choice"], answer["confidence"], usage
+                row.classifier = payload.get("classifier", {})
             except ClassifierError as e:
                 row.error = e.with_traceback(None)
             except http.client.HTTPException:

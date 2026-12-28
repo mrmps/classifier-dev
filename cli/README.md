@@ -23,9 +23,44 @@ One line per input, in input order: `label`, `confidence`, `text`, tab-separated
 everything the API returns; `--quiet` gives labels only; `--count` gives a
 histogram.
 
+## Choose a model
+
+`classifier-auto` is the default. It routes ordinary text to Fast. Smart
+requires an explicit request. Only Fast text is free without a key. Smart,
+media and long inputs need a funded workspace key in `CLASSIFY_API_KEY`.
+
+    classify models --json
+    classify billing,technical "I was charged twice" --model classifier-fast-v1 --json
+    classify urgent,routine --model classifier-smart < tickets.txt
+    classify dog,cat --file photo.jpg --model classifier-omni --provider-model d1.3
+    classify renewal,cancellation "This agreement renews annually." --model classifier-long
+
+Append `-v1` to pin the classifier version. To select a specific provider
+model, use `--provider-model jev-1.13.0` for Fast text. For media use
+`--provider-model d1.3` or `--provider-model gemini-decision-2`. Omit the provider
+for automatic routing. The existing `--smart`, `--model jev`, `--model laya`,
+`--model kev` and `--model chunklaya` flags still work.
+
+```js
+import { classify, listModels } from "classifier-dev";
+
+const models = await listModels();
+const { results, classifier } = await classify(
+  "I was charged twice", ["billing", "technical"],
+  { model: "classifier-fast-v1", shareData: false }
+);
+console.log(results[0].label, classifier);
+```
+
+`classify(input, labels, options)` accepts a text string or a supported
+inline media data URL. It returns the API response. The `classifier` field
+reports the requested and resolved models, version, provider, cost and
+latency. CLI JSON includes it for single decisions. Use `classifyFile`
+for local media or `--document` for streaming large text files.
+
 ## Classify a directory
 
-Set `CLASSIFY_API_KEY` to your workspace key. Give the classifier between
+Set `CLASSIFY_API_KEY` to your funded workspace key. Give the classifier between
 2 and 255 labels and, optionally, a question.
 
     classify wolf,bear,bison,bird,other --dir recordings -i "Which animal can you see or hear?" --json > labels.jsonl
@@ -70,7 +105,8 @@ for await (const row of classifyDirectory("recordings", labels, { segmentSeconds
 
 `await classifyFile(path, labels, options)` returns a single decision or throws.
 `classifySegments(path, labels, { segmentSeconds: 15 })` streams clips of one
-file. All three accept `apiKey`, `endpoint`, `instructions` and `timeoutMs`.
+file. All three accept `model`, `providerModel`,
+`apiKey`, `endpoint`, `instructions` and `timeoutMs`.
 Use `concurrency` to tune directory or clip processing.
 
 ## Training-data sharing
@@ -93,7 +129,8 @@ up to 10 million tokens (100 MB):
 
     classify renewal,cancellation --document agreement.txt --json
 
-The CLI streams the file once and waits for the result. The server handles
+The CLI streams the file once and waits for the result. This job uses the
+whole-document service and cannot pin a model version. The server handles
 chunking, screening, retries and final judgment. The price is $0.084 per
 million original tokens; 10M tokens costs $0.84. Failed jobs are refunded.
 `CLASSIFY_JOB_TIMEOUT` controls how long to poll (seconds, default 86400).

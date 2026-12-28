@@ -8,6 +8,8 @@ import { basename, dirname, extname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
 
+export { classify, listModels } from "./client.js";
+
 const exec = promisify(execFile);
 const types = new Map(Object.entries({
   pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif",
@@ -105,7 +107,11 @@ async function convert(file, kind, clip) {
 function settings(labels, options) {
   const { apiKey = process.env.CLASSIFY_API_KEY || process.env.CLASSIFIER_API_KEY,
     endpoint = process.env.CLASSIFY_ENDPOINT || process.env.CLASSIFIER_ENDPOINT || "https://classifier.dev",
-    segmentSeconds, concurrency = 4, instructions = "Which label best describes this file?", timeoutMs = 180_000 } = options;
+    model, providerModel, segmentSeconds, concurrency = 4, instructions = "Which label best describes this file?", timeoutMs = 180_000 } = options;
+  if (model !== undefined && !/^classifier-(auto|omni)(-v1)?$/.test(model))
+    throw new Error("Media requires classifier-auto or classifier-omni.");
+  if (providerModel !== undefined && !["d1.3", "gemini-decision-2"].includes(providerModel))
+    throw new Error("Use d1.3 or gemini-decision-2 to pin media inference.");
   if (!apiKey) throw new Error("Set a workspace API key (CLASSIFY_API_KEY) to upload media.");
   if (!Array.isArray(labels) || labels.length < 2 || labels.length > 255 ||
       !labels.every(l => typeof l === "string" && l.trim()) || new Set(labels).size !== labels.length)
@@ -116,7 +122,7 @@ function settings(labels, options) {
     throw new Error("Use a positive whole number for --segment-seconds.");
   const url = new URL("/v1/systemone", endpoint);
   const questions = { label: { type: "choice", instructions, criteria: Object.fromEntries(labels.map(l => [l, l])) } };
-  return { apiKey, concurrency, segmentSeconds, url, labels, questions, timeoutMs };
+  return { apiKey, model, providerModel, concurrency, segmentSeconds, url, labels, questions, timeoutMs };
 }
 
 // Canonicalize only the caller's parent (e.g. /tmp on macOS), never a
@@ -166,7 +172,7 @@ async function submit(file, path, config, clip) {
     ? { ...await convert(file, mime(file).split("/")[0], clip), converted: true }
     : await prepare(file);
   const field = type.startsWith("image/") ? "images" : "media";
-  const body = JSON.stringify({ state: "", [field]: [`data:${type};base64,${bytes.toString("base64")}`], questions });
+  const body = JSON.stringify({ model: config.model, provider_model: config.providerModel, state: "", [field]: [`data:${type};base64,${bytes.toString("base64")}`], questions });
   // A lost reply may have already been billed. Reuse one key for this
   // file or clip so admission rejects a duplicate instead of charging twice.
   const headers = { authorization: "Bearer " + apiKey, "content-type": "application/json", "idempotency-key": randomUUID() };
@@ -203,6 +209,7 @@ async function submit(file, path, config, clip) {
       throw new Error("The API returned an invalid media decision.");
     const cost = res.headers.get("x-usage-cost-usd");
     return { path, label: answer.choice, confidence: answer.confidence, scores: answer.probabilities,
+      ...(result.classifier && { classifier: result.classifier }),
       usage: result.usage, cost_usd: cost === null ? null : Number(cost), converted };
   }
 }

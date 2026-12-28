@@ -8,11 +8,11 @@ import { SpendingError } from "./spending/policy";
 export interface MediaEnv { GEMINI_DECISION_API_KEY?: string; LIQUID_API_KEY?: string }
 
 export function isMediaRequest(body: Record<string, unknown> | undefined) {
-  return body?.media != null || body?.model === MEDIA_MODEL || isImageRequest(body) || isJevomniRequest(body);
+  return body?.media != null || body?.model === MEDIA_MODEL || body?.model === LIQUID_MODEL || isImageRequest(body) || isJevomniRequest(body);
 }
 
 export function usesHostedMedia(body: Record<string, unknown> | undefined, env: MediaEnv) {
-  return body?.model === MEDIA_MODEL || (!!env.GEMINI_DECISION_API_KEY && (body?.media != null || body?.images != null));
+  return body?.model === MEDIA_MODEL || body?.model === LIQUID_MODEL || (!!env.GEMINI_DECISION_API_KEY && (body?.media != null || body?.images != null));
 }
 
 function object(value: unknown): value is Record<string, unknown> {
@@ -44,7 +44,7 @@ function options(question: unknown): string[] {
 
 export async function mediaResponse(request: Request, env: MediaEnv, body: Record<string, unknown>, meter: Meter) {
   if (!env.GEMINI_DECISION_API_KEY) throw new SpendingError(503, "media_unavailable", "Media classification is unavailable.");
-  if (body.model !== undefined && (typeof body.model !== "string" || ![MEDIA_MODEL, "imajev-4b", "jev-omni"].includes(body.model)))
+  if (body.model !== undefined && (typeof body.model !== "string" || ![MEDIA_MODEL, LIQUID_MODEL, "imajev-4b", "jev-omni"].includes(body.model)))
     invalid("Use gemini-decision-2 for media classification.");
   if (body.config !== undefined || body.context !== undefined || body.thinking)
     invalid("Put media context in state. Model configuration and thinking are unavailable.");
@@ -82,12 +82,18 @@ export async function mediaResponse(request: Request, env: MediaEnv, body: Recor
     });
   };
   let response: Response | undefined;
-  if (body.model === undefined && eligible && env.LIQUID_API_KEY) {
+  const pinnedLiquid = body.model === LIQUID_MODEL;
+  if (pinnedLiquid && !eligible) invalid("Liquid does not support this media format.");
+  if (pinnedLiquid && !env.LIQUID_API_KEY) throw new SpendingError(503, "media_unavailable", "Liquid is unavailable.");
+  if ((body.model === undefined || pinnedLiquid) && eligible && env.LIQUID_API_KEY) {
     response = await send("liquid", LIQUID_MODEL, "https://api.liquid.ai/decisions/v1/systemone",
       { authorization: "Bearer " + env.LIQUID_API_KEY },
       { model: LIQUID_MODEL, state, [mediaType === "audio" ? "audio" : "images"]: files, questions: body.questions });
     // Liquid enforces the combined text, media and question limit before inference.
-    if ([400, 413, 422].includes(response.status)) response = undefined;
+    if ([400, 413, 422].includes(response.status)) {
+      if (pinnedLiquid) invalid("Liquid rejected this file or context. Use classifier-auto to allow Gemini.");
+      response = undefined;
+    }
   }
   const liquid = response !== undefined;
   if (!response) {

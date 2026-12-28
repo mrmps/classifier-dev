@@ -11,7 +11,7 @@ import { SCRAPE_PRICE } from "./scrape";
  */
 
 import { GEMINI_RETAIL, LIQUID_RETAIL, CLASSIFIER_LONG_MAX_QUESTIONS, CLASSIFIER_LONG_PRICE_USD } from "./lib/classification-pricing";
-import { MEDIA_DIRECTORY, CLASSIFIER_LONG_DOC, SPENDING_LIMITS, URL_CLASSIFICATION } from "./docs";
+import { MODEL_GUIDE, MEDIA_DIRECTORY, CLASSIFIER_LONG_DOC, SPENDING_LIMITS, URL_CLASSIFICATION } from "./docs";
 import { SITE, SITE_UPDATED } from "./wellknown";
 import { codeLang } from "./ui";
 import { BILLING_PLANS, formatCreditsUsd } from "./lib/billing";
@@ -295,6 +295,9 @@ QUICKSTART
   and results are retained for training and operator review. Keep
   \`"share_data": false\` or send \`X-Classifier-Share-Data: false\` to opt out.
   See https://classifier.dev/privacy for details.
+
+
+${MODEL_GUIDE}
 
 
 CHOOSE AN ENDPOINT
@@ -611,7 +614,7 @@ SURFACES
 
   Install the Python SDK from its release tag with Git and pip.
 
-    pip install "classifier-dev @ git+https://github.com/mrmps/classifier-dev.git@python-v0.2.1#subdirectory=sdk/python"
+    pip install "classifier-dev @ git+https://github.com/mrmps/classifier-dev.git@python-v0.3.0#subdirectory=sdk/python"
 
     from classifier_dev import classify
     texts = ["Checkout failed", "Love the dark mode"]
@@ -735,7 +738,7 @@ SOURCE AND SUPPORT
   a redacted example. Keep API keys and private inputs out of reports.
 
   Accuracy and cost    https://classifier.dev/benchmark
-  Python source        https://github.com/mrmps/classifier-dev/tree/python-v0.2.1/sdk/python
+  Python source        https://github.com/mrmps/classifier-dev/tree/python-v0.3.0/sdk/python
   Schedule a call      https://cal.com/michaelsf/coffee
   Contact              https://x.com/michael_chomsky
 `;

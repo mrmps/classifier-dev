@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { AppSnapshot } from "@/server/contracts";
+import { CLASSIFIERS, DEFAULT_MODEL } from "@/lib/models";
+import { MEDIA_MODEL } from "@/lib/classification-pricing";
 import { runPlayground } from "./playground.functions";
 
 const example = {
@@ -61,11 +63,20 @@ export default function Playground({ snapshot, onRun }: { snapshot: AppSnapshot;
   const [text, setText] = useState(example.text);
   const [instructions, setInstructions] = useState(example.instructions);
   const [labels, setLabels] = useState(example.labels);
-  const [tier, setTier] = useState(preset === "smart" ? "smart" : "fast");
   const [multi, setMulti] = useState(false);
   const [question, setQuestion] = useState("choice");
-  const [model, setModel] = useState(preset && ["classifier-long", "jev-latest", "gemini-decision-2"].includes(preset) ? preset : "auto");
+  const legacy = preset === "jev-latest" ? "classifier-fast" : preset === MEDIA_MODEL ? "classifier-omni" : `classifier-${preset}`;
+  const initial = CLASSIFIERS.find(m => (mode === "classify" || m.id !== "classifier-smart") &&
+    [m.id, m.version].some(id => id === preset || id === legacy)) ?? CLASSIFIERS[0];
+  const [model, setModel] = useState(initial);
+  const [pinned, setPinned] = useState(preset === initial.version);
+  const [provider, setProvider] = useState(preset === MEDIA_MODEL ? MEDIA_MODEL : "");
   const [media, setMedia] = useState<File>();
+  const acceptsMedia = model.id === DEFAULT_MODEL || model.id === "classifier-omni";
+  const typed = mode === "systemone";
+  const showText = typed || (!media && model.id !== "classifier-omni");
+  const allowMulti = !media && model.id !== "classifier-omni" && model.id !== "classifier-long";
+  const modelId = pinned ? model.version : model.id;
   const [json, setJson] = useState("");
   const [result, setResult] = useState<Result>();
   const [error, setError] = useState("");
@@ -79,12 +90,15 @@ export default function Playground({ snapshot, onRun }: { snapshot: AppSnapshot;
     ?? keys.find((key) => key.name === "Default")?.id ?? keys[0]?.id ?? "";
   const options = labels.split(",").map((label) => label.trim()).filter(Boolean);
 
-  function requestBody() {
-    if (mode === "classify")
-      return { input: text, labels: options, instructions, tier, multi };
+  async function requestBody() {
+    const file = media && await dataUrl(media);
+    const route = { model: modelId, ...(provider && { provider_model: provider }) };
+    if (!typed)
+      return { ...route, input: file ?? text, labels: options, instructions, ...(multi && allowMulti && { multi }) };
     return {
+      ...route,
       state: text,
-      ...(model !== "auto" ? { model } : {}),
+      ...(file && { media: file }),
       questions: {
         decision: {
           type: question,
@@ -97,11 +111,7 @@ export default function Playground({ snapshot, onRun }: { snapshot: AppSnapshot;
   }
 
   async function switchEditor(value: string) {
-    if (value === "json") {
-      const body = requestBody();
-      const attachment = media && mode === "systemone" ? { media: await dataUrl(media) } : {};
-      setJson(JSON.stringify({ ...body, ...attachment }, null, 2));
-    }
+    if (value === "json") setJson(JSON.stringify(await requestBody(), null, 2));
     setEditor(value);
   }
 
@@ -112,16 +122,11 @@ export default function Playground({ snapshot, onRun }: { snapshot: AppSnapshot;
     setResult(undefined);
     setBusy(true);
     try {
-      if (editor === "form" && mode === "systemone" && ["jev-latest", "classifier-long"].includes(model) && media)
-        throw new Error("Choose automatic routing to use a media attachment.");
-      if (editor === "form" && mode === "systemone" && model === "gemini-decision-2" && !media)
-        throw new Error("Attach a file or choose Automatic for text-only requests.");
-      const attachment = editor === "form" && mode === "systemone" && media ? { media: await dataUrl(media) } : {};
       const response = await runPlayground({ data: {
         workspaceId: snapshot.account.id,
         keyId,
         endpoint: mode,
-        body: editor === "json" ? json : JSON.stringify({ ...requestBody(), ...attachment }),
+        body: editor === "json" ? json : JSON.stringify(await requestBody()),
       } });
       setResult(response);
       onRun();
@@ -134,6 +139,7 @@ export default function Playground({ snapshot, onRun }: { snapshot: AppSnapshot;
 
   const responseBody: unknown = result ? JSON.parse(result.body) : undefined;
   const fields = responseBody && typeof responseBody === "object" ? responseBody as Record<string, unknown> : null;
+  const route = fields?.classifier as { resolved?: string; provider_model?: string } | undefined;
   const output = fields?.results ?? fields?.answers ?? responseBody;
   const pretty = result ? JSON.stringify(responseBody, null, 2) : "";
   return (
@@ -143,6 +149,10 @@ export default function Playground({ snapshot, onRun }: { snapshot: AppSnapshot;
       } />
       <Tabs value={mode} onValueChange={(value) => {
         if (value !== "classify" && value !== "systemone") return;
+        if (value === "systemone" && model.id === "classifier-smart") {
+          setModel(CLASSIFIERS[0]);
+          setPinned(false);
+        }
         setMode(value); setEditor("form"); setResult(undefined); setError("");
       }}>
         <TabsList aria-label="API endpoint">
@@ -173,10 +183,37 @@ export default function Playground({ snapshot, onRun }: { snapshot: AppSnapshot;
               <textarea className={field + " min-h-72 resize-y font-mono"} value={json} onChange={(event) => setJson(event.target.value)} spellCheck={false} required />
             </label>
           ) : <>
-            <label className="grid gap-2 text-sm">
-              {mode === "classify" ? "Text to classify" : "State"}
-              <textarea className={field + " min-h-28 resize-y"} value={text} onChange={(event) => setText(event.target.value)} required={mode === "classify" || !media} />
-            </label>
+            <div className="grid gap-2">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="grid gap-2 text-sm">Model
+                  <select className={field} value={model.id} onChange={(event) => {
+                    const next = CLASSIFIERS.find(m => m.id === event.target.value)!;
+                    setModel(next);
+                    setProvider("");
+                    if (next.id !== DEFAULT_MODEL && next.id !== "classifier-omni") setMedia(undefined);
+                    setError("");
+                  }}>
+                    {CLASSIFIERS.filter(m => !typed || m.id !== "classifier-smart").map(m =>
+                      <option key={m.id} value={m.id}>{m.id}</option>)}
+                  </select>
+                </label>
+                {model.providers.length > 0 && <label className="grid gap-2 text-sm">Provider
+                  <select className={field} value={provider} onChange={(event) => setProvider(event.target.value)}>
+                    <option value="">Automatic</option>
+                    {model.providers.map(id => <option key={id} value={id}>{id}</option>)}
+                  </select>
+                </label>}
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                <label className="flex items-center gap-2"><input type="checkbox" checked={pinned} onChange={e => setPinned(e.target.checked)} /> Pin {model.version}</label>
+                <a className="underline" href={`/models#${model.id}`}>Pricing and limits</a>
+              </div>
+              <p className="text-xs leading-5 text-muted-foreground">{model.access} · {model.pricing}</p>
+            </div>
+            {showText && <label className="grid gap-2 text-sm">
+              {typed ? "State" : "Text to classify"}
+              <textarea className={field + " min-h-28 resize-y"} value={text} onChange={(event) => setText(event.target.value)} required={!media} />
+            </label>}
             <label className="grid gap-2 text-sm">
               Instructions
               <textarea className={field + " min-h-16 resize-y"} value={instructions} onChange={(event) => setInstructions(event.target.value)} required={mode === "systemone"} />
@@ -186,32 +223,17 @@ export default function Playground({ snapshot, onRun }: { snapshot: AppSnapshot;
                 <input className={field} value={labels} onChange={(event) => setLabels(event.target.value)} required />
               </label>
             ) : null}
-            <div className="grid gap-4 sm:grid-cols-2">
-              {mode === "classify" ? <>
-                <label className="grid gap-2 text-sm">Tier
-                  <select className={field} value={tier} onChange={(event) => setTier(event.target.value)}>
-                    <option value="fast">Fast</option><option value="smart">Smart</option>
-                  </select>
-                </label>
-                <label className="flex items-center gap-2 self-end py-2 text-sm">
-                  <input type="checkbox" checked={multi} onChange={(event) => setMulti(event.target.checked)} /> Allow multiple labels
-                </label>
-              </> : <>
-                <label className="grid gap-2 text-sm">Question type
-                  <select className={field} value={question} onChange={(event) => setQuestion(event.target.value)}>
-                    <option value="choice">Choice</option><option value="noul">Yes / no (Noul)</option><option value="score">Score</option>
-                  </select>
-                </label>
-                <label className="grid gap-2 text-sm">Model
-                  <select className={field} value={model} onChange={(event) => setModel(event.target.value)}>
-                    <option value="auto">Automatic</option><option value="jev-latest">Jev</option><option value="gemini-decision-2">Gemini media</option><option value="classifier-long">Classifier Long</option>
-                  </select>
-                </label>
-              </>}
-            </div>
-            {mode === "systemone" && (
-              <label className="grid gap-2 text-sm">Attachment <span className="text-xs text-muted-foreground">Optional image, audio, video or PDF · up to 650 KB</span>
-                <input type="file" className={field} accept="image/jpeg,image/png,image/webp,image/gif,audio/*,video/mp4,video/webm,application/pdf"
+            {!typed && allowMulti && <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={multi} onChange={(event) => setMulti(event.target.checked)} /> Allow multiple labels
+            </label>}
+            {typed && <label className="grid gap-2 text-sm">Question type
+              <select className={field} value={question} onChange={(event) => setQuestion(event.target.value)}>
+                <option value="choice">Choice</option><option value="noul">Yes / no (Noul)</option><option value="score">Score</option>
+              </select>
+            </label>}
+            {acceptsMedia && <div className="grid gap-1">
+              <label className="grid gap-2 text-sm">Attachment <span className="text-xs text-muted-foreground">{model.id === "classifier-omni" ? "Required" : typed ? "Optional" : "Replaces text"} · image, audio, video or PDF up to 650 KB</span>
+                {!media && <input type="file" required={model.id === "classifier-omni" && !media} className={field} accept="image/jpeg,image/png,image/webp,image/gif,audio/*,video/mp4,video/webm,application/pdf"
                   onChange={(event) => {
                     const file = event.target.files?.[0];
                     if (file && file.size > 650_000) {
@@ -219,9 +241,11 @@ export default function Playground({ snapshot, onRun }: { snapshot: AppSnapshot;
                       setMedia(undefined);
                       setError("Choose an attachment under 650 KB.");
                     } else { setMedia(file); setError(""); }
-                  }} />
+                  }} />}
+                {media && <span className="break-all text-xs text-muted-foreground">Selected file · {media.name}</span>}
               </label>
-            )}
+              {media && <button type="button" className="justify-self-start text-xs underline" onClick={() => setMedia(undefined)}>Remove file</button>}
+            </div>}
           </>}
           {!allowed && <p className="text-sm text-muted-foreground">A workspace owner or admin can run requests here.</p>}
           {allowed && !keyId && <Link className="text-sm underline" to="/app/keys">Create an API key</Link>}
@@ -250,6 +274,7 @@ export default function Playground({ snapshot, onRun }: { snapshot: AppSnapshot;
               {result.costUsd !== null && <span>${result.costUsd}</span>}
               {result.requestId && <span className="break-all">{result.requestId}</span>}
             </div>
+            {route?.resolved && <p className="break-words font-mono text-xs">{route.resolved}{route.provider_model && ` · ${route.provider_model}`}</p>}
             {resultMode === "preview" && result.ok ? <ResponsePreview output={output} /> : (
               <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-muted/50 p-4 text-xs leading-6">{pretty}</pre>
             )}

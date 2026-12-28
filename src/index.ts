@@ -1,4 +1,5 @@
 import { classifierLongEnabled, classifierLongResponse, isClassifierLong, CLASSIFIER_LONG, type ClassifierLongEnv } from "./classifier-long";
+import { CLASSIFIERS, DEFAULT_MODEL } from "./lib/models";
 import { receiveCheck } from "./uptime";
 import { readStatus, statusHtml, statusText, type StatusSnapshot } from "./status";
 import { isMediaRequest, mediaResponse, usesHostedMedia, type MediaEnv } from "./media";
@@ -40,7 +41,7 @@ import * as skills from "./skills";
 import { jevClassify, jevKeys, MULTI_THRESHOLD, JEV_BACKEND, CHUNKLAYA_BACKEND, JevError, type Backend } from "./jev";
 import { LAYA_LIMITS, LayaError, planLaya, runLaya, limitLaya, layaModel, readQuotaTiming, type QuotaTiming, type LayaEnv, type LayaPlan, type LayaTiming, type Processing, type LayaModel } from "./laya";
 import { readDimensions, packDimensions, classifyDimensions, dimensionInstructions, MAX_DECISIONS, type Dimension, type DimensionBatch } from "./dimensions";
-import { newMeter, addUsd, addTokens, type Meter } from "./cost";
+import { JEV_ACCOUNT_MODEL, newMeter, addUsd, addTokens, type Meter } from "./cost";
 import { secretEquals } from "./secrets";
 import { callerId, labelFingerprint } from "./privacy";
 import { adminResponse } from "./admin";
@@ -48,6 +49,7 @@ import { hasClassifyQuery, readGet, readTier, suggest, USAGE, type GetRequest } 
 export { RateLimiter } from "./limiter";
 export { QuotaCoordinator } from "./admission";
 import { admit, type AdmissionResult, type Quota } from "./admission";
+import { MODELS, modelsPage } from "./site/models";
 import { pricingHtml } from "./pricingui";
 import { typeSafeCompatibleResponse, typeSafeDecisionCount, typeSafeLabelSets, unsupportedSystemOneInput } from "./typesafe-compat";
 
@@ -324,7 +326,7 @@ const agentView = (origin: string) => ({
   },
   mcp: { tools: `${origin}/mcp`, docs: `${origin}/mcp/docs`, card: `${origin}/.well-known/mcp/server-card.json`, setup: `${origin}/mcp-setup` },
   cli: { install: "npm i -g classifier-dev", example: "classify bug,feature,praise < feedback.txt" },
-  sdks: { python: 'pip install "classifier-dev @ git+https://github.com/mrmps/classifier-dev.git@python-v0.2.0#subdirectory=sdk/python"', go: "go get github.com/mrmps/classifier-dev/sdk/go", javascript: "npm install classifier-dev for classifyDirectory, or fetch() for REST", typesafe: { javascript: "@typesafe-ai/sdk", python: "typesafe-sdk", base_url: origin, api_key: { anonymous: "any non-empty placeholder", workspace: "classifier_agent_... from /app/keys", note: "caller credentials are never forwarded to TypeSafe" } } },
+  sdks: { python: 'pip install "classifier-dev @ git+https://github.com/mrmps/classifier-dev.git@python-v0.3.0#subdirectory=sdk/python"', go: "go get github.com/mrmps/classifier-dev/sdk/go", javascript: "npm install classifier-dev for classifyDirectory, or fetch() for REST", typesafe: { javascript: "@typesafe-ai/sdk", python: "typesafe-sdk", base_url: origin, api_key: { anonymous: "any non-empty placeholder", workspace: "classifier_agent_... from /app/keys", note: "caller credentials are never forwarded to TypeSafe" } } },
   skill: { install: `npx skills add ${origin}`, url: `${origin}/skill.md` },
   limits: { fast: "3,000 classifications/min, 20,000/day per IP", smart: "2,000/min, 20,000/day per Pro workspace; paid access required", headers: ["RateLimit-Limit", "RateLimit-Remaining", "RateLimit-Policy", "Retry-After"] },
   pricing: { price: 0, currency: "USD", url: `${origin}/pricing` },
@@ -357,6 +359,7 @@ function notFound(req: Request, origin: string) {
 const PAGE_DOCS: Record<string, { doc: string; title: string; desc: string }> = {
   developers: { doc: DEVELOPERS, title: "developers", desc: "Try a first request without a key, choose an endpoint for text, agent traces or media, and learn how to verify results and manage costs." },
   "mcp-setup": { doc: MCP_SETUP, title: "MCP setup", desc: "Install classifier.dev tools and skills in your AI agent, step by step." },
+  models: { doc: MODELS, title: "models", desc: "Compare model IDs, input limits, pricing and benchmarks." },
   pricing: { doc: PRICING, title: "pricing", desc: "Start free, then add a workspace plan for usage credits, API keys and billing." },
   about: { doc: ABOUT, title: "about", desc: "What classifier.dev is, why it exists, what it runs on, and who runs it." },
   contact: { doc: CONTACT, title: "contact", desc: "How to reach a person: issues, a call, email." },
@@ -988,7 +991,7 @@ async function classifyMany(
       // A document too long for Jev is too long for the LLM chain as well: a
       // chunklaya failure is reported, never quietly answered by another model.
       if (e instanceof JevError && e.status === 451) throw new ProviderRestriction();
-      if (longContext || layaPlan || backend.id === "chunklaya" || e instanceof SpendingError || meter?.permit?.error) throw meter?.permit?.error ?? e;
+      if (meter?.pinJev || longContext || layaPlan || backend.id === "chunklaya" || e instanceof SpendingError || meter?.permit?.error) throw meter?.permit?.error ?? e;
       console.warn(`jev failed, falling back: ${(e as Error).message}`);
     }
     if (jev) {
@@ -1026,6 +1029,7 @@ async function classifyMany(
   if (!meter?.permit && inputs.length > FALLBACK_MAX_INPUTS) {
     throw new Error(`batch classification is temporarily unavailable; send up to ${FALLBACK_MAX_INPUTS} inputs or retry shortly`);
   }
+  if (meter?.pinJev) throw new Error("Pinned Jev is unavailable.");
   return { results: await llmClassifyMany(env, inputs, labels, tier, instructions, multi, meter), escalationFailed: 0, fallbackDecisions: inputs.length };
 }
 
@@ -1041,10 +1045,11 @@ async function classifyMatrix(env: Env, inputs: string[], dimensions: Dimension[
     try { jev = await classifyDimensions(keys, batches, meter, backend); }
     catch (e) {
       if (e instanceof JevError && e.status === 451) throw new ProviderRestriction();
-      if (backend.id === "chunklaya" || e instanceof SpendingError || meter.permit?.error) throw meter.permit?.error ?? e;
+      if (meter.pinJev || backend.id === "chunklaya" || e instanceof SpendingError || meter.permit?.error) throw meter.permit?.error ?? e;
       console.warn(`dimensions Jev failed: ${(e as Error).message}`);
     }
   }
+  if (!jev && meter.pinJev) throw new Error("Pinned Jev is unavailable.");
   if (!jev && !meter.permit && inputs.length * dimensions.length > FALLBACK_MAX_INPUTS) {
     throw new Error(`batch classification is temporarily unavailable; send up to ${FALLBACK_MAX_INPUTS} decisions or retry shortly`);
   }
@@ -1690,6 +1695,12 @@ const worker = {
         else sdkRecord(502, "upstream_error");
         throw error;
       }
+      if (path === "v1/models" && response.ok) {
+        const headers = new Headers(response.headers);
+        headers.delete("content-length");
+        const catalog = await response.json() as { models: unknown[] };
+        response = Response.json({ ...catalog, default_model: DEFAULT_MODEL, classifiers: CLASSIFIERS }, { headers });
+      }
       if (path === "v1/models" && response.ok && classifierLongEnabled(env)) {
         const catalog = await response.clone().json() as { models?: { name: string }[] };
         if (Array.isArray(catalog.models) && !catalog.models.some(model => model.name === CLASSIFIER_LONG)) {
@@ -1818,6 +1829,7 @@ const worker = {
       const md = () => toMarkdown(pg.doc, { title: `classifier.dev ${pg.title}`, canonical: `${origin}/${pageKey}`, description: pg.desc });
       if (path.endsWith(".md") || wantsMarkdown) return markdown(md(), 200, CACHE_HOUR);
       if (pageWantsHtml) {
+        if (pageKey === "models") return html(modelsPage(signedIn), 200, {}, origin);
         if (pageKey === "pricing") return html(pricingHtml(signedIn), 200, {}, origin);
         const heading = SITE_HEADINGS[pageKey] ?? pg.title;
         const page = { path: `/${pageKey}`, heading, title: pageKey === "about" ? heading : `${heading}, classifier.dev`, desc: pg.desc, doc: pg.doc, signedIn };
@@ -2258,6 +2270,7 @@ const worker = {
         return fail('Body must be a JSON object such as {"input":"...","labels":["a","b"]}. See https://classifier.dev', 400, "bad_json");
       }
       const b = body as Record<string, unknown>;
+      meter.pinJev = b.provider_model === JEV_ACCOUNT_MODEL;
       try {
         sharingChoice = sharingPreference(req, b);
         sharing = sharingChoice ?? !!env.TRAINING_DATA;

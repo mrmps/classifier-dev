@@ -4,6 +4,7 @@ import {
 } from "@tanstack/react-start/server";
 import worker, { type Env } from "./index";
 import { AppError, type AppEnv } from "./server/db";
+import { withModels } from "./http/models";
 import { accountApi } from "./http/account-api";
 import { isAppRequest } from "./http/dispatch";
 import { appEnvironment } from "./server/environment";
@@ -54,9 +55,9 @@ export default {
     const auth = mayRenderPublicHtml(request)
       ? await publicNavigationAuth(request, env)
       : { signedIn: false, setCookies: [] };
-    const response = await worker.fetch(request, env, ctx, {
+    const response = await withModels(request, routed => worker.fetch(routed, env, ctx, {
       viewer: { signedIn: auth.signedIn },
-    });
+    }), false, env.SPENDING_ENABLED === "true");
     if (!auth.signedIn && auth.setCookies.length === 0) return response;
 
     const headers = new Headers(response.headers);
