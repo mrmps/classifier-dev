@@ -40,11 +40,11 @@ export function AccountSessions({ identityId }: { identityId: string }) {
 
   return (
     <NativeSettingsSection title="Active sessions" description="Review sign-ins and sign out of other browsers or devices.">
-      {sessions.isPending && <p className="text-sm text-muted-foreground" role="status">Loading sessions…</p>}
-      {sessions.isError && <div className="flex flex-wrap items-center gap-2 text-sm" role="alert">
+      {sessions.isPending && <p className="px-4 py-3 text-sm text-muted-foreground" role="status">Loading sessions…</p>}
+      {sessions.isError && <div className="flex flex-wrap items-center gap-2 px-4 py-3 text-sm" role="alert">
         <span>Could not load sign-in sessions.</span><Button size="sm" variant="outline" onClick={() => void sessions.refetch()}>Retry</Button>
       </div>}
-      {sessions.data?.length === 0 && <p className="text-sm text-muted-foreground">No active sessions reported.</p>}
+      {sessions.data?.length === 0 && <p className="px-4 py-3 text-sm text-muted-foreground">No active sessions reported.</p>}
       {sessions.data?.map((session) => (
         <NativeSettingsRow key={session.id} title={signInLabels[session.authMethod] ?? "Sign-in session"}
           description={`Signed in ${formatDate(session.createdAt)} · expires ${formatDate(session.expiresAt)}`}>
@@ -53,8 +53,8 @@ export function AccountSessions({ identityId }: { identityId: string }) {
           )}
         </NativeSettingsRow>
       ))}
-      {status && <p role="status" className="text-sm">{status}</p>}
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {status && <p role="status" className="px-4 py-3 text-sm">{status}</p>}
+      {error && <p role="alert" className="px-4 py-3 text-sm text-destructive">{error}</p>}
       <AlertDialog open={!!selected} onOpenChange={(open) => { if (!open) select(undefined); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -92,15 +92,17 @@ export function OrganizationDomains({ workspaceId, owner }: { workspaceId: strin
     }
   }
   return <NativeSettingsSection title="Domains" description="Verify domains owned by your organization with a DNS TXT record.">
-    {domains.isPending && <p className="text-sm text-muted-foreground" role="status">Loading domains…</p>}
-    {domains.isError && <div className="flex flex-wrap items-center gap-2 text-sm" role="alert">
+    {domains.isPending && <p className="px-4 py-3 text-sm text-muted-foreground" role="status">Loading domains…</p>}
+    {domains.isError && <div className="flex flex-wrap items-center gap-2 px-4 py-3 text-sm" role="alert">
       <span>Could not load organization domains.</span><Button size="sm" variant="outline" onClick={() => void domains.refetch()}>Retry</Button>
     </div>}
-    {domains.data?.length === 0 && <p className="text-sm text-muted-foreground">No domains added.</p>}
+    {domains.data?.length === 0 && <p className="px-4 py-3 text-sm text-muted-foreground">No domains added.</p>}
     {domains.data?.map(({ id, domain, state }) => (
       <NativeSettingsRow key={id} title={domain}><Badge variant="secondary" className="capitalize">{state.replaceAll("_", " ")}</Badge></NativeSettingsRow>
     ))}
-    {owner && <div><Button variant="outline" onClick={() => void openPortal()} disabled={opening}>{opening ? "Opening…" : "Manage domains in WorkOS"}</Button></div>}
-    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {owner && <NativeSettingsRow title="Domain verification">
+      <Button variant="outline" onClick={() => void openPortal()} disabled={opening}>{opening ? "Opening…" : "Manage domains in WorkOS"}</Button>
+    </NativeSettingsRow>}
+    {error && <p role="alert" className="px-4 py-3 text-sm text-destructive">{error}</p>}
   </NativeSettingsSection>;
 }

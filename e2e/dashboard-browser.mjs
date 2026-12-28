@@ -228,7 +228,7 @@ try {
     await browser("set", "viewport", "1440", "960");
     await browser("open", origin + "/app/organization");
     await ready("Organization");
-    await browser("wait", "--text", "example.invalid");
+    await browser("wait", "--fn", "document.querySelector('main')?.innerText.includes('example.invalid')");
     await screenshot("organization-domains");
     await browser("find", "label", "Workspace name", "fill", "Renamed fixture organization");
     await browser("find", "role", "button", "click", "--name", "Save", "--exact");
