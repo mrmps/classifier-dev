@@ -195,7 +195,7 @@ try {
     const { rows: [usage] } = await pg.query("SELECT COUNT(*) AS count FROM app_usage WHERE account_id=$1", [identityId]);
     assert.equal(Number(usage.count), 2);
     await screenshot("classification");
-    await browser("click", '[aria-label="Result format"] button:last-child');
+    await browser("click", '[aria-label="Result format"] button:nth-of-type(2)');
     assert.match(await browser("get", "text", '[aria-label="Result"]'), /"label": "bug"/);
     await browser("set", "viewport", "390", "844");
     await screenshot("playground-mobile");
