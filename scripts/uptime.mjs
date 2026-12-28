@@ -55,7 +55,7 @@ function validate(name, body, data, headers) {
   }
 
   // Check the published contract independently of the production pricing code.
-  const nanos = name === "long" ? 1_000_000 : tokens * (name === "billing" ? 42 : 100);
+  const nanos = name === "long" ? 1_000_000 : name === "billing" ? tokens * 42 : Math.ceil(tokens * 1000 / 9);
   if (headers.get("x-billed-input-tokens") !== String(name === "long" ? 0 : tokens) ||
       headers.get("x-usage-cost-usd") !== (nanos / 1e9).toFixed(9)) return "billing";
   if (name === "billing" && (data.pricing?.input_tokens !== tokens || data.pricing.total_usd !== nanos / 1e9)) return "billing";
