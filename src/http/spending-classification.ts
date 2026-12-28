@@ -198,7 +198,7 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
           });
           if (charge !== null) await env.APP_DB.prepare("UPDATE app_usage SET escalations=? WHERE id=? AND status='completed'").bind(escalations, id).run();
           writeAccountAnalytics(env, { accountId: result.account_id, keyId: result.agent_id, requestId: id, source,
-            tier: tier ?? "fast", status: response.ok ? "success" : "error", items,
+            tier: tier ?? "fast", status: response.ok ? "success" : "error", httpStatus: response.status, items,
             inputTokens: longContext ? upstreamInputTokens : inputTokens, longContext: meter.longContext,
             outputTokens: tokens.every(t => t.outputTokens !== null) ? tokens.reduce((sum, t) => sum + t.outputTokens!, 0) : null,
             cachedInputTokens: null, model: tokens.map(t => t.model).join(","), providerCostUsd: actual?.unknown || scrapeCharged || tokens.some(t => t.provider === "runpod") ? null : (actual?.used ?? 0) / 1e9,

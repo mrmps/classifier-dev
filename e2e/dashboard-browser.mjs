@@ -103,7 +103,11 @@ const mf = new Miniflare(convertV4MiniflareOptions({
         return WorkerResponse.json({ data: [sql.includes("GROUP BY bucket")
           ? { ...metrics, bucket: at }
           : sql.includes("GROUP BY dimension")
-            ? { ...metrics, dimension: "fixture-key" } : metrics] });
+            ? { ...metrics, dimension: sql.includes(" AS dimension") && sql.includes("IF(double8<100") ? "100to499"
+                : sql.includes("blob10 AS dimension") ? "429" : sql.includes("blob7 AS dimension") ? "jev-1.13.0" : "fixture-key" }
+            : sql.includes("ORDER BY timestamp DESC")
+              ? { ...metrics, timestamp: at, requestId: "fixture-request", keyId: "fixture-key",
+                  source: "API", tier: "fast", status: "error", httpStatus: "429", model: "jev-1.13.0" } : metrics] });
       }
       if (url.hostname === "api.typesafe.ai") {
         const body = await request.json();
@@ -166,6 +170,29 @@ try {
   await browser("open", origin + "/app/keys");
   await ready("API keys");
   await screenshot("api-keys-mobile");
+  if (["requests", "activity-baseline"].includes(process.env.DASHBOARD_CHECK_FEATURES)) {
+    await browser("set", "viewport", "1440", "960");
+    await browser("open", origin + "/app/activity");
+    await ready("Activity");
+    await browser("wait", "--text", "Example API key");
+    await screenshot("activity");
+    if (process.env.DASHBOARD_CHECK_FEATURES === "requests") {
+      await browser("find", "role", "button", "click", "--name", "View request fixture-request");
+      await browser("wait", "--text", "429");
+      await browser("wait", "--text", "113 ms");
+      await screenshot("request-details");
+      await browser("press", "Escape");
+      await browser("wait", "--fn", "!document.querySelector('[role=dialog]')");
+      await browser("find", "role", "tab", "click", "--name", "Diagnostics");
+      await browser("wait", "--text", "100–499 ms");
+      await browser("wait", "--text", "429");
+      await browser("wait", "--text", "jev-1.13.0");
+      await screenshot("diagnostics");
+      await browser("set", "viewport", "390", "844");
+      await screenshot("diagnostics-mobile");
+      metrics.push({ feature: "activity details and latency, model, HTTP status breakdowns" });
+    }
+  }
   if (process.env.DASHBOARD_CHECK_FEATURES === "playground") {
     await browser("set", "viewport", "1440", "960");
     await browser("open", origin + "/app/keys");

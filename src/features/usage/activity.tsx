@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { RequestDiagnostics } from "./request-diagnostics";
 import {
   Table,
   TableHeader,
@@ -137,6 +139,11 @@ export function ActivityTable({
                   ["Operation", selected.type],
                   ["Items", selected.items.toLocaleString()],
                   ["Status", status(selected.status)],
+                  ["HTTP status", selected.httpStatus ?? "Unrecorded"],
+                  ["Models used", selected.model || "Unrecorded"],
+                  ["Response time", selected.latencyMs == null ? "Unrecorded" : `${Math.round(selected.latencyMs).toLocaleString()} ms`],
+                  ["Input tokens", selected.inputTokens?.toLocaleString() ?? "Unavailable"],
+                  ["Output tokens", selected.outputTokens?.toLocaleString() ?? "Unavailable"],
                   [
                     selected.status === "pending" ? "Reserved" : "Charged",
                     selected.costAvailable === false
@@ -195,12 +202,16 @@ export function Activity({ snapshot }: { snapshot: AppSnapshot }) {
     [days, setDays] = useState("7"),
     [page, setPage] = useState(0);
   useEffect(() => setPage(0), [key, source, state, days]);
-  const analytics = useAnalytics(snapshot.account.id, true, "activity", {
-    ...analyticsParameters(Number(days), "daily"),
+  const [view, setView] = useState("requests");
+  const range = analyticsParameters(Number(days), "daily");
+  const params: Record<string, string> = {
+    ...range,
+    ...(days === "1" ? { from: new Date(Date.parse(range.to) - 86_400_000).toISOString() } : {}),
     ...(key !== "all" ? { key_id: key } : {}),
     ...(source !== "all" ? { source } : {}),
     ...(state !== "all" ? { status: state } : {}),
-  });
+  };
+  const analytics = useAnalytics(snapshot.account.id, view === "requests", "activity", params);
   const rows: Row[] = (analytics.data?.data ?? []).map((row) => ({
     id: String(row.requestId),
     time: analyticsTimestamp(row.timestamp),
@@ -216,6 +227,9 @@ export function Activity({ snapshot }: { snapshot: AppSnapshot }) {
     costAvailable: measurement(row, "retailCostUsd") !== null,
     inputTokens: measurement(row, "inputTokens"),
     outputTokens: measurement(row, "outputTokens"),
+    model: typeof row.model === "string" ? row.model.split(",").join(", ") : undefined,
+    httpStatus: measurement(row, "httpStatus"),
+    latencyMs: measurement(row, "latencyMs"),
   }));
   const current = Math.min(page, Math.max(0, Math.ceil(rows.length / 10) - 1));
   function exportCsv() {
@@ -227,6 +241,9 @@ export function Activity({ snapshot }: { snapshot: AppSnapshot }) {
         "Operation",
         "Items",
         "Status",
+        "HTTP status",
+        "Models used",
+        "Response time (ms)",
         "Spend USD",
       ],
       ...rows.map((row) => [
@@ -236,6 +253,9 @@ export function Activity({ snapshot }: { snapshot: AppSnapshot }) {
         row.type,
         row.items,
         row.status,
+        row.httpStatus ?? "",
+        row.model ?? "",
+        row.latencyMs ?? "",
         row.status === "pending" || row.costAvailable === false
           ? ""
           : row.credits / 100000,
@@ -247,7 +267,7 @@ export function Activity({ snapshot }: { snapshot: AppSnapshot }) {
           .map(
             (value) =>
               `"${String(value)
-                .replace(/^[=+@-]/, "'$&")
+                .replace(/^[\s]*[=+@-]/, "'$&")
                 .replaceAll('"', '""')}"`,
           )
           .join(","),
@@ -265,12 +285,18 @@ export function Activity({ snapshot }: { snapshot: AppSnapshot }) {
       <PageHeader
         title="Activity"
         description="Requests made by your apps and agents."
-        action={
+        action={view === "requests" && (
           <Button variant="outline" disabled={!rows.length} onClick={exportCsv}>
             Export sample CSV
           </Button>
-        }
+        )}
       />
+      <Tabs value={view} onValueChange={setView}>
+        <TabsList aria-label="Activity views">
+          <TabsTrigger value="requests">Recent requests</TabsTrigger>
+          <TabsTrigger value="diagnostics">Diagnostics</TabsTrigger>
+        </TabsList>
+      </Tabs>
       <div className="flex flex-wrap gap-3">
         <Filter
           label="Filter activity by API key"
@@ -307,17 +333,18 @@ export function Activity({ snapshot }: { snapshot: AppSnapshot }) {
           label="Activity date range"
           value={days}
           onChange={setDays}
-          options={[7, 30, 90].map((value) => ({
+          options={[1, 7, 30, 90].map((value) => ({
             value: String(value),
-            label: `Last ${value} days`,
+            label: value === 1 ? "Last 24 hours" : `Last ${value} days`,
           }))}
         />
       </div>
       <p className="text-sm text-muted-foreground">
-        Sampled activity · retained for 3 months. This is not a complete request
-        log.
+        Sampled activity · retained for 90 days. This is not a complete request log.
       </p>
-      {analytics.error ? (
+      {view === "diagnostics" ? (
+        <RequestDiagnostics workspaceId={snapshot.account.id} params={params} />
+      ) : analytics.error ? (
         <div role="alert">
           <p>{analytics.error}</p>
           <Button variant="outline" onClick={analytics.retry}>
@@ -332,7 +359,7 @@ export function Activity({ snapshot }: { snapshot: AppSnapshot }) {
           filtered={key !== "all" || source !== "all" || state !== "all"}
         />
       )}
-      {!analytics.loading && !analytics.error && (
+      {view === "requests" && !analytics.loading && !analytics.error && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-muted-foreground">
             {rows.length} matching {rows.length === 1 ? "request" : "requests"}.
