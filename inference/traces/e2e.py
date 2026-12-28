@@ -40,6 +40,9 @@ class Provider(BaseHTTPRequestHandler):
         result = {}
         for key, q in req["questions"].items():
             marker = WITNESSES.get(key, "MIDDLE_WITNESS")
+            if key == "actions":
+                marker = "630 call run"
+                assert all(f"check{i} " in text for i in range(128))
             pos = text.find(marker)
             choice = "yes" if media or pos >= 0 else "no"
             evidence = []
@@ -162,6 +165,23 @@ def run(client):
     assert doc[quote["start"] : quote["end"]] == "MIDDLE_WITNESS"
     assert reply["coverage"]["selection"]["selected_chars"] < len(doc)
     native_evidence(send)
+    messages = [
+        {
+            "position": 10 * i,
+            "role": "assistant",
+            "content": "data " * 200,
+            "contentBlocks": [
+                {
+                    "type": "tool_use",
+                    "toolName": "run",
+                    "toolInput": json.dumps({"command": f"check{i} " + "x" * 200}),
+                }
+            ],
+        }
+        for i in range(128)
+    ]
+    indexed = send({"messages": messages}, questions={"actions": q["seen"]})
+    assert indexed["answers"]["actions"]["evidence"][0]["source"] == "action_index"
     unsupported = {key: q["seen"] for key in ("absent", "empty", "declined")}
     ungrounded = send([{"role": "user", "content": " question" * 14_000}], questions=unsupported)
     assert set(ungrounded["coverage"]["without_evidence"]) == set(unsupported), ungrounded[

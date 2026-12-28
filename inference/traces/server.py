@@ -255,12 +255,14 @@ def timeline(trace):
         messages = trace.get("messages") if isinstance(trace, dict) else trace
     if not isinstance(messages, list):
         return ""
-    lines = []
+    lines, previews = [], {}
     last = None
     for n, m in enumerate(messages):
         if not isinstance(m, dict):
             continue
         step = m.get("step") if isinstance(m.get("step"), dict) else m
+        if type(m.get("position")) is int:
+            n = m["position"]
         role = step.get("role", step.get("source"))
         content = step.get("content")
         if isinstance(role, str):
@@ -307,6 +309,11 @@ def timeline(trace):
             fn = call.get("function") if isinstance(call.get("function"), dict) else call
             name = fn.get("name", fn.get("toolName"))
             args = fn.get("arguments", fn.get("input", fn.get("args", fn.get("toolInput"))))
+            if isinstance(args, str) and args.lstrip().startswith("{"):
+                try:
+                    args = json.loads(args)
+                except (ValueError, RecursionError):
+                    pass
             if isinstance(args, dict):
                 fields = {
                     k: args[k]
@@ -314,13 +321,19 @@ def timeline(trace):
                     if k in args
                 }
                 args = fields or args
-            lines.append(f"{n} call {str(name)[:96]} {wire(args)[:120]}")
+            if args is not None:
+                previews[len(lines)] = wire(args)[:120]
+            lines.append(f"{n} call {str(name)[:96]}")
     if not lines:
         return ""
     if last:
         lines.append(f"Last message {last[0]} role {last[1]}")
-    if sum(map(len, lines)) > 8000:
-        lines = [" ".join(line.split(" ", 3)[:3]) if " call " in line else line for line in lines]
+    # Share space across calls. Dropping all arguments loses the difference
+    # between e.g. a file read and a file deletion through the same shell.
+    width = (9800 - sum(len(line) + 2 for line in lines)) // max(1, len(previews))
+    if width > 0:
+        for i, preview in previews.items():
+            lines[i] += " " + preview[:width]
     return "Action index (message position, previews only):\n" + "\n".join(lines)
 
 
@@ -362,15 +375,15 @@ def prepare(body, cancelled=None):
         f"panel{i + 1}": pair for i, pair in enumerate(pair for group in groups for pair in group)
     }
     index = timeline(clean) if tokens > 7200 else ""
+    if len(index) > 10000:
+        index = index[:5000] + "\n…\n" + index[-5000:]
     names = {k: v[2] for k, v in assets.items()}
-    state, spans, selection = select(
-        clean, sources_text, questions, index if len(index) < 10000 else "", names, panels
-    )
+    state, spans, selection = select(clean, sources_text, questions, index, names, panels)
     coverage = {
         "complete": not gaps,
         "gaps": gaps,
         "attachments": len(assets),
-        "text_windows": len(spans),
+        "text_windows": len(spans) - bool(index),
         "media_parts": len(visuals),
         "text_tokens": tokens,
         "selection": selection,
