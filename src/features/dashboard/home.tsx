@@ -40,7 +40,11 @@ export function Home({
     "timeseries",
     analyticsParameters(7, "hourly"),
   );
-  const spend = measurement(summary.data?.data[0] ?? {}, "retailCostUsd");
+  const totals = summary.data?.data[0] ?? {};
+  const spend = measurement(totals, "retailCostUsd");
+  const requests = measurement(totals, "requests");
+  const inputs = measurement(totals, "inputTokens");
+  const outputs = measurement(totals, "outputTokens");
   return (
     <div className="flex min-w-0 flex-col gap-8">
       <HomeSetupPrompt />
@@ -115,6 +119,12 @@ export function Home({
               View usage <ArrowRight />
             </Button>
           </div>
+          {(requests !== null || (inputs !== null && outputs !== null)) && (
+            <dl className="mb-3 flex flex-wrap gap-x-7 gap-y-3 text-sm">
+              {requests !== null && <div><dt className="text-xs text-muted-foreground">Requests</dt><dd className="mt-1 tabular-nums">{requests.toLocaleString()}</dd></div>}
+              {inputs !== null && outputs !== null && <div><dt className="text-xs text-muted-foreground">Tokens</dt><dd className="mt-1 tabular-nums">{(inputs + outputs).toLocaleString()}</dd></div>}
+            </dl>
+          )}
           {series.error ? (
             <p role="alert">{series.error}</p>
           ) : series.loading ? (
