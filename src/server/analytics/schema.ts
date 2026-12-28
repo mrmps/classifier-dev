@@ -2,7 +2,7 @@
 export const ACCOUNT_DATASET = "classifier_account_events";
 export const blobs = {
   version: "blob1", requestId: "blob2", keyId: "blob3", agentId: "blob4",
-  source: "blob5", tier: "blob6", model: "blob7", status: "blob8",
+  source: "blob5", tier: "blob6", model: "blob7", status: "blob8", httpStatus: "blob10",
 } as const;
 export const doubles = {
   requests: "double1", items: "double2", inputTokens: "double3", outputTokens: "double4",

@@ -100,9 +100,9 @@ export async function accountClassification(request: Request, env: AppEnv & Part
         ? meter.tokens.reduce((total, row) => total + row[field]!, 0) : null;
     return { inputTokens: sum("inputTokens"), outputTokens: sum("outputTokens"), cachedInputTokens: sum("cachedInputTokens") };
   };
-  const analytics = (success: boolean, retailCostUsd: number | null) => writeAccountAnalytics(env, {
+  const analytics = (success: boolean, retailCostUsd: number | null, httpStatus: number) => writeAccountAnalytics(env, {
     accountId, keyId: reservation.agentId, requestId: reservation.id, source, tier,
-    status: success ? "success" : "error", items: itemCount, ...tokens(),
+    status: success ? "success" : "error", httpStatus, items: itemCount, ...tokens(),
     model: meter.tokens.map((row) => row.model).join(","), providerCostUsd: meter.tokens.length ? meter.usd : null,
     retailCostUsd, latencyMs: Date.now() - started,
     escalations: meter.tokens.filter((row) => row.provider === "openrouter").reduce((total, row) => total + row.calls, 0),
@@ -118,20 +118,20 @@ export async function accountClassification(request: Request, env: AppEnv & Part
   } catch (error) {
     await reservationQueue;
     await refundTokenReservation(env.APP_DB, reservation.id);
-    analytics(false, 0);
+    analytics(false, 0, error instanceof AppError ? error.status : 502);
     if (error instanceof AppError) throw error;
     throw new AppError(502, "Classification failed. Your reserved balance was returned.");
   }
   if (!response.ok) {
     await refundTokenReservation(env.APP_DB, reservation.id);
-    analytics(false, 0);
+    analytics(false, 0, response.status);
   } else {
     const charge = priceTokens(card, meter.tokens);
     // Failed settlement stays held: never refund a successful inference merely
     // because the database response was lost or provider usage was missing.
     try { await settleTokenReservation(env.APP_DB, reservation.id, charge, tokens()); }
     catch {
-      analytics(true, null);
+      analytics(true, null, 503);
       return Response.json({
         error: "Classification completed but billing confirmation is pending. Contact support with the request ID.",
         requestId: reservation.id,
@@ -139,7 +139,7 @@ export async function accountClassification(request: Request, env: AppEnv & Part
         "cache-control": "no-store", "x-request-id": reservation.id, "x-billing-status": "review",
       } });
     }
-    analytics(true, charge ? Number(charge.nanodollars) / 1e9 : null);
+    analytics(true, charge ? Number(charge.nanodollars) / 1e9 : null, response.status);
   }
   const headers = new Headers(response.headers);
   headers.set("cache-control", "no-store");
