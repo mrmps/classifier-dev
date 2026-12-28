@@ -12,7 +12,7 @@ function chart(title: string, metrics: [Metric, string, string][]) {
       const [name, variant] = traceMethods[k];
       const n = traceScores[k][key];
       const value = isAccuracy ? accuracy(n, max) : key === "perThousand" ? listPrice(n) : seconds(n);
-      return `<div class="bars__row${k === "adaptive" ? " is-us" : ""}">
+      return `<div class="bars__row${k === "single" ? " is-us" : ""}">
         <span class="bars__name">${name}<small>${variant}</small></span>
         <span class="bars__track"><span class="bars__bar" style="--v:${n / max}"></span></span>
         <span class="bars__num">${value}</span>

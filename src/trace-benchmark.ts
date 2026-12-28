@@ -1,8 +1,7 @@
 import run from "./trace-benchmark.json";
 
 export const traceMethods = {
-  adaptive: ["Classifier Long", "experimental second pass"],
-  single: ["Classifier Long", "one pass"],
+  single: ["Classifier Long", "/v1/systemone"],
   full: ["Full trace API", "/v1/traces"],
   raven: ["Raven-1", "LangChain"],
 } as const;
@@ -28,7 +27,7 @@ function table(sample: typeof run.all) {
 
 export const traceIntro = `We asked each method to identify the task and its outcome in ${run.all.n}
 redacted SellTraces sessions. Both labels matched the AI review on
-${accuracy(run.all.single.both, run.all.n)} of sessions for Classifier Long in one pass and ${accuracy(run.all.raven.both, run.all.n)} for Raven-1.`;
+${accuracy(run.all.single.both, run.all.n)} of sessions for Classifier Long and ${accuracy(run.all.raven.both, run.all.n)} for Raven-1.`;
 
 export const traceBenchmark = `AGENT TRACES
 
@@ -43,7 +42,7 @@ not confirm the outcomes. We excluded files and media, limited sessions
 per contributor and sampled extra sessions from less common tools. The
 mix differs from the full inventory. Training overlap is unknown.
 
-Each method received the same two initial questions and label choices.
+Each method received the same two questions and label choices.
 We counted exact matches to the first reviewer's labels.
 
   "Which type of work did the user ask for in this session? If requests
@@ -62,25 +61,16 @@ Raven-1 received the messages with roles mapped to its format. Classifier
 Long selects passages from the whole trace. The full trace API processes
 windows and combines the answers.
 
-The experimental workflow ran Long separately. Only an outcome of
-"unclear" triggered another call (${run.secondPasses} sessions). We asked Long to
-compare the request with the final reply, tools and last three checks,
-ignoring earlier errors fixed later. We kept the original task label and
-replaced the outcome. The API does not run this second pass.
-We counted failures after retries as misses (${run.all.adaptive.failures} in this workflow).
-
-Times include retries on successful sessions. We ran methods under varying
-load, with one client worker for the experimental workflow and two for the
-others. The median and 95th percentile measure time per session. Cost is
+We ran each method with two client workers under varying load. Times
+include retries. The median and 95th percentile measure time per session. Cost is
 the estimated list price per 1,000 successful sessions. OpenRouter charged
 $0 for Raven-1 during the run. Its published rates are at
 https://www.langchain.com/blog/raven-1-evaluating-agent-trajectories
 
 HELD-OUT TRACES
 
-The last ${run.fresh.n} sessions are part of the total above. We selected these
-sessions after fixing the second-pass rule. They came from contributors
-also represented in the first sample. Both reviewers labeled them.
+The last ${run.fresh.n} sessions are part of the total above. Both reviewers
+labeled them. The same contributors appear in the earlier sample.
 
 ${table(run.fresh)}
 

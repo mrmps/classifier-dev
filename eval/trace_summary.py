@@ -26,7 +26,7 @@ def scores(rows, method):
 
 
 def cohort(rows):
-    return {"n": len(rows), **{m: scores(rows, m) for m in ("adaptive", "single", "full", "raven")}}
+    return {"n": len(rows), **{m: scores(rows, m) for m in ("single", "full", "raven")}}
 
 
 if __name__ == "__main__":
@@ -37,6 +37,5 @@ if __name__ == "__main__":
         all=cohort(rows),
         fresh=cohort([r for r in rows if r["split"] == "fresh"]),
         reviewedTwice=sum(bool(r["audit"]) for r in rows),
-        secondPasses=sum(r["methods"]["adaptive"].get("calls") == 2 for r in rows),
     )
     print(json.dumps(summary, indent=2))
