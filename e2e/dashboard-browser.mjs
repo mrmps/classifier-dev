@@ -313,6 +313,7 @@ try {
     await browser("find", "role", "button", "click", "--name", "Run request");
     await browser("wait", "--fn", "document.querySelector('[aria-label=Result]').innerText.includes('HTTP 200')");
     assert.match(await browser("get", "text", '[aria-label="Result"]'), /bug/);
+    assert.equal(Number(await browser("get", "count", '[aria-label="API endpoint"] [role="tab"]')), 2);
     await screenshot("typed-decision");
     await browser("find", "role", "tab", "click", "--name", "Classification");
     await browser("find", "role", "button", "click", "--name", "Run request");
@@ -326,13 +327,6 @@ try {
     await browser("set", "viewport", "390", "844");
     await screenshot("playground-mobile");
     await browser("set", "viewport", "1440", "960");
-    await browser("find", "role", "tab", "click", "--name", "Redact");
-    await browser("find", "label", "Text", "fill", "Email jamie@example.invalid or call (415) 555-0123. Repeat: jamie@example.invalid.");
-    await browser("find", "role", "button", "click", "--name", "Redact text");
-    const redacted = await browser("get", "text", '[aria-label="Redacted text"] pre');
-    assert.match(redacted, /Email \[EMAIL_1\] or call \[PHONE_1\]\. Repeat: \[EMAIL_1\]\./);
-    assert.doesNotMatch(redacted, /example\.invalid/);
-    await screenshot("redaction");
     metrics.push({ feature: "model catalog, typed decision and classification", requests: 2 });
   }
   if (feature === "batches") {
