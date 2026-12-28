@@ -1,5 +1,6 @@
 import { SHARING_DESCRIPTION } from "./training-data";
 import { SCRAPE_PRICE } from "./scrape";
+import { traceBenchmark, traceIntro } from "./trace-benchmark";
 import { vsJevText } from "./vsjev";
 import { roadmapDoc } from "./newsletter";
 import { MEDIA_NANODOLLARS, CLASSIFIER_LONG_MAX_QUESTIONS, CLASSIFIER_LONG_PRICE_USD, INPUT_PRICE_PER_MILLION, LONG_CONTEXT_PRICING } from "./lib/classification-pricing";
@@ -266,6 +267,11 @@ ${MEDIA_DIRECTORY}
 
 
 ${CLASSIFIER_LONG_DOC}
+
+AGENT TRACE BENCHMARK
+
+${traceIntro}
+https://classifier.dev/benchmark#agent-traces
 
 IMAGE CLASSIFICATION
 
@@ -983,9 +989,11 @@ Built by @michael_chomsky — https://x.com/michael_chomsky
 
 export const BENCHMARK = `classifier.dev/benchmark
 
-Every number here comes from a real run, and the cost column is what the
-providers actually billed. Measured 2026-09-17. The eval code is in the
-repository (eval/), so all of this is re-runnable.
+Compare accuracy, latency and cost on agent traces and public datasets.
+The public dataset tests ran on September 17, 2026 and use billed costs.
+The separate trace evaluation uses list prices.
+
+${traceBenchmark}
 
 
 AGAINST THE MODEL IT RUNS ON

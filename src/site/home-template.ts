@@ -184,10 +184,12 @@ export const HOME_TEMPLATE = String.raw`<!doctype html>
     <div class="sec-head">
       <div class="sec-head__copy">
         <h2 class="t-title" id="bench-title" data-words>Benchmarks</h2>
-        <p class="t-body">Measured against LLMs doing the same job.</p>
+        <p class="t-body">Compare accuracy, speed and cost on agent traces and public datasets.</p>
       </div>
       <a class="btn btn--soft btn--sm" href="/benchmark"><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg>Full benchmark</a>
     </div>
+
+    <div class="cells cells--2"><!--@trace-charts--></div>
 
     <div class="cells cells--2">
       <div class="cell" data-rise>

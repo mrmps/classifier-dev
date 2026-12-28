@@ -702,6 +702,18 @@
     return `<p class="cell__body">${h(t.body)}</p>
       <div class="bars" role="img" aria-label="${h(t.label)}: ${h(t.rows.map((a) => `${a[0]} ${n(a[2])}`).join(", "))}">${t.rows.map((a) => `<div class="bars__row${a[3] ? " is-us" : ""}"><span class="bars__name">${h(a[0])}<small>${h(a[1])}</small></span><span class="bars__track"><span class="bars__bar" style="--v:${s(a[2])}"></span></span><span class="bars__num">${n(a[2])}</span></div>`).join("")}</div>`;
   }
+  for (const chart of u("[data-trace-chart]")) {
+    const buttons = u("button", chart);
+    for (const button of buttons) {
+      button.dataset.label = button.textContent.trim();
+      button.addEventListener("click", () => {
+        for (const item of buttons) {
+          item.setAttribute("aria-pressed", String(item === button));
+          document.getElementById(item.getAttribute("aria-controls")).hidden = item !== button;
+        }
+      });
+    }
+  }
   const Ct = c("[data-bench-set]"),
     Re = c("[data-bench-swap]"),
     Cn = c("[data-bench-title]");
