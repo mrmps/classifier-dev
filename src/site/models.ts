@@ -1,3 +1,4 @@
+import { textStudy, ms } from "../benchmarks";
 import { CLASSIFIERS, DEFAULT_MODEL } from "../lib/models";
 import { accuracy, seconds, traceScores } from "../trace-benchmark";
 import { esc } from "../ui";
@@ -19,9 +20,13 @@ function measurement(id: string) {
     const { n, single } = traceScores;
     return `Both labels matched AI review on ${accuracy(single.both, n)} of ${n} agent sessions. Median time was ${seconds(single.median)} per session.`;
   }
-  if (id === "classifier-fast" || id === "classifier-smart") {
+  if (id === "classifier-fast") {
+    const fast = textStudy.rows[0];
+    return `${accuracy(fast.correct, textStudy.n)} accuracy on 1,720 AG News stories. Median request time was ${ms(fast.medianMs)} across batches of 1 to 24 stories.`;
+  }
+  if (id === "classifier-smart") {
     const { n, rows } = benchmark.summary.ag_news;
-    const row = id === "classifier-fast" ? rows.fast : rows.smart;
+    const row = rows.smart;
     return `${(row.acc * 100).toFixed(2)}% accuracy on AG News, ${row.ms_item.toFixed(1)} ms per item averaged over a batch of ${n} (${benchmark.measured}).`;
   }
   return "";
@@ -54,7 +59,7 @@ export function modelsPage(signedIn: boolean) {
       <p><strong>${esc(m.pricing)}</strong><br>${esc(m.access)} · ${esc(m.limits)}</p>
       <p>${esc(m.inputs.map(t => t === "pdf" || t === "json" ? t.toUpperCase() : t[0].toUpperCase() + t.slice(1)).join(" · "))}</p>
       <p>Version <code>${m.version}</code>${m.providers.length ? "<br>Provider pins " + m.providers.map(p => `<code>${esc(p)}</code>`).join(", ") : ""}</p>
-      ${m.score ? `<p><a href="/benchmark${m.id === "classifier-long" ? "#agent-traces" : ""}">${esc(m.score)}</a></p>` : ""}
+      ${m.score ? `<p><a href="/benchmark${m.id === "classifier-long" ? "#agent-traces" : m.id === "classifier-fast" ? "#text-classification" : "#against-the-model-it-runs-on"}">${esc(m.score)}</a></p>` : ""}
       <details><summary>Example request</summary>
         <p><code>POST /v1/classify</code></p>
         ${m.note ? `<p>${esc(m.note)}</p>` : ""}

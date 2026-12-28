@@ -22,6 +22,7 @@ export const HOME_TEMPLATE = String.raw`<!doctype html>
 <meta name="twitter:image" content="https://classifier.dev/site/public/brand/og.png">
 <link rel="alternate" type="text/markdown" href="/index.md" title="This page as Markdown">
 <link rel="stylesheet" href="/site/styles.css">
+<link rel="stylesheet" href="/site/benchmarks.css">
 <link rel="stylesheet" href="/site/signal.css">
 <script>(function(){var s=new URLSearchParams(location.search).get('scheme');if(s!=='light'&&s!=='dark'){try{s=localStorage.getItem('signal:scheme')}catch(e){}}if(s!=='light'&&s!=='dark')s=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';var r=document.documentElement,q=new URLSearchParams(location.search);r.dataset.scheme=s;r.dataset.accent=q.get('accent')||'blue';if(q.get('fields')==='0'){r.dataset.fields='off'}if(innerWidth<768&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&location.hash===''&&scrollY===0){var v=null;try{v=sessionStorage.getItem('signal:intro');sessionStorage.setItem('signal:intro','1')}catch(e){}void v}})();document.documentElement.classList.add('js');if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('is-loading');setTimeout(function(){document.documentElement.classList.remove('is-loading')},600)</script>
 </head>
@@ -186,67 +187,12 @@ export const HOME_TEMPLATE = String.raw`<!doctype html>
     <div class="sec-head">
       <div class="sec-head__copy">
         <h2 class="t-title" id="bench-title" data-words>Benchmarks</h2>
-        <p class="t-body">Compare accuracy, speed and cost on agent traces and public datasets.</p>
+        <p class="t-body">Compare accuracy, median request time and estimated cost per 1,000 items.</p>
       </div>
       <a class="btn btn--soft btn--sm" href="/benchmark"><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg>Full benchmark</a>
     </div>
 
-    <div class="cells cells--2"><!--@trace-charts--></div>
-
-    <div class="cells cells--2">
-      <div class="cell" data-rise>
-        <div class="cell__top">
-          <h3 class="cell__title" data-bench-title>Accuracy</h3>
-          <div class="seg" role="group" aria-label="Test set" data-bench-set>
-            <button type="button" data-set="news" aria-pressed="true">AG News</button>
-            <button type="button" data-set="emotion" aria-pressed="false">Emotion</button>
-            <button type="button" data-set="multi" aria-pressed="false">Multi-label</button>
-          </div>
-        </div>
-        <div class="bench-swap" data-bench-swap aria-live="polite">
-          <p class="cell__body">Accuracy of sorting news headlines into 4 topics.</p>
-          <div class="bars" role="img" aria-label="AG News accuracy: classifier.dev 87.7%, qwen3.7-flash 87.5%, ling-3.0-flash 82.0%, granite-4.0-h-micro 63.2%">
-            <div class="bars__row is-us"><span class="bars__name">classifier.dev<small>Fast mode</small></span><span class="bars__track"><span class="bars__bar" style="--v:.877"></span></span><span class="bars__num">87.7%</span></div>
-            <div class="bars__row"><span class="bars__name">qwen3.7-flash<small>reasoning LLM</small></span><span class="bars__track"><span class="bars__bar" style="--v:.875"></span></span><span class="bars__num">87.5%</span></div>
-            <div class="bars__row"><span class="bars__name">ling-3.0-flash<small>fast LLM</small></span><span class="bars__track"><span class="bars__bar" style="--v:.82"></span></span><span class="bars__num">82.0%</span></div>
-            <div class="bars__row"><span class="bars__name">granite-4.0-h-micro<small>small LLM</small></span><span class="bars__track"><span class="bars__bar" style="--v:.632"></span></span><span class="bars__num">63.2%</span></div>
-          </div>
-        </div>
-      </div>
-      <div class="cell" data-rise>
-        <div class="cell__top"><h3 class="cell__title">Speed</h3></div>
-        <p class="cell__body">Headlines sorted per second. Higher is faster.</p>
-        <div class="bars" role="img" aria-label="Headlines per second: classifier.dev 500, granite-4.0-h-micro 1.7, ling-3.0-flash 1.4, qwen3.7-flash 0.3">
-          <div class="bars__row is-us"><span class="bars__name">classifier.dev<small>Fast mode</small></span><span class="bars__track"><span class="bars__bar" style="--v:1"></span></span><span class="bars__num">500</span></div>
-          <div class="bars__row"><span class="bars__name">granite-4.0-h-micro<small>small LLM</small></span><span class="bars__track"><span class="bars__bar bars__bar--min" style="--v:.0034"></span></span><span class="bars__num">1.7</span></div>
-          <div class="bars__row"><span class="bars__name">ling-3.0-flash<small>fast LLM</small></span><span class="bars__track"><span class="bars__bar bars__bar--min" style="--v:.0027"></span></span><span class="bars__num">1.4</span></div>
-          <div class="bars__row"><span class="bars__name">qwen3.7-flash<small>reasoning LLM</small></span><span class="bars__track"><span class="bars__bar bars__bar--min" style="--v:.0006"></span></span><span class="bars__num">0.3</span></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="cells cells--2">
-      <div class="cell" data-rise>
-        <div class="cell__top"><h3 class="cell__title">Accuracy of confident answers</h3></div>
-        <p class="cell__body">Accuracy of answers given a confidence score of 90% or more, on AG News.</p>
-        <div class="bars" role="img" aria-label="Accuracy of confident answers: classifier.dev 91.6%, granite-4.0-h-micro 68%">
-          <div class="bars__row is-us"><span class="bars__name">classifier.dev<small>Fast mode</small></span><span class="bars__track"><span class="bars__bar" style="--v:.916"></span></span><span class="bars__num">91.6%</span></div>
-          <div class="bars__row"><span class="bars__name">granite-4.0-h-micro<small>small LLM</small></span><span class="bars__track"><span class="bars__bar" style="--v:.68"></span></span><span class="bars__num">68%</span></div>
-        </div>
-      </div>
-      <div class="cell" data-rise>
-        <div class="cell__top"><h3 class="cell__title">Smart mode</h3></div>
-        <p class="cell__body">Smart mode sends unsure answers (less than <data value="smart.below">70%</data> confidence) to a reasoning model for a second look.</p>
-        <div class="bars bars--grouped" role="img" aria-label="Accuracy on the 49 unsure AG News headlines: Fast mode 65.3%, Smart mode 83.7%. Accuracy on the 122 unsure emotion messages: Fast mode 36.9%, Smart mode 41.8%">
-          <p class="bars__group">Accuracy on the 49 unsure AG News headlines</p>
-          <div class="bars__row"><span class="bars__name">Fast mode</span><span class="bars__track"><span class="bars__bar" style="--v:.653"></span></span><span class="bars__num">65.3%</span></div>
-          <div class="bars__row is-us"><span class="bars__name">Smart mode</span><span class="bars__track"><span class="bars__bar" style="--v:.837"></span></span><span class="bars__num">83.7%</span></div>
-          <p class="bars__group">Accuracy on the 122 unsure emotion messages</p>
-          <div class="bars__row"><span class="bars__name">Fast mode</span><span class="bars__track"><span class="bars__bar" style="--v:.369"></span></span><span class="bars__num">36.9%</span></div>
-          <div class="bars__row is-us"><span class="bars__name">Smart mode</span><span class="bars__track"><span class="bars__bar" style="--v:.418"></span></span><span class="bars__num">41.8%</span></div>
-        </div>
-      </div>
-    </div>
+    <!--@benchmarks-->
   </div>
 </section>
 
@@ -718,7 +664,7 @@ print(res.json()["answers"]["verified"])</pre>
       <div class="qa"><h3><button class="qa__q" aria-expanded="false" aria-controls="qa4" id="qq4"><span>What's the difference between Fast and Smart?</span><i class="qa__icon" aria-hidden="true"></i></button></h3>
         <div class="qa__a" id="qa4" role="region" aria-labelledby="qq4"><div><p>Fast answers every item with the decision model in one round trip. Smart does the same, then re-asks a reasoning model about every answer under <data value="smart.below">70%</data> confidence and replaces it. You pay the Smart charge only for answers it actually reviews.</p></div></div></div>
       <div class="qa"><h3><button class="qa__q" aria-expanded="false" aria-controls="qa5" id="qq5"><span>How is this different from prompting an LLM?</span><i class="qa__icon" aria-hidden="true"></i></button></h3>
-        <div class="qa__a" id="qa5" role="region" aria-labelledby="qq5"><div><p>It's a decision model, not a chatbot: it returns a calibrated probability for every label instead of generated text. On AG News it matches a reasoning model's accuracy at about 2 ms an item instead of 3.4 seconds, and your agent never has to read the inputs into its context.</p></div></div></div>
+        <div class="qa__a" id="qa5" role="region" aria-labelledby="qq5"><div><p>A decision model returns probabilities for the labels you choose. Your agent can use those scores directly and batch many items in one request. <a href="/benchmark#speed" class="inline">See how batch size affects speed</a>.</p></div></div></div>
       <div class="qa"><h3><button class="qa__q" aria-expanded="false" aria-controls="qa6" id="qq6"><span>How many items can I send at once?</span><i class="qa__icon" aria-hidden="true"></i></button></h3>
         <div class="qa__a" id="qa6" role="region" aria-labelledby="qq6"><div><p>Up to <data value="max.inputs">1,000</data> inputs per request, which come back in about 1.5 seconds. The CLI batches bigger files for you, four requests at a time.</p></div></div></div>
       <div class="qa"><h3><button class="qa__q" aria-expanded="false" aria-controls="qa7" id="qq7"><span>Does the TypeSafe SDK work with it?</span><i class="qa__icon" aria-hidden="true"></i></button></h3>

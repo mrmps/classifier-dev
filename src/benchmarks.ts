@@ -1,0 +1,138 @@
+import { accuracy, traceBenchmark, traceKeys, traceMethods, traceScores } from "./trace-benchmark";
+
+type Measurement = {
+  name: string;
+  correct: number;
+  medianMs: number;
+  p95Ms: number;
+  usdPer1000: number;
+  failed: number;
+};
+type Study = {
+  id: string;
+  label: string;
+  question: string;
+  sample: string;
+  finding: string;
+  method: string;
+  source?: string;
+  n: number;
+  rows: Measurement[];
+};
+
+const traces = {
+  id: "agent-traces", label: "Long traces",
+  question: "What did the agent work on, and did it finish?",
+  sample: "434 redacted agent sessions. Both the task and the outcome must match an independent AI review.",
+  finding: "Classifier Long matched both labels on 43 more sessions than Raven. Raven matched more outcomes. We show its commercial rate, though the run was free.",
+  method: "Each method chose from 15 tasks and 4 outcomes. Long selects passages. The full trace API combines answers across windows. Two workers timed each session including retries. Prices use commercial rates. Raven was free through OpenRouter during this run. The sample mixes session lengths and does not establish performance at a specific token count.",
+  n: traceScores.n,
+  rows: traceKeys.map(key => {
+    const r = traceScores[key];
+    return { name: traceMethods[key][0], task: r.task, outcome: r.outcome, correct: r.both, medianMs: r.median * 1000, p95Ms: r.p95 * 1000, usdPer1000: r.perThousand, failed: r.failures };
+  }),
+};
+
+export const textStudy: Study = {
+  id: "text-classification", label: "Text",
+  question: "Which news desk should receive this story?",
+  sample: "1,720 AG News test stories, evenly split across world, sports, business and science & technology.",
+  finding: "Gemini got 44 more stories right than Fast. Fast cost 48% less than Gemini. Calling Jev directly gave the lowest median latency.",
+  method: "We sampled 430 AG News test stories per topic without replacement (seed 20261228). Fast used Jev 1.13 and agreed with direct Jev on 1,709 stories. Each service got the same stories in the same batches of 1, 4, 5, 9 and 24. We scored individual stories against the dataset labels. Latency is per request, cost per 1,000 stories. Classifier reported usage and direct Jev used the same 257,049 tokens at $0.042 per million. Gemini Decision 2 ran afterward with JSON text and 208,417 tokens at $0.10 per million. All 600 requests succeeded.",
+  source: "https://huggingface.co/datasets/fancyzhx/ag_news/tree/eb185aade064a813bc0b7f42de02595523103ca4",
+  n: 1720,
+  rows: [
+    { name: "Classifier Fast", correct: 1538, medianMs: 178.6, p95Ms: 366.4, usdPer1000: 0.006276778, failed: 0 },
+    { name: "Jev 1.13 direct", correct: 1543, medianMs: 70.5, p95Ms: 118.8, usdPer1000: 0.006276778, failed: 0 },
+    { name: "Gemini Decision 2", correct: 1582, medianMs: 325.7, p95Ms: 836.8, usdPer1000: 0.01211727, failed: 0 },
+  ],
+};
+
+export const speed = {
+  id: "speed", label: "Speed",
+  question: "How much does batching help?",
+  sample: "40 requests per batch size per API on AG News. Three requests in flight at a time.",
+  finding: "With 24 stories per request, Fast processed 285 stories per second. Direct Jev processed 784 and Gemini Decision 2 processed 191.",
+  method: "Fast used Jev 1.13. One client ran shuffled blocks without warmups or retries. Gemini ran after Fast and direct Jev. Median and p95 measure the full request. Throughput divides completed stories by elapsed wall time for each block. Network location and service load affect both.",
+  rows: [
+    { batch: 1, api: "Fast", medianMs: 169.5, p95Ms: 266.4, itemsPerSecond: 15.94 },
+    { batch: 1, api: "Jev direct", medianMs: 63.9, p95Ms: 106.8, itemsPerSecond: 39.87 },
+    { batch: 1, api: "Gemini", medianMs: 224.8, p95Ms: 465.5, itemsPerSecond: 11.92 },
+    { batch: 4, api: "Fast", medianMs: 191.1, p95Ms: 292.1, itemsPerSecond: 55.25 },
+    { batch: 4, api: "Jev direct", medianMs: 67.0, p95Ms: 153.8, itemsPerSecond: 152.54 },
+    { batch: 4, api: "Gemini", medianMs: 273.4, p95Ms: 659.2, itemsPerSecond: 36.36 },
+    { batch: 5, api: "Fast", medianMs: 164.6, p95Ms: 396.6, itemsPerSecond: 73.22 },
+    { batch: 5, api: "Jev direct", medianMs: 66.7, p95Ms: 111.2, itemsPerSecond: 201.58 },
+    { batch: 5, api: "Gemini", medianMs: 439.8, p95Ms: 1288.9, itemsPerSecond: 21.95 },
+    { batch: 9, api: "Fast", medianMs: 178.7, p95Ms: 333.5, itemsPerSecond: 133.71 },
+    { batch: 9, api: "Jev direct", medianMs: 71.3, p95Ms: 114.1, itemsPerSecond: 341.12 },
+    { batch: 9, api: "Gemini", medianMs: 318.8, p95Ms: 670.1, itemsPerSecond: 73.0 },
+    { batch: 24, api: "Fast", medianMs: 185.9, p95Ms: 448.9, itemsPerSecond: 284.9 },
+    { batch: 24, api: "Jev direct", medianMs: 84.5, p95Ms: 122.3, itemsPerSecond: 783.6 },
+    { batch: 24, api: "Gemini", medianMs: 336.0, p95Ms: 656.8, itemsPerSecond: 191.1 },
+  ],
+};
+
+const mediaMethod = "We sent the same bytes and ten choices to each API, alternating call order with up to three workers. Client time includes upload and response parsing. We counted failures as misses and used successful calls for latency and cost. Auto uses reported charges and Gemini uses input tokens at $0.10 per million.";
+
+const video: Study = {
+  id: "video", label: "Video",
+  question: "Which action is happening in this clip?",
+  sample: "100 silent UCF101 clips from 2 to 17 seconds. Ten actions, including archery, pitching and bench presses.",
+  finding: "Auto routed every clip to Gemini Decision 2. The two paths agreed on 100 of 100 paired answers. Calling Gemini directly cost less.",
+  method: `This compares API delivery with the same model. We selected ten source groups per action by path hash across the train, validation and test splits (80, 5 and 15 clips). This is a sample of ten classes, separate from the official UCF101 test. We used full clips at 12 fps in H.264. ${mediaMethod}`,
+  source: "https://huggingface.co/datasets/sayakpaul/ucf101-subset/tree/b9984b8d2a95e4a1879e1b071e9433858d0bc24a",
+  n: 100,
+  rows: [
+    { name: "Classifier Auto", correct: 96, medianMs: 965.7, p95Ms: 1878.3, usdPer1000: 0.06135599, failed: 0 },
+    { name: "Gemini Decision 2", correct: 96, medianMs: 748.8, p95Ms: 1691.5, usdPer1000: 0.05522, failed: 0 },
+  ],
+};
+
+const audio: Study = {
+  id: "audio", label: "Audio",
+  question: "Which sound stands out in this recording?",
+  sample: "100 five-second ESC-10 recordings across 10 sounds, including dogs, chainsaws and rain.",
+  finding: "Auto used Liquid d1.3 and got 97 clips right, with two errors and one failed request. Gemini was faster at the median. Costs are per 1,000 successful calls.",
+  method: `We sampled two clips per class per fold by filename hash from Karol J. Piczak’s ESC-10, with no repeated source recordings. We converted them to mono 16 kHz WAV. Gemini missed six helicopters, five fires and five roosters. This test covers environmental sounds only. One Auto request returned HTTP 503 after 12.15 seconds without a reported charge. ${mediaMethod}`,
+  source: "https://github.com/karoldvl/ESC-50/tree/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6",
+  n: 100,
+  rows: [
+    { name: "Classifier Auto", correct: 97, medianMs: 971.6, p95Ms: 2187, usdPer1000: 0.002823, failed: 1 },
+    { name: "Gemini Decision 2", correct: 81, medianMs: 840.4, p95Ms: 2250.7, usdPer1000: 0.031, failed: 0 },
+  ],
+};
+
+const images: Study = {
+  id: "images", label: "Images",
+  question: "Can the model answer a question about a photo or diagram?",
+  sample: "234 identical JPEGs. One multiple-choice question per image from MMStar, MMBench and CV-Bench.",
+  finding: "Two answers separated the three services. That gap is too small to call a winner. Auto cost the least. We timed each API with a different number of requests in flight.",
+  method: "Auto used Liquid d1.3. We selected 100 unique images per dataset by file hash, up to 512 px per side. Jev rejected 66 images because of their dimensions, leaving 64 MMStar, 74 MMBench dev and 96 CV-Bench images. With those 66 resized for Jev, scores on all 300 were Auto 259, Gemini 256 and Jev 258. Direct runs on December 27 used 28 concurrent requests for Gemini and 12 for Jev versus 3 for Auto on December 28. Timings are descriptive. Auto uses metered charges. Direct costs use standard rates of $0.10 and $0.042 per million input tokens respectively, excluding promotions.",
+  n: 234,
+  rows: [
+    { name: "Classifier Auto", correct: 202, medianMs: 444, p95Ms: 777, usdPer1000: 0.008054, failed: 0 },
+    { name: "Gemini Decision 2", correct: 201, medianMs: 866, p95Ms: 2191, usdPer1000: 0.121581, failed: 0 },
+    { name: "Jev 1.16 direct", correct: 200, medianMs: 1212, p95Ms: 2933, usdPer1000: 0.037425, failed: 0 },
+  ],
+};
+
+export const studies = [traces, textStudy, speed, video, audio, images];
+export const ms = (n: number) => n >= 1000 ? (n / 1000).toFixed(2) + " s" : Math.round(n) + " ms";
+export const cost = (n: number) => "$" + (n >= 0.5 ? n.toFixed(2) : n.toPrecision(3));
+export const speedColumns = ["Batch", "API", "Median", "p95", "Stories/s"];
+export const speedRows = speed.rows.map(r =>
+  [String(r.batch), r.api, ms(r.medianMs), ms(r.p95Ms), r.itemsPerSecond.toFixed(1)]);
+
+export const measurements = (id: string) => {
+  const key = id === "text-classification" || id === "speed" ? "text" : id;
+  return key === "agent-traces" ? "" : `/site/data/${key}-20261228.csv`;
+};
+
+export const studyText = studies.map(s => {
+  const table = "n" in s
+    ? [["API", s === traces ? "Agreement" : "Accuracy", "Correct", "Median", "p95", "USD/1k", "Failed"],
+      ...s.rows.map(r => [r.name, accuracy(r.correct, s.n), String(r.correct), ms(r.medianMs), ms(r.p95Ms), cost(r.usdPer1000), String(r.failed)])]
+    : [speedColumns, ...speedRows];
+  return [s.label.toUpperCase(), s.question, s.sample, table.map(row => "    " + row.join(" | ")).join("\n"), s.finding, s.method, ...("source" in s && s.source ? [s.source] : []), s === traces ? traceBenchmark : "Measurements: https://classifier.dev" + measurements(s.id)].join("\n\n");
+}).join("\n\n");

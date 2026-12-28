@@ -1,6 +1,7 @@
+import { studyText } from "./benchmarks";
 import { SHARING_DESCRIPTION } from "./training-data";
 import { SCRAPE_PRICE } from "./scrape";
-import { traceBenchmark, traceIntro } from "./trace-benchmark";
+import { traceIntro } from "./trace-benchmark";
 import { vsJevText } from "./vsjev";
 import { roadmapDoc } from "./newsletter";
 import { GEMINI_RETAIL, LIQUID_RETAIL, CLASSIFIER_LONG_MAX_QUESTIONS, CLASSIFIER_LONG_PRICE_USD, INPUT_PRICE_PER_MILLION, LONG_CONTEXT_PRICING } from "./lib/classification-pricing";
@@ -1122,12 +1123,14 @@ Built by @michael_chomsky — https://x.com/michael_chomsky
 
 export const BENCHMARK = `classifier.dev/benchmark
 
-Compare accuracy, latency and cost on agent traces and public datasets.
-The public dataset tests ran on September 17, 2026 and use billed costs.
-The separate trace evaluation uses list prices.
+December 28, 2026. Client latency per request. Cost per 1,000 items
+at paid rates. Direct API prices are estimates.
 
-${traceBenchmark}
+${studyText}
 
+EARLIER TEXT STUDIES
+
+The September 2026 studies below use billed costs.
 
 AGAINST THE MODEL IT RUNS ON
 

@@ -6,7 +6,6 @@ import { esc } from "../src/ui";
 import { HOME_TEMPLATE } from "../src/site/home-template";
 import { BILLING_PLANS } from "../src/lib/billing";
 import { BENCHMARK } from "../src/docs";
-import VS_JEV from "../src/vs-jev.json";
 
 const ctx = { waitUntil() {}, passThroughOnException() {} } as unknown as ExecutionContext;
 const get = (headers: Record<string, string>, signedIn = false, url = "https://classifier.dev/") =>
@@ -81,17 +80,14 @@ test("the updates form asks only for an email and posts to /subscribe", () => {
 });
 
 test("every benchmark figure on the page is one /benchmark publishes", () => {
-  const section = HOME_TEMPLATE.slice(HOME_TEMPLATE.indexOf('id="benchmarks"'), HOME_TEMPLATE.indexOf('id="inputs"'));
+  const html = siteHomeHtml();
+  const section = html.slice(html.indexOf('id="benchmarks"'), html.indexOf('id="inputs"'));
   const published = new Set(BENCHMARK.match(/\d+(?:\.\d+)?%/g));
-  const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
-  for (const set of Object.values(VS_JEV.summary)) for (const row of Object.values(set.rows)) published.add(pct(row.acc_unsure)), published.add(pct(row.acc));
-  // Headlines a second are 1,000 ms over the ms/item column of the single-label table.
-  for (const ms of BENCHMARK.match(/^ {2}\S.*?%\s+\S+\s+([\d,]+)\s+[\d.]+$/gm) ?? []) {
-    const n = Number(ms.trim().split(/\s+/).at(-2)!.replace(/,/g, ""));
-    const perSecond = 1000 / n;
-    published.add(perSecond >= 10 ? String(Math.round(perSecond)) : perSecond.toFixed(1));
+  for (const key of ["agent-traces", "text-classification", "speed", "video", "audio", "images"]) {
+    expect(section).toContain(`href="/benchmark#${key}"`);
+    expect(section).toContain(`data-study="${key}"`);
   }
-  const shown = [...section.matchAll(/<span class="bars__num">([\d.]+%?)<\/span>/g)].map((m) => m[1]);
+  const shown = [...section.matchAll(/<strong>([\d.]+%)<\/strong>/g)].map((m) => m[1]);
   expect(shown.length).toBeGreaterThan(10);
   for (const figure of shown) expect(published).toContain(figure);
 });

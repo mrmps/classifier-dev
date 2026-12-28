@@ -29,9 +29,7 @@ export const traceIntro = `We asked each method to identify the task and its out
 redacted SellTraces sessions. Both labels matched the AI review on
 ${accuracy(run.all.single.both, run.all.n)} of sessions for Classifier Long and ${accuracy(run.all.raven.both, run.all.n)} for Raven-1.`;
 
-export const traceBenchmark = `AGENT TRACES
-
-${traceIntro}
+export const traceBenchmark = `Detailed results
 
 ${table(run.all)}
 
@@ -67,7 +65,7 @@ the estimated list price per 1,000 successful sessions. OpenRouter charged
 $0 for Raven-1 during the run. Its published rates are at
 https://www.langchain.com/blog/raven-1-evaluating-agent-trajectories
 
-HELD-OUT TRACES
+Held-out traces
 
 The last ${run.fresh.n} sessions are part of the total above. Both reviewers
 labeled them. The same contributors appear in the earlier sample.

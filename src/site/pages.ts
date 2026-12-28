@@ -3,6 +3,7 @@
 //   docPage      developers, mcp-setup, privacy, terms: a sidebar of pages, the article, its contents
 //   rowsPage     about, contact: a row per section, its title and links on the left, the text on the right
 //   benchmarkPage  /benchmark: charts and tables from BENCHMARK and vs-jev.json
+import { benchmarkReport } from "./benchmarks";
 import { esc } from "../ui";
 import { sitePage } from "./shell";
 import { blocks, inline, ledeHtml, parse, ruledTable, slug, type Section } from "./doc";
@@ -242,9 +243,11 @@ export function benchmarkSections(doc: string) {
 
 export const benchmarkPage = (doc: string, signedIn = false) => once(`benchmark|${signedIn}`, () => renderBenchmarkPage(doc, signedIn));
 function renderBenchmarkPage(doc: string, signedIn = false): string {
-  const b = benchmarkSections(doc);
-  const body = `${headBlock("Benchmark", b.lede, `<p class="pg-head__meta"><a class="inline" href="https://github.com/mrmps/classifier-dev/tree/main/eval">eval/ on GitHub</a></p>`)}\n${b.html}`;
-  return sitePage({ title: "Benchmark, classifier.dev", desc: "classifier.dev measured on public test sets: accuracy, calibration, escalation, multi-label and speed.", path: "/benchmark", kind: "benchmark", body, signedIn });
+  const archive = benchmarkSections(doc.slice(doc.indexOf("EARLIER TEXT STUDIES")));
+  const body = `${headBlock("Benchmarks", "December 28, 2026 · Compare accuracy, time per request and cost per 1,000 items. The median is the typical wait. At p95, 95% of successful requests finished within that time. Direct API costs use list prices. Public datasets may overlap training data.", `<p class="pg-head__meta"><a class="inline" href="/benchmark?format=json">Results JSON</a> · <a class="inline" href="/benchmark.md">Markdown</a> · <a class="inline" href="https://github.com/mrmps/classifier-dev/tree/main/eval">Evaluation code</a></p>`)}
+    ${benchmarkReport()}
+    <details class="study-archive"><summary><h2>Earlier text studies</h2> · September 2026</summary>${archive.html}</details>`;
+  return sitePage({ title: "Benchmark, classifier.dev", desc: "Compare accuracy, latency and cost for long agent traces, text, video, audio and images.", path: "/benchmark", kind: "benchmark", body, signedIn });
 }
 
 export { slug };

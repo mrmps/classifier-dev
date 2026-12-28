@@ -24,7 +24,7 @@ export function sitePage(o: { title: string; desc: string; path: string; kind: s
     ? SHELL_NAV.replace(LOGIN, '<a class="nav__login" href="/app">Dashboard</a>').replace(MENU_LOGIN, '<a class="menu__row" href="/app">Dashboard</a>')
     : SHELL_NAV;
   const highlight = o.body.includes('<code class="language-');
-  return `${head}${highlight ? HL_HEAD : ""}</head>\n<body class="docs-page sub-page sub-page--${o.kind}">\n${nav}\n<main id="main">\n<div class="dband" aria-hidden="true"></div>\n${o.body}\n</main>\n\n${SHELL_FOOT.replace('href="/index.md"', `href="${md}"`)}\n\n${SHELL_SCRIPTS}${highlight ? HL_SCRIPT : ""}\n</body>\n</html>\n`;
+  return `${head}${o.kind === "benchmark" ? '<link rel="stylesheet" href="/site/benchmarks.css">' : ""}${highlight ? HL_HEAD : ""}</head>\n<body class="docs-page sub-page sub-page--${o.kind}">\n${nav}\n<main id="main">\n<div class="dband" aria-hidden="true"></div>\n${o.body}\n</main>\n\n${SHELL_FOOT.replace('href="/index.md"', `href="${md}"`)}\n\n${SHELL_SCRIPTS}${highlight ? HL_SCRIPT : ""}\n</body>\n</html>\n`;
 }
 
 // ---------------------------------------------------------------- short pages (the updates sign-up's answers)

@@ -114,7 +114,7 @@ export const JSON_LD = () => {
           name: "How accurate is it, and what does the confidence mean?",
           // The accuracies are the measured ones the table above carries, not a
           // transcription that the next `npm run vs-jev` would leave behind.
-          acceptedAnswer: { "@type": "Answer", text: `On public test sets the fast tier scores ${pct(accuracy("ag_news", "jev"))} on four-way AG News and ${pct(accuracy("emotion", "jev"))} on six-way emotion. The paid Smart tier scores ${pct(accuracy("ag_news", "smart"))} and ${pct(accuracy("emotion", "smart"))}, respectively. The confidence is calibrated: answers at or above 0.9 were right 82-92% of the time, answers under 0.5 about 30-60%. Details at classifier.dev/benchmark.` },
+          acceptedAnswer: { "@type": "Answer", text: `In our earlier 400-item tests the fast tier scored ${pct(accuracy("ag_news", "jev"))} on four-way AG News and ${pct(accuracy("emotion", "jev"))} on six-way emotion. The paid Smart tier scored ${pct(accuracy("ag_news", "smart"))} and ${pct(accuracy("emotion", "smart"))}, respectively. The confidence is calibrated: answers at or above 0.9 were right 82-92% of the time, answers under 0.5 about 30-60%. Details at classifier.dev/benchmark.` },
         },
         {
           "@type": "Question",
