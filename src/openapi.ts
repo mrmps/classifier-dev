@@ -589,6 +589,40 @@ export const OPENAPI = {
         },
       },
     },
+    "/v1/traces": {
+      post: {
+        operationId: "classifyTrace",
+        summary: "Classify an agent trace and its attachments",
+        description: "Send JSON, messages or ATIF rows with up to 256 inline assets. 100 MB request and 10M text tokens. Each completed classifier-long or Gemini Decision call is billed separately, including calls completed before an error. Check coverage.gaps before using answers. No URLs are fetched.",
+        security: [{ accountKey: [] }],
+        requestBody: { required: true, content: { "application/json": { schema: {
+          type: "object", required: ["trace", "questions"], additionalProperties: false,
+          properties: {
+            trace: { oneOf: [{ type: "object" }, { type: "array", items: {} }, { type: "string" }] },
+            questions: { type: "object", minProperties: 1, maxProperties: 8, additionalProperties: {
+              type: "object", required: ["type", "instructions", "criteria"], properties: {
+                type: { type: "string", enum: ["choice"] }, instructions: { type: "string" },
+                criteria: { type: "object", minProperties: 2, maxProperties: 31, additionalProperties: { type: ["string", "null"] } },
+              },
+            } },
+            attachments: { type: "array", maxItems: 256, items: {
+              type: "object", required: ["id", "mime_type", "data"], properties: {
+                id: { type: "string" }, name: { type: "string" }, mime_type: { type: "string" },
+                data: { type: "string", contentEncoding: "base64" },
+              },
+            } },
+          },
+        } } } },
+        responses: {
+          "200": { description: "Named choices or null for insufficient evidence, source references, coverage and aggregate usage.", content: { "application/json": { schema: {
+            type: "object", required: ["answers", "coverage", "usage", "model"], properties: {
+              model: { type: "string" }, answers: { type: "object" }, coverage: { type: "object" }, usage: { type: "object" },
+            },
+          } } } },
+          default: { description: "Invalid input, unavailable service, billing or authentication failure." },
+        },
+      },
+    },
     "/v1/systemone": {
       post: {
         operationId: "typeSafeSystemOne",

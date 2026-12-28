@@ -1405,6 +1405,9 @@ const worker = {
       if (MCP_PATHS.has(path)) return handleMcp(req, DOCS_MCP);
       return new Response(null, { status: 204, headers: CORS });
     }
+    // Only the combined account application can authenticate and dispatch trace bodies.
+    if (path === "v1/traces")
+      return json({ code: "account_route_required", error: "Use the workspace API with a classifier_agent_ key." }, 400);
     // HEAD is GET without the body; crawlers and link checkers lean on it.
     if (req.method === "HEAD") {
       const r = await worker.fetch(new Request(req.url, { method: "GET", headers: req.headers }), env, ctx, execution);

@@ -1,0 +1,4 @@
+Pillow==13.0.0
+pypdfium2==5.16.1
+defusedxml==0.7.1
+av==19.1.0
