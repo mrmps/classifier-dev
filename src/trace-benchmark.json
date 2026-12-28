@@ -1,15 +1,6 @@
 {
   "all": {
     "n": 434,
-    "adaptive": {
-      "task": 359,
-      "outcome": 379,
-      "both": 319,
-      "median": 0.3821,
-      "p95": 1.9192,
-      "perThousand": 1.11085,
-      "failures": 1
-    },
     "single": {
       "task": 358,
       "outcome": 362,
@@ -40,15 +31,6 @@
   },
   "fresh": {
     "n": 100,
-    "adaptive": {
-      "task": 79,
-      "outcome": 89,
-      "both": 72,
-      "median": 0.3751,
-      "p95": 1.4335,
-      "perThousand": 1.12,
-      "failures": 0
-    },
     "single": {
       "task": 79,
       "outcome": 84,
@@ -77,6 +59,5 @@
       "failures": 0
     }
   },
-  "reviewedTwice": 296,
-  "secondPasses": 48
+  "reviewedTwice": 296
 }
