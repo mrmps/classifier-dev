@@ -23,7 +23,7 @@ let reservationAttempts = 0;
 const pending: Promise<unknown>[] = [];
 const store = new Map<string, string>();
 const env = {
-  TYPESAFE_API_KEY: "fixture",
+  TYPESAFE_API_KEY: "fixture", ENTERPRISE_API_KEY: "enterprise-fixture",
   ADMIN_PASSWORD: "analytics-fixture", ADMIN_SIGNING_KEY: "fixture", REPORT_KEY: "report-fixture", PRIVACY_SALT: "fixture",
   STATS: { get: async (k: string) => store.get(k) ?? null, put: async (k: string, v: string) => { store.set(k, v); } },
   LIMITER: { idFromName: (s: string) => s, get: () => ({ fetch: async () => Response.json({ limited: quota, remaining: 99, resetIn: 60 }) }) },
@@ -80,10 +80,17 @@ try {
   const retired = await post({model:"dgemma", state:"PRIVATE INPUT", questions});
   assert.equal(retired.status, 400);
   assert.equal((await retired.json()).code, "bad_model");
-  const unsupportedImage = await post({state:"PRIVATE INPUT", images:[image], questions});
+  const imageRequest = {state:"PRIVATE INPUT", images:[image], questions};
+  const unfundedImage = await post(imageRequest);
+  assert.equal(unfundedImage.status, 402);
+  assert.equal((await unfundedImage.json()).code, "media_payment_required");
+  const unsupportedImage = await originalFetch(`${origin}/v1/systemone`, {
+    method:"POST", headers:{"content-type":"application/json", authorization:`Bearer ${env.ENTERPRISE_API_KEY}`},
+    body:JSON.stringify(imageRequest),
+  });
   assert.equal(unsupportedImage.status, 400);
   assert.equal((await unsupportedImage.json()).code, "images_unsupported");
-  for (const body of [{model:"dgemma", state:"PRIVATE INPUT", questions}, {state:"PRIVATE INPUT", images:[image], questions}]) {
+  for (const body of [{model:"dgemma", state:"PRIVATE INPUT", questions}, imageRequest]) {
     const paid = await originalFetch(`${origin}/v1/systemone`, {method:"POST", headers:{"content-type":"application/json", authorization:"Bearer classifier_agent_fixture"}, body:JSON.stringify(body)});
     assert.equal(paid.status, 400);
   }
