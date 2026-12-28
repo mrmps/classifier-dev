@@ -91,12 +91,19 @@ def run(client):
     assert not send(ref)["coverage"]["complete"]
     assert send(ref, [f])["coverage"]["complete"]
     send(ref, [f, f], 400)
+    ref = {"type": "file", "file_id": f["id"]}
+    assert send(ref)["coverage"]["gaps"] == [{"source": "/trace", "reason": "missing_attachment"}]
+    assert send(ref, [f])["coverage"]["complete"]
     for fmt in ["PNG", "PDF"]:
         buf = io.BytesIO()
         Image.new("RGB", (32, 32), "red").save(buf, fmt)
         img = file(buf.getvalue(), "image/png" if fmt == "PNG" else "application/pdf")
         result = send([{"type": "image", "sha256": img["id"]}], [img])
         assert result["coverage"]["complete"] and result["coverage"]["media_parts"] >= 1, result
+        if fmt == "PNG":
+            uri = "data:image/png;base64," + img["data"]
+            c = send({"type": "image_url", "image_url": {"url": uri}})["coverage"]
+            assert c["complete"] and c["media_parts"] == 1
     assert not send({"type": "image", "url": "http://localhost/untrusted"})["coverage"]["complete"]
     assert not send("ok", [file(b"garbage", "application/octet-stream")])["coverage"]["complete"]
     send("PROVIDER_DOWN", status=503)

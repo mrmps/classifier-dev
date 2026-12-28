@@ -9,6 +9,7 @@ import os
 import re
 import ssl
 from collections import Counter
+from threading import Event
 
 import httpx
 import media
@@ -108,6 +109,17 @@ def sources(trace, files):
         add(f)
     refs = set()
 
+    def resolved(x):
+        ref = x.get("attachment_id") or x.get("sha256") or x.get("file_id")
+        if isinstance(ref, str):
+            return ref in assets or ref in hashes or bool(
+                (digest := URN.fullmatch(ref)) and digest[1] in hashes
+            )
+        for value in (x.get("uri"), x.get("url")):
+            if isinstance(value, str) and (digest := URN.fullmatch(value)):
+                return digest[1] in hashes
+        return any(resolved(v) for v in x.values() if isinstance(v, dict))
+
     def walk(x, path):
         if isinstance(x, str):
             m = INLINE.fullmatch(x)
@@ -140,23 +152,12 @@ def sources(trace, files):
             "input_image",
             "video",
             "audio",
+            "file",
             "file_ref",
             "document",
             "input_file",
         ):
-            ref = x.get("attachment_id") or x.get("sha256") or x.get("file_id")
-            nested = any(
-                isinstance(v, dict)
-                and isinstance(v.get("attachment_id"), str)
-                and v["attachment_id"] in assets
-                for v in out.values()
-            )
-            direct = isinstance(ref, str) and (ref in assets or ref in hashes)
-            for value in (x.get("uri"), x.get("url"), ref):
-                if isinstance(value, str) and (digest := URN.fullmatch(value)):
-                    direct = digest[1] in hashes
-                    break
-            if not nested and not direct:
+            if not resolved(out):
                 gaps.append({"source": path, "reason": "missing_attachment"})
         return out
 
@@ -247,7 +248,7 @@ def timeline(trace):
     return "Action index (message number, previews only):\n" + "\n".join(lines)
 
 
-def prepare(body):
+def prepare(body, cancelled=None):
     trace, questions, attachments = validate(body)
     clean, assets, gaps = sources(trace, attachments)
     text = clean if isinstance(clean, str) else wire(clean)
@@ -285,6 +286,8 @@ def prepare(body):
     include("trace", "text", text)
     media_bytes = 0
     for key, (mime, raw, name) in assets.items():
+        if cancelled is not None and cancelled.is_set():
+            fail(499, "Preparation cancelled.")
         for item in media.decode(mime, raw, name):
             part = item["part"]
             if "gap" in item:
@@ -499,20 +502,31 @@ async def run(request: Request):
             if len(buf) + len(chunk) > MAX_BYTES:
                 fail(413, "Trace exceeds 100 MB.")
             buf.extend(chunk)
-        try:
-            prepared = await asyncio.to_thread(lambda: prepare(json.loads(buf)))
-        except (ValueError, RecursionError, UnicodeError, OverflowError):
-            fail(400, "Malformed trace or attachment.")
-        buf.clear()
-        async with httpx.AsyncClient(
-            headers={"authorization": auth}, timeout=60, trust_env=False
-        ) as client:
-            task = asyncio.create_task(classify(client, prepared))
+
+        async def connected(work):
+            task = asyncio.create_task(work)
             try:
                 while not task.done():
                     await asyncio.wait({task}, timeout=1)
                     if await request.is_disconnected():
                         fail(499, "Client disconnected.")
-                return JSONResponse(task.result(), headers={"Cache-Control": "private, no-store"})
+                return task.result()
             finally:
                 task.cancel()
+
+        cancelled = Event()
+        try:
+            async with asyncio.timeout(120):
+                prepared = await connected(asyncio.to_thread(lambda: prepare(json.loads(buf), cancelled)))
+        except TimeoutError:
+            fail(408, "Trace preparation timed out.")
+        except (ValueError, RecursionError, UnicodeError, OverflowError):
+            fail(400, "Malformed trace or attachment.")
+        finally:
+            cancelled.set()
+        buf.clear()
+        async with httpx.AsyncClient(
+            headers={"authorization": auth}, timeout=60, trust_env=False
+        ) as client:
+            result = await connected(classify(client, prepared))
+            return JSONResponse(result, headers={"Cache-Control": "private, no-store"})
