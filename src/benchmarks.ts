@@ -1,6 +1,7 @@
+import results from "./public-results.json";
 import { accuracy, traceBenchmark, traceKeys, traceMethods, traceScores } from "./trace-benchmark";
 
-type Measurement = {
+export type Measurement = {
   name: string;
   correct: number;
   medianMs: number;
@@ -173,10 +174,54 @@ const codingText = codingRuns.map(run => [
   run.source, "https://classifier.dev" + run.csv,
 ].join("\n\n")).join("\n\n");
 
+const textMethod = "We shuffled each split with seed 20261228 and sent the same batches of 16 texts to each API, with 8 in the last SST-2 batch. Auto routed to Jev 1.13. Direct Jev received structured items and Gemini received JSON text. Three requests ran concurrently. Timing is per batch. We report cost per 1,000 texts. The CSV repeats batch charges for each item. Count each batch once.";
+
+export const publicRuns = [
+  {
+    ...results.verified, id: "verified", workload: "agent-traces",
+    description: "Each service read the agent’s messages and tool output, then predicted whether the patch passed independent tests. Accuracy measures those predictions, not the agent’s solve rate.",
+    method: "We used all 163 graded mini-SWE-agent runs in this public collection across ten repositories. This covers a subset of the 500 Verified tasks. We withheld the independent grades and kept the agent’s own test output in the message history. Auto used the trace API. Jev received the same array and Gemini received compact JSON. Each direct service reused 88 earlier results matched by message hash, issue, grade and question. Concurrency varied between two and three. All requests succeeded. Predicting failure every time would score 73.0%.",
+  },
+  {
+    ...results.ag_news, id: "ag-news", workload: "text-classification",
+    description: "Classify all 7,600 test stories as world, sports, business or science and technology.",
+    method: textMethod,
+  },
+  {
+    ...results.sst2, id: "sst-2", workload: "text-classification",
+    description: "Identify positive or negative sentiment in all 872 validation examples from the Stanford Sentiment Treebank. The GLUE test labels are private.",
+    method: textMethod,
+  },
+  {
+    ...results.mmstar, id: "mmstar", workload: "images",
+    description: "Answer all 1,500 multiple-choice questions across six visual reasoning categories, including science, math and fine-grained perception.",
+    method: "We used identical JPEGs up to 512 pixels per side, preserving aspect ratio. We scored exact matches on A–D choices. Some questions share an image. Auto used Liquid d1.3 with up to three requests in flight, including 100 matched responses from an earlier run. Direct Gemini ran separately on December 27 with up to 28 requests in flight. These timings reflect different loads.",
+  },
+];
+
+export function publicTable(run: typeof publicRuns[number]) {
+  return [["Service", "Accuracy", "Median", "p95", "Cost / 1k"], ...run.rows.map(r =>
+    [r.name, accuracy(r.correct, run.n), ms(r.medianMs), ms(r.p95Ms), cost(r.usdPer1000)])];
+}
+
+export const traceOutcomes = [
+  ["Service", "Passed", "Failed", "Accuracy"],
+  ...results.verified.rows.map(r => [r.name, r.passed + "/44", r.failedPatches + "/119", accuracy(r.correct, results.verified.n)]),
+];
+
+function publicText(id: string) {
+  return publicRuns.filter(r => r.workload === id).flatMap(run => [
+    run.label + " · " + run.n.toLocaleString("en-US") + " examples", run.description,
+    ...(run.id === "verified" ? ["Correct predictions by actual test outcome", traceOutcomes.map(row => "    " + row.join(" | ")).join("\n")] : []),
+    publicTable(run).map(row => "    " + row.join(" | ")).join("\n"), run.method, run.source, "Measurements: https://classifier.dev" + run.csv,
+  ]);
+}
+
 export const studyText = studies.map(s => {
   const table = "n" in s
     ? [["API", s === traces ? "Agreement" : "Accuracy", "Correct", "Median", "p95", "USD/1k", "Failed"],
       ...s.rows.map(r => [r.name, accuracy(r.correct, s.n), String(r.correct), ms(r.medianMs), ms(r.p95Ms), cost(r.usdPer1000), String(r.failed)])]
     : [speedColumns, ...speedRows];
-  return [s.label.toUpperCase(), s.question, s.sample, table.map(row => "    " + row.join(" | ")).join("\n"), s.finding, s.method, ...("source" in s && s.source ? [s.source] : []), s === traces ? [traceBenchmark, codingMethod, codingText].join("\n\n") : "Measurements: https://classifier.dev" + measurements(s.id)].join("\n\n");
+  const primary = publicText(s.id);
+  return [s.label.toUpperCase(), ...primary, ...(primary.length ? ["Earlier comparison"] : []), s.question, s.sample, table.map(row => "    " + row.join(" | ")).join("\n"), s.finding, s.method, ...("source" in s && s.source ? [s.source] : []), s === traces ? [traceBenchmark, codingMethod, codingText].join("\n\n") : "Measurements: https://classifier.dev" + measurements(s.id)].join("\n\n");
 }).join("\n\n");

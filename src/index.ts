@@ -1,4 +1,4 @@
-import { studies } from "./benchmarks";
+import { publicRuns, studies } from "./benchmarks";
 import { classifierLongEnabled, classifierLongResponse, isClassifierLong, CLASSIFIER_LONG, type ClassifierLongEnv } from "./classifier-long";
 import { CLASSIFIERS, DEFAULT_MODEL } from "./lib/models";
 import { receiveCheck } from "./uptime";
@@ -2073,7 +2073,7 @@ const worker = {
 
     if (req.method === "GET" && (path === "benchmark" || path === "benchmark.md")) {
       if (url.searchParams.get("format") === "json" || (/\bapplication\/json\b/.test(accept) && !wantsHtml)) {
-        return json({ ...VS_JEV, studies }, 200, { vary: "accept", ...CACHE_HOUR });
+        return json({ ...VS_JEV, publicRuns, studies }, 200, { vary: "accept", ...CACHE_HOUR });
       }
       if (path === "benchmark.md" || wantsMarkdown) {
         return markdown(toMarkdown(BENCHMARK, { title: "classifier.dev benchmark", canonical: `${origin}/benchmark`, description: "Measured accuracy, calibration, cost and latency." }));
