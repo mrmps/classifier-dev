@@ -24,14 +24,15 @@ export const CLASSIFIERS = [
   {
     id: "classifier-auto",
     version: "classifier-auto-v1",
-    description: "Choose by input type and length. Ordinary text uses Fast.",
-    inputs: [...text, ...media],
+    description: "Classify text, files and documents or ask questions about an agent trace.",
+    inputs: [...text, ...media, "document", "trace"],
     pricing:
-      "Selected model rate. Long label inputs use the original document token rate.",
+      "Pay by input type. Documents use original tokens. Traces have a flat fee per successful request.",
     rates_usd: {
+      trace_per_request: CLASSIFIER_LONG_PRICE_USD,
       document_per_million_tokens: LONG_CONTEXT_PRICING.inputNanodollars / 1000,
     },
-    limits: "Selected model limits apply",
+    limits: "Up to 10M document tokens or 16 MiB and 10 questions per trace",
     access: "Only Fast text is free",
     providers: [JEV_ACCOUNT_MODEL, LIQUID_MODEL, MEDIA_MODEL],
   },

@@ -4,34 +4,51 @@ The official [classifier.dev](https://classifier.dev) client for zero-shot text,
 audio and video classification. Fast text works without an API key.
 The SDK uses the standard library.
 
-    pip install "classifier-dev @ git+https://github.com/mrmps/classifier-dev.git@python-v0.3.0#subdirectory=sdk/python"
+    pip install "classifier-dev @ git+https://github.com/mrmps/classifier-dev.git@python-v0.4.0#subdirectory=sdk/python"
 
 Requires Git. Installs the tagged Python release from GitHub; the SDK has no
 runtime dependencies.
 
-## Choose a model
+## Classify text
 
-Omit `model` for `classifier-auto`. Only Fast text is free without a key.
-Smart review, media and long inputs require a funded workspace. Existing
-`tier="smart"` and batch calls still work.
+`classifier-auto` chooses a route from the input. Only Fast text is free
+without a key. Use a funded workspace key for traces, long inputs, media
+and optional Smart review.
 
 ```python
 from classifier_dev import Client
 
-client = Client()
-for model in client.models():
-    print(model["id"], model["version"], model["access"], model["pricing"])
-
-response = client.classify(
-    input="The app crashes on startup", labels=["bug", "praise"],
-    model="classifier-fast-v1",
-)
-print(response.results[0].label, response.classifier)
+response = Client().classify(input="The app crashes on startup", labels=["bug", "praise"])
+print(response.results[0].label)
 ```
 
-Choose `classifier-fast` for regular text, `classifier-smart` to review uncertain
-text decisions, `classifier-long` for a single long input or `classifier-omni`
-for media. To pin a version, use the catalog's `version` value as `model`.
+## Classify an agent trace
+
+Pass messages in chronological order to get one answer per question for
+the whole session. Ask up to ten questions. Sharing is off for traces.
+
+```python
+import os
+from classifier_dev import Client
+
+client = Client(api_key=os.environ["CLASSIFY_API_KEY"])
+messages = [
+    {"role": "user", "content": "Run the tests."},
+    {"role": "assistant", "content": "All 18 tests passed."},
+]
+result = client.trace(messages, {
+    "outcome": {
+        "type": "choice", "instructions": "Did the agent finish the task?",
+        "criteria": {"done": None, "partial": None, "failed": None},
+    },
+})
+answer = result["answers"]["outcome"]
+print(answer["choice"], answer["evidence"])
+```
+
+## Media and routing
+
+`client.models()` lists supported inputs, access and pricing.
 The `classifier` dictionary reports `requested`, `resolved`, `version`,
 `provider_model`, `cost_usd` and `latency_ms`.
 
@@ -42,7 +59,7 @@ from classifier_dev import Client
 client = Client(api_key=os.environ["CLASSIFY_API_KEY"])
 with open("recording.mp4", "rb") as clip:
     response = client.classify(
-        input=clip, model="classifier-omni",
+        input=clip,
         labels=["demo", "bug report", "other"],
     )
 print(response.results[0].label, response.classifier["provider_model"])

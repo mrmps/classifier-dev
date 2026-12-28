@@ -56,6 +56,7 @@ const mf = new Miniflare(convertV4MiniflareOptions({
       PRIVACY_SALT: "dashboard-batch-fixture", WORKOS_API_KEY: "sk_test_fixture", WORKOS_CLIENT_ID: "client_fixture",
       WORKOS_REDIRECT_URI: "http://localhost/api/auth/callback", WORKOS_COOKIE_PASSWORD: password,
       API_KEY_ENCRYPTION_KEY: "public-browser-fixture-encryption-key",
+      CLASSIFIER_LONG_URL: "https://trace.fixture.invalid/v1/systemone", CLASSIFIER_LONG_KEY: "trace-fixture",
       APP_ACCOUNTS_ENABLED: "true", SPENDING_ENABLED: "true", TYPESAFE_API_KEY: "provider-fixture", AI_GATEWAY_DISABLED: "true", BILLING_SIGNING_KEY: "billing-fixture",
       AUTUMN_SECRET_KEY: "autumn-fixture", AUTUMN_PRO_PLAN_ID: "plan-fixture",
       CLOUDFLARE_ACCOUNT_ID: "0".repeat(32), CF_ANALYTICS_TOKEN: "analytics-fixture",
@@ -152,6 +153,16 @@ const mf = new Miniflare(convertV4MiniflareOptions({
             : sql.includes("ORDER BY timestamp DESC")
               ? { ...metrics, timestamp: at, requestId: "fixture-request", keyId: "fixture-key",
                   source: "API", tier: "fast", status: "error", httpStatus: "429", model: "jev-1.13.0" } : metrics] });
+      }
+      if (url.hostname === "trace.fixture.invalid") {
+        const { state, questions } = await request.json();
+        assert.equal(state[0].role, "user");
+        assert.equal(questions.outcome.type, "choice");
+        const text = state.at(-1).content;
+        return WorkerResponse.json({ model: "classifier-long", usage: { input_tokens: 100, output_tokens: 5 },
+          answers: { outcome: { type: "choice", choice: "completed", confidence: 1,
+            probabilities: { completed: 1, partial: 0, failed: 0, unclear: 0 },
+            evidence: [{ text, start: 0, end: text.length, score: 1 }] } } });
       }
       if (url.hostname === "api.typesafe.ai") {
         const body = await request.json();
@@ -301,9 +312,15 @@ try {
   }
   if (feature === "playground") {
     await browser("open", origin + "/models");
-    await ready("Models");
+    await ready("Classifier Auto");
     for (const model of ["auto", "fast", "smart", "omni", "long"])
-      assert.match(await browser("get", "text", "main"), new RegExp("classifier-" + model));
+      assert.equal(Number(await browser("get", "count", `main #classifier-${model}`)), 1);
+    for (const preset of ["text", "media", "document", "trace"])
+      assert.equal(Number(await browser("get", "count", `main #${preset} a[href="/app/playground?preset=${preset}"]`)), 1);
+    const sample = JSON.parse(await browser("get", "text", "main #trace pre code"));
+    assert.equal(sample.trace[0].role, "user");
+    assert(sample.questions && !("state" in sample));
+    assert.match(await browser("get", "text", "main #trace"), /POST \/v1\/systemone/);
     await browser("wait", "--fn", "document.fonts.status === 'loaded'");
     await delay(750);
     await screenshot("models-public");
@@ -313,7 +330,7 @@ try {
     await browser("set", "viewport", "1440", "960");
     await browser("open", origin + "/app/models");
     await ready("Models");
-    await browser("wait", "--text", "classifier-omni");
+    await browser("wait", "--text", "Agent trace");
     await screenshot("models");
     await browser("find", "role", "button", "click", "--name", "classifier-auto details");
     await browser("wait", "--text", "Request parameter");
@@ -322,6 +339,7 @@ try {
     await browser("find", "role", "link", "click", "--name", "Open in Playground");
     await ready("Playground");
     await browser("wait", "--text", "Run request");
+    await browser("click", "form details > summary");
     await browser("find", "role", "tab", "click", "--name", "Typed decision");
     await browser("find", "role", "button", "click", "--name", "Run request");
     await browser("wait", "--fn", "document.querySelector('[aria-label=Result]').innerText.includes('HTTP 200')");
@@ -338,9 +356,35 @@ try {
     await browser("click", '[aria-label="Result format"] button:nth-of-type(2)');
     assert.match(await browser("get", "text", '[aria-label="Result"]'), /"label": "bug"/);
     await browser("set", "viewport", "390", "844");
+    await delay(300);
     await screenshot("playground-mobile");
     await browser("set", "viewport", "1440", "960");
-    metrics.push({ feature: "model catalog, typed decision and classification", requests: 2 });
+    await browser("find", "role", "tab", "click", "--name", "Agent trace");
+    await browser("wait", "--text", "Trace messages");
+    await browser("find", "role", "button", "click", "--name", "Run request");
+    await browser("wait", "--fn", "document.querySelector('[aria-label=Result]').innerText.includes('HTTP 200')");
+    assert.match(await browser("get", "text", '[aria-label="Result"]'), /12 passed, 0 failed/);
+    await screenshot("playground-trace");
+    await browser("click", '[aria-label="Request editor"] button:nth-of-type(2)');
+    const traceRequest = JSON.parse(await browser("get", "value", "form textarea"));
+    assert.equal(traceRequest.model, "classifier-auto");
+    assert.equal(traceRequest.trace[0].role, "user");
+    assert.equal(traceRequest.questions.outcome.type, "choice");
+    assert(!("state" in traceRequest));
+    await browser("set", "viewport", "390", "844");
+    await delay(300);
+    await screenshot("playground-trace-json-mobile");
+    assert.equal((await browser("eval", "document.documentElement.scrollWidth <= innerWidth")).trim(), "true");
+    await browser("find", "role", "tab", "click", "--name", "Document");
+    await browser("wait", "--text", "Document text");
+    await browser("click", '[aria-label="Request editor"] button:nth-of-type(2)');
+    const documentRequest = JSON.parse(await browser("get", "value", "form textarea"));
+    assert.equal(documentRequest.model, "classifier-auto");
+    assert(documentRequest.input && !("trace" in documentRequest));
+    await browser("find", "role", "tab", "click", "--name", "Media");
+    assert.equal(await browser("get", "count", 'input[type="file"]:required').then(Number), 1);
+    await browser("set", "viewport", "1440", "960");
+    metrics.push({ feature: "model catalog, classification, typed decisions, agent traces, documents and media", requests: 3 });
   }
   if (feature === "batches") {
     const jsonl = resolve(artifact, "batch-example.jsonl");

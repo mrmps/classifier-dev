@@ -1,6 +1,6 @@
 # classify
 
-The [classifier.dev](https://classifier.dev) CLI. Sort text, images, audio and video into
+The [classifier.dev](https://classifier.dev) CLI. Sort text, agent traces, images, audio and video into
 your own labels from the shell or Node.js. Text classification with Fast works without an API key and accepts up to 1,000 lines per
 request. Single-label answers include calibrated confidence when available.
 Multi-label answers carry a score per label.
@@ -23,34 +23,57 @@ One line per input, in input order: `label`, `confidence`, `text`, tab-separated
 everything the API returns; `--quiet` gives labels only; `--count` gives a
 histogram.
 
-## Choose a model
+## Choose the input
 
-`classifier-auto` is the default. It routes ordinary text to Fast. Smart
-requires an explicit request. Only Fast text is free without a key. Smart,
-media and long inputs need a funded workspace key in `CLASSIFY_API_KEY`.
+`classifier-auto` handles routing. Only ordinary Fast text is free without
+a key. For media, traces, long documents and optional Smart review, set
+`CLASSIFY_API_KEY` to a funded workspace key.
 
-    classify models --json
-    classify billing,technical "I was charged twice" --model classifier-fast-v1 --json
-    classify urgent,routine --model classifier-smart < tickets.txt
-    classify dog,cat --file photo.jpg --model classifier-omni --provider-model d1.3
-    classify renewal,cancellation "This agreement renews annually." --model classifier-long
+    classify billing,technical "I was charged twice"
+    classify dog,cat --file photo.jpg
+    classify renewal,cancellation --document contract.txt
 
-Append `-v1` to pin the classifier version. To select a specific provider
-model, use `--provider-model jev-1.13.0` for Fast text. For media use
-`--provider-model d1.3` or `--provider-model gemini-decision-2`. Omit the provider
-for automatic routing. The existing `--smart`, `--model jev`, `--model laya`,
-`--model kev` and `--model chunklaya` flags still work.
+In Node.js, pass text or an inline media data URL.
 
 ```js
-import { classify, listModels } from "classifier-dev";
+import { classify } from "classifier-dev";
 
-const models = await listModels();
-const { results, classifier } = await classify(
-  "I was charged twice", ["billing", "technical"],
-  { model: "classifier-fast-v1", shareData: false }
-);
-console.log(results[0].label, classifier);
+const { results } = await classify("I was charged twice", ["billing", "technical"]);
+console.log(results[0].label);
 ```
+
+## Classify one agent trace
+
+Supply an ordered array of messages or one JSON message per line. The CLI
+makes one decision for the whole session. Use `--trace -` for stdin.
+Choose 2 to 32 labels. Add `--json` for confidence and supporting evidence.
+
+    classify done,partial,failed --trace run.jsonl -i "Did the agent finish the task?" --json
+
+In Node.js, ask up to ten named questions in one call. Trace requests
+disable training data sharing.
+
+```js
+import { trace } from "classifier-dev";
+
+const messages = [
+  { role: "user", content: "Run the tests." },
+  { role: "assistant", content: "All 18 tests passed." },
+];
+const { answers } = await trace(messages, {
+  outcome: {
+    type: "choice", instructions: "Did the agent finish the task?",
+    criteria: { done: null, partial: null, failed: null },
+  },
+});
+console.log(answers.outcome.choice, answers.outcome.evidence);
+```
+
+## Routing details
+
+Run `classify models --json` or call `listModels()` to inspect supported
+inputs and pricing. Leave `--model` and `--provider-model` unset for automatic
+routing. Use `--smart` to request additional review of uncertain text.
 
 `classify(input, labels, options)` accepts a text string or a supported
 inline media data URL. It returns the API response. The `classifier` field

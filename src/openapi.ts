@@ -597,7 +597,7 @@ export const OPENAPI = {
         operationId: "classifyTrace",
         summary: "Classify an agent trace and its attachments",
         description: "Send one session to a funded workspace. Keep the connection open. Allow 100 MB of JSON including base64 and 10 million cl100k_base text tokens after extraction. Paths and URLs are never fetched. Each successful text window, media decision and aggregation is billed separately, even if a later call fails. Trace inputs are excluded from training.",
-        externalDocs: { url: "https://classifier.dev/docs#trace-classification" },
+        externalDocs: { url: "https://classifier.dev/developers#traces-with-files" },
         security: [{ accountKey: [] }],
         requestBody: { required: true, content: { "application/json": {
           example: {
@@ -716,11 +716,11 @@ export const OPENAPI = {
       post: {
         operationId: "typeSafeSystemOne",
         parameters: [{ $ref: "#/components/parameters/ShareData" }],
-        summary: "Classify text, images, audio or video with typed System One answers.",
+        summary: "Ask named questions about an agent trace, text or media.",
         description:
           "Wire-compatible with TypeSafe's POST /v1/systemone. The official JavaScript and Python SDKs work unchanged when their base URL is https://classifier.dev. " +
           "Use any non-empty placeholder API key for anonymous Fast text classification, or a classifier_agent_ workspace key to use workspace quota, credits and usage history. Free workspaces have the public ceilings; Pro raises them 10x and Scale 100x. " +
-          `Use classifier-long with a funded workspace for 1 to ${CLASSIFIER_LONG_MAX_QUESTIONS} questions about a trace or document, up to 16 MiB of JSON. Each successful request costs $${CLASSIFIER_LONG_PRICE_USD}. See https://classifier.dev/docs#classifier-long. ` +
+          `Send trace instead of state with classifier-auto and a funded workspace for 1 to ${CLASSIFIER_LONG_MAX_QUESTIONS} questions about one agent session, up to 16 MiB of JSON. Each successful request costs $${CLASSIFIER_LONG_PRICE_USD}. See https://classifier.dev/developers#trace-classification. ` +
           "classifier.dev never forwards caller credentials to TypeSafe. Choice, Noul, Score, structured state, model aliases, usage, validation errors and request IDs retain TypeSafe's shapes. Quota is counted by named questions, not requests. Omit model for automatic media routing or pin gemini-decision-2. Media requests are excluded from training. TypeSafe reference: https://docs.typesafe.ai/.",
         tags: ["classify"],
         security: [{ accountKey: [] }, {}],
@@ -739,7 +739,7 @@ export const OPENAPI = {
           "401": { description: "The supplied classifier_agent_ workspace key is invalid or revoked.", content: { "application/json": { schema: { type: "object" } } } },
           "402": { description: "Media and Classifier Long require a funded workspace. The workspace must cover the reservation before the provider is called.", content: { "application/json": { schema: { type: "object" } } } },
           "403": { description: "The workspace key is inactive or the workspace cannot authorize usage.", content: { "application/json": { schema: { type: "object" } } } },
-          "413": { description: "The request body exceeds 16 MiB for classifier-long or 1 MB for other models.", content: { "application/json": { schema: { type: "object" } } } },
+          "413": { description: "The request body exceeds 16 MiB for traces or classifier-long and 1 MB for other models.", content: { "application/json": { schema: { type: "object" } } } },
           "400": { description: "Unsupported model (bad_model), Smart tier on System One (bad_tier), invalid inline image (bad_image), or disabled image serving (images_unsupported).", content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } },
           "429": { description: "Request quota or image model capacity reached; Retry-After or Retry-After-Ms is preserved.", headers: { ...RATE_LIMIT_HEADERS, ...TYPESAFE_REQUEST_ID_HEADER, ...ACCOUNT_BILLING_HEADERS }, content: { "application/json": { schema: { type: "object" } } } },
           "502": { description: "The model could not be reached or returned an invalid response.", headers: ACCOUNT_BILLING_HEADERS, content: { "application/json": { schema: { type: "object", properties: { error: { type: "string" } } } } } },
@@ -1203,11 +1203,11 @@ export const OPENAPI = {
       },
       TypeSafeSystemOneRequest: {
         type: "object",
-        if: { properties: { model: { const: "classifier-long" } } },
+        if: { anyOf: [{ required: ["trace"] }, { required: ["model"], properties: { model: { enum: ["classifier-long", "classifier-long-v1"] } } }] },
         then: {
           additionalProperties: false,
           properties: {
-            model: {}, share_data: {},
+            model: {}, share_data: {}, trace: {},
             state: { anyOf: [
               { type: "string", minLength: 1 }, { type: "object", minProperties: 1 }, { type: "array", minItems: 1 },
             ] },
@@ -1226,9 +1226,25 @@ export const OPENAPI = {
             },
           },
         },
-        required: ["state", "model", "questions"],
+        required: ["questions"],
+        oneOf: [
+          { required: ["state"], not: { required: ["trace"] } },
+          { required: ["trace"], not: { required: ["state"] }, properties: { model: { enum: [DEFAULT_MODEL, "classifier-auto-v1"] } } },
+        ],
         properties: {
           share_data: SHARING_SCHEMA,
+          trace: {
+            type: "array", minItems: 1,
+            description: "Ordered session messages including tool output. Use instead of state with classifier-auto. Funded workspace only. Excluded from training.",
+            items: {
+              type: "object", required: ["role"],
+              anyOf: [
+                { required: ["content"], properties: { content: { anyOf: [{ type: "string", pattern: "\\S" }, { type: "array", minItems: 1 }] } } },
+                { required: ["tool_calls"], properties: { tool_calls: { type: "array", minItems: 1 } } },
+              ],
+              properties: { role: { type: "string", pattern: "\\S" } },
+            },
+          },
           state: TYPESAFE_ENTRY,
           provider_model: PROVIDER_PIN,
           model: { type: "string", description: "Use classifier-auto (default), classifier-fast, classifier-omni or classifier-long, optionally suffixed -v1. A TypeSafe name or alias returned by GET /v1/models, or gemini-decision-2 for images, audio, video or PDF. Omit for automatic media routing. Use classifier-long for nonempty text or structured state with named text questions. Omit Noul criteria, use 2 to 32 labels for Choice and 2 to 10 ordered text descriptions for Score. Classifier Long requests are excluded from training." },
@@ -1749,7 +1765,7 @@ with a score. Labels scoring >= 0.7 are returned, most likely first;
 - [Authentication](https://classifier.dev/auth.md): anonymous access, Pro and partner keys
 - [Privacy](https://classifier.dev/privacy), [Terms](https://classifier.dev/terms), [About](https://classifier.dev/about), [Contact](https://classifier.dev/contact)
 - [Documentation](https://classifier.dev): full parameter list, tiers, limits
-- [Classifier Long](https://classifier.dev/docs#classifier-long): typed questions and evidence for agent traces and documents, funded workspaces only
+- [Agent traces](https://classifier.dev/developers#trace-classification): send trace and questions to classifier-auto for session decisions and evidence, funded workspaces only
 - [OpenAPI specification](https://classifier.dev/openapi.json): machine-readable, OpenAPI 3.1
 - [Benchmark](https://classifier.dev/benchmark): measured accuracy, calibration, cost and latency
 
@@ -1772,8 +1788,8 @@ per IP. IPv6 addresses share a /64. Smart requires paid workspace balance or
 an active paid subscription.
 Funded workspace keys use their balance and bypass the shared subsidy and
 proxy check; the default maximum request allowance is $10. Request bodies
-allow 1 MB for synchronous classification or 16 MiB with the classifier-long
-model on POST /v1/systemone. One whole Jev document can
+allow 1 MB for synchronous classification or 16 MiB for trace questions
+on POST /v1/systemone. One whole Jev document can
 be uploaded to POST /v1/classify as JSON or UTF-8 text/plain: up to 10M tokens
 and 100 MB. Large uploads return 202 with a status_url; poll with the same key.
 Prefer: respond-async requests this behavior at any size. No client splitting

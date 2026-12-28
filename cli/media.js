@@ -8,7 +8,7 @@ import { basename, dirname, extname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
 
-export { classify, listModels } from "./client.js";
+export { classify, listModels, trace } from "./client.js";
 
 const exec = promisify(execFile);
 const types = new Map(Object.entries({

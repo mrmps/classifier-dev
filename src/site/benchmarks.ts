@@ -1,4 +1,4 @@
-import { cost, measurements, ms, speedColumns, speedRows, studies } from "../benchmarks";
+import { codingColumns, codingMethod, codingRows, codingRuns, cost, measurements, ms, speedColumns, speedRows, studies } from "../benchmarks";
 import { accuracy, traceBenchmark, traceKeys, traceMethods, traceScores } from "../trace-benchmark";
 import { esc } from "../ui";
 
@@ -17,9 +17,15 @@ type Study = typeof studies[number];
 
 function results(s: Study, view: "home" | "report" | "direct") {
   if (!("n" in s)) return table(speedColumns, speedRows, s.label, "timing");
+  if ("codingRuns" in s) {
+    const columns = ["Service", "Task", "Outcome", "Median"];
+    const rows = s.rows.filter((_, i) => traceKeys[i] !== "full").map(r => [
+      r.name, `<strong>${accuracy(r.task, s.n)}</strong>`, `<strong>${accuracy(r.outcome, s.n)}</strong>`, ms(r.medianMs),
+    ]);
+    return table(columns, rows, "Agent sessions matching the independent AI review");
+  }
   const home = view === "home";
-  const trace = s.id === "agent-traces";
-  const headers = ["Service", trace ? "Both labels" : "Accuracy", "Median", ...(home ? ["Cost / 1M"] : ["p95", "Cost / 1k"])];
+  const headers = ["Service", "Accuracy", "Median", ...(home ? ["Cost / 1M"] : ["p95", "Cost / 1k"])];
   const rows = s.rows.filter(r => view === "direct" || !("sameBackend" in r && r.sameBackend));
   return table(headers, rows.map(r => [
     r.name, scoreBar(accuracy(r.correct, s.n), 100 * r.correct / s.n), ms(r.medianMs),
@@ -35,9 +41,9 @@ function million(perThousand: number) {
 function details(s: Study) {
   const counts = "n" in s ? s.rows.map(r => `${r.name} ${r.correct}/${s.n} (${r.failed} failed)`).join(" · ") : "";
   const trace = s.id === "agent-traces";
-  return `${trace ? table(["Service", "Task", "Outcome", "Both"], traceKeys.map(k => [
+  return `${trace ? `<details><summary>Combined scores and attachment processing</summary>${table(["Service", "Task", "Outcome", "Both"], traceKeys.map(k => [
       traceMethods[k][0], ...(["task","outcome","both"] as const).map(m => accuracy(traceScores[k][m], traceScores.n)),
-    ]), "Agreement with AI review by question") : ""}
+    ]), "Agreement with AI review by question")}</details>` : ""}
     <div class="study-tools">
       <details><summary>${counts ? "Method and counts" : "How we measured speed"}</summary>
         ${counts ? `<p>${counts}</p>` : ""}<p>${s.method}</p>
@@ -48,6 +54,17 @@ function details(s: Study) {
     </div>`;
 }
 
+function codingResults() {
+  return `<section id="coding-agents" class="coding-runs">
+    <h3>Did the patch pass independent tests?</h3>
+    <p>We asked each service to predict the result from the session alone. Failed requests count as misses. Prices cover successful answers.</p>
+    ${codingRuns.map(run => `<h4>${run.label}</h4><p>${run.note}</p>
+      ${table(codingColumns, codingRows(run), run.label)}
+      <div class="study-tools"><a class="inline" href="${run.source}">Dataset</a><a class="inline" download href="${run.csv}">Download CSV</a></div>`).join("")}
+    <details><summary>How we scored coding agents</summary><p>${codingMethod}</p></details>
+  </section>`;
+}
+
 function study(s: Study) {
   const video = s.id === "video";
   const speed = s.id === "speed";
@@ -55,18 +72,19 @@ function study(s: Study) {
   const comparison = video ? "Compare Auto with direct Gemini calls" : "Compare all APIs, including direct Jev";
   return `<article class="study" data-study="${s.id}" id="${s.id}">
     <h2 class="t-title">${s.label}</h2><h3>${s.question}</h3><p>${s.sample}</p>
-    ${video ? "" : speed ? table(["Batch", "Median", "p95", "Stories/s"], speedRows.filter(r => r[1] === "Fast").map(([batch, , ...metrics]) => [batch, ...metrics]), "Classifier Fast by batch size") : results(s, "report")}
+    ${video ? "" : speed ? table(["Batch", "Median", "p95", "Stories/s"], speedRows.filter(r => r[1] === "Fast").map(([batch, , ...metrics]) => [batch, ...metrics]), "Classifier Auto by batch size") : results(s, "report")}
     <p class="study-finding">${s.finding}</p>
     ${video || speed || text ? `<details><summary>${comparison}</summary>${results(s, "direct")}</details>` : ""}
     ${details(s)}
+    ${s.id === "agent-traces" ? codingResults() : ""}
   </article>`;
 }
 
 const highlights = [
-  ["agent-traces", "434 agent sessions", "Long matched the AI reviewer on both task and outcome for 43 more sessions than Raven."],
+  ["agent-traces", "434 agent sessions", "Auto matched the AI reviewer on 60 more tasks than Raven. Outcome measures whether the agent finished."],
   ["images", "234 image questions", "Auto cost about $8 per million images versus $122 for Gemini. One answer separated them."],
   ["audio", "100 five-second recordings", "Auto identified 16 more sounds than Gemini at 91% lower cost per successful call."],
-  ["text-classification", "1,720 news stories", "Fast cost <strong>48%</strong> less per story than Gemini, with a median response time of 179 ms."],
+  ["text-classification", "1,720 news stories", "Auto cost 48% less per story than Gemini, with a median response time of 179 ms."],
 ];
 
 export function benchmarkExplorer() {

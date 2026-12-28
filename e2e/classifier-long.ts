@@ -36,6 +36,7 @@ const answers = {
   severity: { type: "score", score: 0.1, confidence: 0.9, legend: { 0: "on time", 1: "one day late", 2: "later" }, probabilities: { 0: 0.9, 1: 0.1, 2: 0 }, evidence: citation },
 };
 const unicodeState = "Shipment delivered. " + "🦉".repeat(4_190_000);
+const trace = [{ role: "user", content: "Track my parcel." }, { role: "tool", content: "Shipment delivered." }];
 let calls = 0, writes = 0, malformed = false;
 const fixture = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) {
   calls++;
@@ -43,7 +44,8 @@ const fixture = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request)
   const body = await request.json() as { model: string; state: string; questions: typeof questions };
   assert.equal(body.model, model);
   const names = Object.keys(body.questions);
-  assert.equal(body.state, names.length === 1 ? unicodeState : state);
+  if (Array.isArray(body.state)) assert.deepEqual(body.state, trace);
+  else assert.equal(body.state, names.length === 1 ? unicodeState : state);
   if (names.length === 3) assert.deepEqual(body.questions, questions);
   const reply = names.length === 3 ? answers : Object.fromEntries(names.map(name => [name, answers.arrived]));
   return Response.json({ model, answers: reply, usage: { input_tokens: malformed ? -1 : 1100, output_tokens: 20 } });
@@ -119,6 +121,9 @@ try {
   assert.equal(await listed(), true);
   assert.equal(await send(payload, "classifier_agent_invalid"), 401);
   assert.equal(await send(payload), 402);
+  assert.equal(await send({ trace, questions }), 402);
+  for (const invalid of [{ trace: [] }, { trace: ["invalid"] }, { trace, state }, { trace, media: [] }, { trace, model: "jev" }, { trace, provider_model: "d1.3" }])
+    assert.equal(await send({ ...invalid, questions }), 400);
   await db.prepare("UPDATE app_accounts SET paid_balance=balance WHERE id='local-demo'").run();
   assert.equal(await send({ ...payload, model: "jev-latest", state }), 413);
   assert.equal(await send({ ...payload, media: ["file"] }), 400);
@@ -132,8 +137,13 @@ try {
   assert.equal(await send({ ...payload, questions: { q: { ...questions.outcome, criteria: { a: [], b: null } } } }), 400);
   await db.prepare("UPDATE app_accounts SET balance=99,paid_balance=99 WHERE id='local-demo'").run();
   assert.equal(await send(payload), 402);
-  await db.prepare("UPDATE app_accounts SET balance=400,paid_balance=400 WHERE id='local-demo'").run();
+  assert.equal(await send({ trace, questions }), 402);
+  for (const invalid of [{ trace: [] }, { trace: ["invalid"] }, { trace, state }, { trace, media: [] }, { trace, model: "jev" }, { trace, provider_model: "d1.3" }])
+    assert.equal(await send({ ...invalid, questions }), 400);
+  await db.prepare("UPDATE app_accounts SET balance=600,paid_balance=600 WHERE id='local-demo'").run();
   assert.equal(calls, 0);
+  assert.equal(await send({ trace, questions }), 200);
+  assert.equal(await send({ trace, questions, model: "classifier-auto" }), 200);
   const client = new TypeSafeClient({ baseURL, apiKey: key, fetch: request, retry: { maxRetries: 0 }, timeout: 35000 });
   const id = crypto.randomUUID();
   const result = await client.systemOne({ model, state, questions: { ...questions, arrived: { ...questions.arrived, criteria: null } } }, { headers: { "idempotency-key": id, "x-classifier-share-data": "true" } });
@@ -143,7 +153,7 @@ try {
   assert.equal(await send({ state, model, questions: many(10) }), 200);
   malformed = true;
   assert.equal(await send({ state, model, questions }), 502);
-  assert.equal(calls, 4);
+  assert.equal(calls, 6);
   assert.deepEqual(await db.prepare("SELECT balance::integer, paid_balance::integer FROM app_accounts WHERE id='local-demo'").first(), { balance: 100, paid_balance: 100 });
   if (process.env.CLASSIFIER_LONG_URL && process.env.CLASSIFIER_LONG_KEY) {
     delete env.CLASSIFIER_LONG_BACKEND;

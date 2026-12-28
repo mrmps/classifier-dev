@@ -360,7 +360,7 @@ function notFound(req: Request, origin: string) {
 const PAGE_DOCS: Record<string, { doc: string; title: string; desc: string }> = {
   developers: { doc: DEVELOPERS, title: "developers", desc: "Try a first request without a key, choose an endpoint for text, agent traces or media, and learn how to verify results and manage costs." },
   "mcp-setup": { doc: MCP_SETUP, title: "MCP setup", desc: "Install classifier.dev tools and skills in your AI agent, step by step." },
-  models: { doc: MODELS, title: "models", desc: "Compare model IDs, input limits, pricing and benchmarks." },
+  models: { doc: MODELS, title: "models", desc: "Use classifier-auto for text, media, documents and agent traces. See examples, limits and pricing." },
   pricing: { doc: PRICING, title: "pricing", desc: "Start free, then add a workspace plan for usage credits, API keys and billing." },
   about: { doc: ABOUT, title: "about", desc: "What classifier.dev is, why it exists, what it runs on, and who runs it." },
   contact: { doc: CONTACT, title: "contact", desc: "How to reach a person: issues, a call, email." },

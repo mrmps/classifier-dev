@@ -13,6 +13,15 @@ const bad = (error: string) =>
     { code: "bad_model", error },
     { status: 400, headers: { "access-control-allow-origin": "*" } },
   );
+function validMessage(message: unknown): boolean {
+  if (!message || typeof message !== "object" || Array.isArray(message)) return false;
+  const { role, content, tool_calls } = message as Body;
+  if (typeof role !== "string" || !role.trim()) return false;
+  return (typeof content === "string" && !!content.trim()) ||
+    (Array.isArray(content) && content.length > 0) ||
+    (Array.isArray(tool_calls) && tool_calls.length > 0);
+}
+
 function choice(body: Body, media: boolean): Body | Response {
   const labels = body.labels;
   if (
@@ -106,6 +115,17 @@ export async function withModels(
   }
   if (!body || typeof body !== "object" || Array.isArray(body))
     return forward(text);
+  const trace = Object.hasOwn(body, "trace");
+  if (trace) {
+    if (!typed || (body.model !== undefined && body.model !== DEFAULT_MODEL && body.model !== CLASSIFIERS[0].version) ||
+        Object.keys(body).some(k => !["trace", "questions", "model", "share_data"].includes(k)))
+      return bad("Use /v1/systemone with trace and questions. Omit state, provider pins and media. For attachments use /v1/traces.");
+    const messages = body.trace;
+    if (!Array.isArray(messages) || !messages.length || !messages.every(validMessage))
+      return bad("Send trace as a nonempty array of messages with a role and content or tool_calls.");
+    body.state = messages;
+    delete body.trace;
+  }
   const implicit =
     body.model === undefined && body.provider_model === undefined;
   const requested = body.model ?? DEFAULT_MODEL;
@@ -135,9 +155,7 @@ export async function withModels(
     ? body.images != null || body.media != null
     : inlineMedia(body.input);
   const long = typed
-    ? body.model != null &&
-      typeof body.state === "string" &&
-      body.state.length > LONG_CONTEXT_THRESHOLD
+    ? trace || (typeof body.state === "string" && body.state.length > LONG_CONTEXT_THRESHOLD)
     : isLongContextRequest({ ...body, model: undefined });
   const resolved = auto
     ? media
@@ -190,7 +208,7 @@ export async function withModels(
     if (pin) body.provider_model = pin;
   }
   const response = await forward(
-    implicit && !convert ? text : JSON.stringify(body),
+    implicit && !convert && resolved !== "classifier-long" ? text : JSON.stringify(body),
   );
   if (
     response.status !== 200 ||
@@ -239,6 +257,7 @@ export async function withModels(
       }),
       classifier: {
         requested,
+        ...(trace && { workload: "trace" }),
         resolved: actual,
         version: CLASSIFIERS.find((m) => m.id === actual)!.version,
         provider_model: providers[0] ?? data.model ?? null,

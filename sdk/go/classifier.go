@@ -138,7 +138,7 @@ func (c *Client) request(ctx context.Context, method, path string, req any) ([]b
 		return nil, err
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
-	httpReq.Header.Set("User-Agent", "classifier-dev-go/0.3.0")
+	httpReq.Header.Set("User-Agent", "classifier-dev-go/0.4.0")
 	if c.APIKey != "" {
 		httpReq.Header.Set("Authorization", "Bearer "+c.APIKey)
 	}
@@ -180,6 +180,58 @@ func (c *Client) Models(ctx context.Context) ([]Model, error) {
 		}
 	}
 	return out.Classifiers, nil
+}
+
+// TraceQuestion asks for a choice (label map), score (ordered criteria) or noul (no criteria).
+type TraceQuestion struct {
+	Type         string `json:"type"`
+	Instructions string `json:"instructions"`
+	Criteria     any    `json:"criteria,omitempty"`
+}
+
+type TraceAnswer struct {
+	Type          string             `json:"type"`
+	Choice        string             `json:"choice"`
+	Score         float64            `json:"score"`
+	Noul          float64            `json:"noul"`
+	Confidence    float64            `json:"confidence"`
+	Probabilities map[string]float64 `json:"probabilities"`
+	Legend        map[string]string  `json:"legend"`
+	Evidence      []Evidence         `json:"evidence"`
+}
+
+type TraceResponse struct {
+	Model      string                 `json:"model"`
+	Classifier *Classification        `json:"classifier,omitempty"`
+	Answers    map[string]TraceAnswer `json:"answers"`
+	Usage      struct {
+		InputTokens  int `json:"input_tokens"`
+		OutputTokens int `json:"output_tokens"`
+	} `json:"usage"`
+}
+
+// Trace asks named questions about one ordered agent session with sharing disabled.
+func (c *Client) Trace(ctx context.Context, messages []map[string]any, questions map[string]TraceQuestion) (*TraceResponse, error) {
+	if c.APIKey == "" || len(messages) == 0 || len(questions) == 0 {
+		return nil, errors.New("classifier.dev: traces require an API key, messages and questions")
+	}
+	raw, err := c.request(ctx, http.MethodPost, "/v1/systemone", map[string]any{
+		"model": "classifier-auto", "trace": messages, "questions": questions, "share_data": false,
+	})
+	if err != nil {
+		return nil, err
+	}
+	var out TraceResponse
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return nil, err
+	}
+	for name, q := range questions {
+		a, ok := out.Answers[name]
+		if !ok || a.Type != q.Type || a.Evidence == nil || (q.Type == "choice" && a.Choice == "") {
+			return nil, errors.New("classifier.dev: invalid trace answer")
+		}
+	}
+	return &out, nil
 }
 
 // Classify sends one text or media data URL in Input, or 1-1,000 texts in Inputs.

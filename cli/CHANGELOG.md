@@ -3,6 +3,12 @@
 All notable changes to the `classify` CLI. Semver; the API it talks to is
 versioned separately at https://classifier.dev.
 
+## 0.4.0 — 2026-12-28
+
+- Classify an ordered agent session with `--trace run.jsonl` or `--trace -`.
+- Ask named questions from Node with `trace(messages, questions)`. Trace
+  calls use automatic routing and disable training data sharing.
+
 ## 0.3.0 — 2026-12-28
 
 - Discover classifier models with `classify models --json` or `listModels()`.

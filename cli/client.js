@@ -14,18 +14,40 @@ export async function listModels(options = {}) {
   return data.classifiers;
 }
 
-export async function classify(input, labels, options = {}) {
+async function post(path, body, options) {
   const { endpoint, apiKey, timeoutMs } = connection(options);
-  const { model = "classifier-auto", providerModel, instructions, shareData } = options;
   const headers = { "content-type": "application/json" };
   if (apiKey) headers.authorization = "Bearer " + apiKey;
-  const response = await fetch(new URL("/v1/classify", endpoint), {
+  const response = await fetch(new URL(path, endpoint), {
     method: "POST", redirect: "error", signal: AbortSignal.timeout(timeoutMs), headers,
-    body: JSON.stringify({ input, labels, model, provider_model: providerModel, instructions, share_data: shareData }),
+    body: JSON.stringify(body),
   });
   const data = await response.json();
   if (!response.ok) throw new Error(`HTTP ${response.status}: ${data?.error || data?.code || "Classification failed"}`);
-  const result = response.status === 202 ? await waitDocument({ endpoint, apiKey, timeoutMs }, data) : data;
+  return response.status === 202 ? waitDocument({ endpoint, apiKey, timeoutMs }, data) : data;
+}
+
+export async function trace(messages, questions, options = {}) {
+  if (!Array.isArray(messages) || !messages.length) throw new Error("Supply a nonempty array of trace messages.");
+  if (!connection(options).apiKey) throw new Error("Agent traces require a funded workspace key (CLASSIFY_API_KEY).");
+  const result = await post("/v1/systemone", {
+    model: "classifier-auto", trace: messages, questions, share_data: false,
+  }, options);
+  for (const [key, q] of Object.entries(questions)) {
+    const answer = result?.answers?.[key];
+    if (answer?.type !== q.type || !Array.isArray(answer.evidence) ||
+        (q.type === "choice" && !Object.hasOwn(q.criteria, answer.choice))) {
+      throw new Error("The API returned an invalid trace answer.");
+    }
+  }
+  return result;
+}
+
+export async function classify(input, labels, options = {}) {
+  const { model = "classifier-auto", providerModel, instructions, shareData } = options;
+  const result = await post("/v1/classify", {
+    input, labels, model, provider_model: providerModel, instructions, share_data: shareData,
+  }, options);
   if (result?.results?.length !== 1 || !labels.includes(result.results[0]?.label))
     throw new Error("The API returned an invalid classification.");
   return result;
