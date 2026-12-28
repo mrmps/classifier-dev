@@ -6,6 +6,7 @@
 // The design is hand-made, but what it states is not: every price, limit and threshold is a
 // <data value="key"> element whose text is filled here from the same constants the API,
 // the pricing page and the plain text use.
+import { traceCharts } from "./trace-charts";
 import { HOME_TEMPLATE } from "./home-template";
 import { AGENT_PROMPT, JSON_LD, WEBMCP_SCRIPT } from "../home";
 import { esc } from "../ui";
@@ -82,6 +83,7 @@ const LOGIN = '<a class="btn btn--soft btn--sm nav__login" href="/login">Log in<
 const MENU_LOGIN = '<a class="menu__row" href="/login">Log in</a>';
 const DASHBOARD = '<a class="btn btn--soft btn--sm nav__login" href="/app">Dashboard</a>';
 const MENU_DASHBOARD = '<a class="menu__row" href="/app">Dashboard</a>';
+const TRACE_SLOT = "<!--@trace-charts-->";
 const ROADMAP_SLOT = "<!--@roadmap-->";
 
 
@@ -89,11 +91,12 @@ const ROADMAP_SLOT = "<!--@roadmap-->";
 let pages: { out: string; in: string } | null = null;
 function build() {
   // Checked here, on the first request, so a broken template fails the page and not the Worker.
-  for (const marker of [LOGIN, MENU_LOGIN, ROADMAP_SLOT, CHAT_CLOSED])
+  for (const marker of [LOGIN, MENU_LOGIN, ROADMAP_SLOT, TRACE_SLOT, CHAT_CLOSED])
     if (!HOME_TEMPLATE.includes(marker)) throw new Error(`site/home: the template lost ${marker}`);
   const page = fillValues(HOME_TEMPLATE)
     // The setup prompt the page copies and deep-links is the site's own, the one curl prints.
     .replace(/data-agent-prompt="[^"]*"/, () => `data-agent-prompt="${esc(AGENT_PROMPT)}"`)
+    .replace(TRACE_SLOT, traceCharts)
     .replace(ROADMAP_SLOT, () => roadmapFields())
     // Search engines get the same structured data as before: the FAQ quotes the measured accuracies.
     .replace("</head>", () => `${JSON_LD()}${WEBMCP_SCRIPT}\n</head>`);

@@ -1,0 +1,82 @@
+{
+  "all": {
+    "n": 434,
+    "adaptive": {
+      "task": 359,
+      "outcome": 379,
+      "both": 319,
+      "median": 0.3821,
+      "p95": 1.9192,
+      "perThousand": 1.11085,
+      "failures": 1
+    },
+    "single": {
+      "task": 358,
+      "outcome": 362,
+      "both": 304,
+      "median": 0.426,
+      "p95": 2.0437,
+      "perThousand": 1.0,
+      "failures": 0
+    },
+    "full": {
+      "task": 358,
+      "outcome": 359,
+      "both": 302,
+      "median": 1.054,
+      "p95": 8.938,
+      "perThousand": 5.45161,
+      "failures": 0
+    },
+    "raven": {
+      "task": 298,
+      "outcome": 373,
+      "both": 261,
+      "median": 1.4636,
+      "p95": 4.8103,
+      "perThousand": 0.81586,
+      "failures": 0
+    }
+  },
+  "fresh": {
+    "n": 100,
+    "adaptive": {
+      "task": 79,
+      "outcome": 89,
+      "both": 72,
+      "median": 0.3751,
+      "p95": 1.4335,
+      "perThousand": 1.12,
+      "failures": 0
+    },
+    "single": {
+      "task": 79,
+      "outcome": 84,
+      "both": 70,
+      "median": 0.368,
+      "p95": 1.3435,
+      "perThousand": 1.0,
+      "failures": 0
+    },
+    "full": {
+      "task": 80,
+      "outcome": 86,
+      "both": 71,
+      "median": 1.0122,
+      "p95": 8.938,
+      "perThousand": 5.93,
+      "failures": 0
+    },
+    "raven": {
+      "task": 72,
+      "outcome": 89,
+      "both": 66,
+      "median": 0.9231,
+      "p95": 2.4472,
+      "perThousand": 0.81838,
+      "failures": 0
+    }
+  },
+  "reviewedTwice": 296,
+  "secondPasses": 48
+}
