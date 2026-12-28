@@ -3,6 +3,7 @@
 import base64
 import io
 import json
+import math
 import re
 import resource
 import subprocess
@@ -18,6 +19,9 @@ MAX_OUTPUT = 24 << 20
 MAX_ITEMS = 64
 # Leave room for the data URL prefix and base64 expansion within Decision's 900k.
 INLINE = 670_000
+# One decision leaves room for the trace and questions alongside all media URLs.
+MEDIA_CHARS = 800_000
+AUDIO_SEGMENT = 18 * 32_000  # mono 16 kHz PCM16, plus room for the WAV header
 AUDIO = {
     "wav": "wav",
     "mpeg": "mp3",
@@ -35,7 +39,20 @@ IMAGE_EXT = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tiff"}
 TEXT_EXT = (
     {".py", ".js", ".jsx", ".ts", ".tsx", ".cpp", ".c", ".h", ".rb", ".rs", ".go", ".java"}
     | {".swift", ".kt", ".cs", ".scala", ".r", ".php", ".lua", ".tf", ".css", ".vue", ".svelte"}
-    | {".jsonl", ".sql", ".md", ".log", ".txt", ".toml", ".yml", ".yaml", ".sh", ".diff", ".patch", ".ini"}
+    | {
+        ".jsonl",
+        ".sql",
+        ".md",
+        ".log",
+        ".txt",
+        ".toml",
+        ".yml",
+        ".yaml",
+        ".sh",
+        ".diff",
+        ".patch",
+        ".ini",
+    }
 )
 
 
@@ -70,6 +87,68 @@ def decode(mime: str, data: bytes, name: str) -> Iterator[dict]:
 
 def inline(kind, data, part):
     return {"part": part, "media": f"data:{kind};base64," + base64.b64encode(data).decode()}
+
+
+def _sheet(rows, first, budget):
+    """Only open PNG/JPEG pixels emitted by the isolated decoders, never uploaded files."""
+    from PIL import Image, ImageDraw
+
+    sheet = Image.new("RGB", (1600, 1600), "white")
+    draw = ImageDraw.Draw(sheet)
+    cols = math.ceil(math.sqrt(len(rows)))
+    bottom = 0
+    for i, (_, _, uri) in enumerate(rows):
+        buf = io.BytesIO(base64.b64decode(uri.split(",")[1]))
+        with Image.open(buf, formats=["PNG", "JPEG"]) as im:
+            if i == 0 and len(rows) == 2 and im.width > im.height:
+                cols = 1
+            width, height = sheet.width // cols, sheet.height // math.ceil(len(rows) / cols)
+            x, y = i % cols * width, i // cols * height
+            draw.rectangle((x, y, x + width - 1, y + 33), fill="#222222")
+            draw.text((x + 10, y + 4), str(first + i), fill="white", font_size=24)
+            im.thumbnail((width, height - 34))
+            pos = (x + (width - im.width) // 2, y + 34)
+            sheet.paste(im, pos, im if im.mode == "RGBA" else None)
+            bottom = max(bottom, pos[1] + im.height)
+
+    # Preserve full colour when possible. A 480px indexed PNG always fits half the budget.
+    sheet = sheet.crop((0, 0, sheet.width, bottom))
+    for size in (None, 1600, 1200, 900, 640, 480):
+        if size:
+            sheet.thumbnail((size, size))
+        image = sheet.quantize(method=Image.Quantize.FASTOCTREE) if size else sheet
+        buf = io.BytesIO()
+        image.save(buf, "PNG")
+        uri = inline("image/png", buf.getvalue(), "")["media"]
+        if len(uri) <= budget:
+            return uri
+    raise ValueError("Image budget too small")
+
+
+def pack_visuals(visuals, gaps):
+    """One media decision accepts one clip or at most two images."""
+    if not visuals:
+        return {}, []
+    images = [i for i, (_, _, uri) in enumerate(visuals) if uri.startswith("data:image/")]
+    selected = images or [0]
+    if len(selected) > 16:
+        selected = [images[round(i * (len(images) - 1) / 15)] for i in range(16)]
+    for i, (source, part, _) in enumerate(visuals):
+        if i not in selected:
+            gaps.append({"source": source, "part": part, "reason": "media_omitted"})
+
+    if not images:
+        return {"media": visuals[0][2]}, [[visuals[0][:2]]]
+    rows = [visuals[i] for i in selected]
+    if len(rows) <= 2 and sum(len(row[2]) for row in rows) <= MEDIA_CHARS:
+        return {"images": [r[2] for r in rows]}, [[r[:2]] for r in rows]
+
+    for source, part, _ in rows:
+        gaps.append({"source": source, "part": part, "reason": "image_preview"})
+    n = (len(rows) + 1) // 2
+    groups = [rows[i : i + n] for i in range(0, len(rows), n)]
+    sheets = [_sheet(g, i * n + 1, MEDIA_CHARS // len(groups)) for i, g in enumerate(groups)]
+    return {"images": sheets}, [[r[:2] for r in g] for g in groups]
 
 
 def tiles(image, part, x=None, y=0):
@@ -213,7 +292,7 @@ def clip(data, kind, fmt):
     with av.open(io.BytesIO(data), format=fmt, options={"protocol_whitelist": "none"}) as src:
         if not src.streams.video and not src.streams.audio:
             raise ValueError("no media")
-        if len(data) <= INLINE:
+        if len(data) <= (MEDIA_CHARS - 64) * 3 // 4:
             yield inline(kind, data, "file")
             return
         resampler = av.AudioResampler(format="s16", layout="mono", rate=16000)
@@ -236,9 +315,9 @@ def clip(data, kind, fmt):
             nonlocal start
             for chunk in resampler.resample(frame):
                 audio.extend(bytes(chunk.planes[0])[: chunk.samples * 2])
-            while len(audio) >= 640000 or (frame is None and audio):
-                pcm = audio[:640000]
-                del audio[:640000]
+            while len(audio) >= AUDIO_SEGMENT or (frame is None and audio):
+                pcm = audio[:AUDIO_SEGMENT]
+                del audio[:AUDIO_SEGMENT]
                 buf = io.BytesIO()
                 with wave.open(buf, "wb") as w:
                     w.setparams((1, 2, 16000, 0, "NONE", ""))
@@ -280,7 +359,9 @@ def parts(kind, ext, data):
     elif ext in {".docx", ".xlsx", ".pptx"} or "officedocument" in subtype:
         yield {"part": "file", "gap": "office_layout_not_rendered"}
         yield from office(data)
-    elif major in ("video", "audio") and (fmt := (VIDEO if major == "video" else AUDIO).get(subtype)):
+    elif major in ("video", "audio") and (
+        fmt := (VIDEO if major == "video" else AUDIO).get(subtype)
+    ):
         yield from clip(data, kind, fmt)
     elif (
         major == "text"

@@ -1,4 +1,4 @@
-"""Local HTTP E2E. Fake only the billed provider, exercise real media and aggregation."""
+"""Local HTTP E2E. Fake only the billed provider, exercise real media and selection."""
 
 import base64
 import hashlib
@@ -30,7 +30,10 @@ class Provider(BaseHTTPRequestHandler):
         assert req["share_data"] is False
         Provider.calls += 1
         text = req["state"]
-        media = req.get("media")
+        media = req.get("media") or req.get("images")
+        assert len(json.dumps(req, ensure_ascii=False).encode()) < 1_000_000
+        assert "__no_evidence__" not in text
+        assert len(req["questions"]) <= 8
         if "PROVIDER_DOWN" in text:
             self.send_error(503)
             return
@@ -40,11 +43,12 @@ class Provider(BaseHTTPRequestHandler):
             pos = text.find(marker)
             choice = "yes" if media or pos >= 0 else "no"
             evidence = []
-            if "none" in q["criteria"]:
-                choice = "none"
-            elif "__no_evidence__" in q["criteria"] and (key in WITNESSES or key == "declined"):
-                # A local window cannot establish the final answer. Exercise recovery from the source.
-                choice = "__no_evidence__"
+            if media and "panel1" in q["criteria"]:
+                choice = "panel1"
+            elif media:
+                evidence = []
+            elif key == "declined":
+                choice = "no"
             elif key == "empty":
                 evidence = [{"start": 0, "end": 0, "text": "", "score": 1}]
             elif pos >= 0 and not media:
@@ -60,7 +64,9 @@ class Provider(BaseHTTPRequestHandler):
         self.send_header("content-type", "application/json")
         self.end_headers()
         self.wfile.write(
-            json.dumps({"answers": result, "usage": {"input_tokens": 99, "output_tokens": 0}}).encode()
+            json.dumps(
+                {"answers": result, "usage": {"input_tokens": 99, "output_tokens": 0}}
+            ).encode()
         )
 
 
@@ -117,12 +123,13 @@ def run(client):
     q = {
         "seen": {
             "type": "choice",
-            "instructions": "Is there a witness?",
+            "instructions": "Does MIDDLE_WITNESS occur?",
             "criteria": {"yes": None, "no": None},
         }
     }
 
     def send(trace, attachments=None, status=200, questions=q):
+        before = Provider.calls
         r = client.post(
             "/v1/traces",
             json={
@@ -132,7 +139,15 @@ def run(client):
             },
         )
         assert r.status_code == status, (r.status_code, r.text[:200])
-        return r.json()
+        result = r.json()
+        assert Provider.calls - before == int(status in (200, 503))
+        if status == 200:
+            assert result["usage"]["calls"] == 1
+            assert (
+                result["coverage"]["selection"]["original_chars"]
+                >= result["coverage"]["selection"]["selected_chars"]
+            )
+        return result
 
     assert client.post("/v1/traces", headers={"authorization": ""}, json={}).status_code == 401
     send([], status=400)
@@ -140,6 +155,12 @@ def run(client):
     assert a["coverage"]["complete"] and a["answers"]["seen"]["choice"] == "yes"
     assert any("MIDDLE_WITNESS" in e.get("text", "") for e in a["answers"]["seen"]["evidence"])
 
+    # Source-only retrieval with no help from a transaction-specific role or question name.
+    doc = "水" * 100000 + " MIDDLE_WITNESS " + "🎁" * 80000
+    reply = send(doc)
+    quote = reply["answers"]["seen"]["evidence"][0]
+    assert doc[quote["start"] : quote["end"]] == "MIDDLE_WITNESS"
+    assert reply["coverage"]["selection"]["selected_chars"] < len(doc)
     native_evidence(send)
     unsupported = {key: q["seen"] for key in ("absent", "empty", "declined")}
     ungrounded = send([{"role": "user", "content": " question" * 14_000}], questions=unsupported)
@@ -186,6 +207,10 @@ def run(client):
     restored = send(session, [{**f, "id": "tool-file"}])
     assert restored["coverage"]["complete"], restored["coverage"]
     assert any(e["source"] == "tool-file" for e in restored["answers"]["seen"]["evidence"])
+    files = [{**f, "id": f"file-{n}"} for n in range(8)]
+    joined = send(" start" * 25000, files, questions={f"dimension{n}": q["seen"] for n in range(8)})
+    assert len(joined["answers"]) == 8
+    assert all(a["evidence"][0]["source"].startswith("file-") for a in joined["answers"].values())
     embedded = {**session, "log": "data:text/plain;base64," + f["data"]}
     assert send(json.dumps(embedded))["coverage"]["complete"]
     work["gaps"] = [{"what": "screen", "reason": "not_shared"}]
@@ -203,6 +228,17 @@ def run(client):
             uri = "data:image/png;base64," + img["data"]
             c = send({"type": "image_url", "image_url": {"url": uri}})["coverage"]
             assert c["complete"] and c["media_parts"] == 1
+            group = send(
+                "file with screenshots", [{**img, "id": f"panel{i}"} for i in range(4)] + [f]
+            )
+            assert group["coverage"]["media_parts"] == 4
+            assert list(group["answers"]) == ["seen"]
+            assert group["answers"]["seen"]["evidence"][0]["source"] == "panel0"
+            all_slots = {f"cite{i}": q["seen"] for i in range(8)}
+            many = send("inspect", [img], questions=all_slots)
+            assert set(many["answers"]) == set(all_slots)
+            assert set(many["coverage"]["without_evidence"]) == set(all_slots)
+            assert any(g["reason"] == "image_preview" for g in group["coverage"]["gaps"])
             rows = [
                 {
                     "role": "user",
@@ -257,7 +293,8 @@ if __name__ == "__main__":
         port = s.getsockname()[1]
     env = {**os.environ, "SYSTEMONE_URL": f"http://127.0.0.1:{provider.server_port}/v1/systemone"}
     p = subprocess.Popen(
-        [sys.executable, "-m", "uvicorn", "server:app", "--port", str(port), "--no-access-log"], env=env
+        [sys.executable, "-m", "uvicorn", "server:app", "--port", str(port), "--no-access-log"],
+        env=env,
     )
     try:
         with httpx.Client(

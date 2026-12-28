@@ -15,7 +15,11 @@ def facts(messages):
     questions, gold, proof = {}, {}, {}
 
     def ask(key, prompt, choice, options, witnesses):
-        questions[key] = dict(type="choice", instructions=prompt, criteria=dict.fromkeys(options))
+        questions[key] = {
+            "type": "choice",
+            "instructions": prompt,
+            "criteria": dict.fromkeys(options),
+        }
         gold[key] = choice
         proof[key] = witnesses
 
@@ -55,7 +59,7 @@ def facts(messages):
         # Use recorded names in alphabetical order. The target is independent of the options.
         options = sorted({name for _, name in tools} | {"read", "edit", "bash"})
         if len(options) <= 31:
-            pos, name = tools[len(tools) // 2]
+            pos, _name = tools[len(tools) // 2]
             ask(
                 "lookup",
                 f"Which toolName was called at message position {pos}? Use the first tool_use there.",
@@ -79,9 +83,14 @@ if __name__ == "__main__":
         body = json.loads(path.read_bytes())
         q, y, proof = facts(body["trace"]["messages"])
         cases.append(
-            dict(
-                id=path.stem, trace=body["trace"], attachments=[], questions=q, gold=y, proof=proof
-            )
+            {
+                "id": path.stem,
+                "trace": body["trace"],
+                "attachments": [],
+                "questions": q,
+                "gold": y,
+                "proof": proof,
+            }
         )
     if not cases:
         raise ValueError("Empty cohort")

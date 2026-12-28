@@ -1,161 +1,151 @@
-"""Carry locations through the decision step instead of citing a generated summary."""
+"""Choose source excerpts locally and translate the model's quotes back to the upload."""
 
-from collections import deque
+import heapq
+import math
+import re
+from collections import Counter, deque
 
 from events import iter_events, wire
 
-
-def excerpt(source, part, start, text):
-    return {
-        "source": source,
-        "part": part,
-        "start": start,
-        "end": start + len(text),
-        "text": text,
-    }
+# Raw excerpt budget. The action index and attachment names are added separately.
+BUDGET = 30000
+WIDTH = 720
+WORD = re.compile(r"[^\W_]{2,}|\d+")
 
 
-def bookends(clean):
-    """Keep the original intent, corrections, latest checks and final delivery in view."""
-    first = None
-    recent = {
-        k: deque(maxlen=n)
-        for k, n in (
-            ("user", 6),
-            ("assistant", 2),
-            ("tool_call", 2),
-            ("tool_result", 3),
+def terms(text):
+    return set(WORD.findall(text.casefold()))
+
+
+def ranked(sources, questions):
+    """Round-robin across questions so a verbose rubric cannot take the entire budget."""
+    queries = [terms(q["instructions"] + " " + wire(q["criteria"])) for q in questions.values()]
+    wanted = set.union(*queries)
+    hits = []
+    counts = Counter()
+    for i, (_, _, text) in enumerate(sources):
+        for start in range(0, len(text), WIDTH - 100):
+            words = terms(text[start : start + WIDTH]) & wanted
+            hits.append((i, start, words))
+            counts.update(words)
+    weight = {w: math.log((1 + len(hits)) / n) for w, n in counts.items()}
+    ranks = []
+    for query in queries:
+        scored = (
+            (sum(weight[w] for w in sorted(words & query)), i, start) for i, start, words in hits
         )
-    }
-    for role, text, start, _ in iter_events(clean):
-        if role in recent:
-            event = (start, role, text)
-            if role == "user" and first is None:
-                first = event
-            recent[role].append(event)
-    selected = {e[0]: e for queue in recent.values() for e in queue}
-    if first:
-        selected[first[0]] = first
-    result = []
-    for start, role, text in sorted(selected.values()):
-        latest = recent[role][-1][0] == start
-        width = 480
-        if role == "user" and (latest or start == first[0]):
-            width = 1800
-        if role == "assistant" and latest:
-            role = "last assistant reply"
-            width = 3600
-        if len(text) <= width:
-            result.append((role, excerpt("trace", "text", start, text)))
-        else:
-            half = width // 2
-            result.append((role, excerpt("trace", "text", start, text[:half])))
-            result.append(
-                (
-                    role + " (end)",
-                    excerpt("trace", "text", start + len(text) - half, text[-half:]),
-                )
-            )
-    return result
+        ranks.append(heapq.nlargest(48, scored))
+    for batch in zip(*ranks):
+        for score, i, start in batch:
+            if score:
+                yield i, start
 
 
-def decision_state(group, context, index, intent):
-    """Record the location of each verbatim quote inside the model's input."""
+def select(clean, sources, questions, index, names, panels):
+    total = sum(len(text) for _, _, text in sources)
+    remaining = BUDGET
+    ranges = {}
+
+    def take(i, start, end, role=""):
+        nonlocal remaining
+        text = sources[i][2]
+        start, end = max(0, start), min(end, len(text))
+        if start >= end or end - start > remaining:
+            return
+        if any(a <= start and b >= end for j, a, b in ranges if i == j):
+            return
+        ranges[i, start, end] = role
+        remaining -= end - start
+
+    if total <= BUDGET and len(sources) <= 48:
+        for i, (_, _, text) in enumerate(sources):
+            take(i, 0, len(text))
+    else:
+        first = None
+        recent = {"user": deque(maxlen=8), "assistant": deque(maxlen=1)}
+        for role, _, start, end in iter_events(clean):
+            if role in recent:
+                recent[role].append((start, end))
+                if role == "user" and first is None:
+                    first = (start, end)
+
+        def excerpt(span, width, role):
+            if span:
+                a, b = span
+                take(0, a, min(b, a + width), role)
+                if b - a > width:
+                    take(0, max(a + width, b - width // 2), b, role)
+
+        excerpt(first, 1800, "Original request")
+        for span in recent["user"]:
+            excerpt(span, 650, "User request")
+        if recent["assistant"]:
+            excerpt(recent["assistant"][-1], 3200, "Closing assistant reply")
+        for i, (_, _, text) in enumerate(sources):
+            if remaining < BUDGET // 2 or i >= 16:
+                break
+            take(i, 0, WIDTH)
+            take(i, len(text) - WIDTH, len(text))
+        for i, start in ranked(sources, questions):
+            if remaining < WIDTH:
+                break
+            take(i, start, start + WIDTH)
+
+        # Plain logs without query matches still need context away from their edges.
+        if remaining >= WIDTH:
+            count = remaining // WIDTH
+            for j in range(1, count + 1):
+                pos = len(sources[0][2]) * j // (count + 1)
+                take(0, pos - WIDTH // 2, pos + WIDTH // 2)
+
     lines, spans = [], []
     cursor = 0
 
-    def add(label, ref):
+    def line(s):
         nonlocal cursor
-        text = ref.get("text", "")
-        prefix = label + " | "
-        start = cursor + len(prefix)
-        lines.append(prefix + text)
-        spans.append((start, start + len(text), ref))
-        cursor = start + len(text) + 1
+        lines.append(s)
+        cursor += len(s) + 1
 
-    if index and not intent:
-        spans.append((0, len(index), excerpt("action_index", "text", 0, index)))
-        lines.append(index)
-        cursor = len(index) + 1
-    for answer in group:
-        if intent and not answer["evidence"]:
-            continue
-        label = "Earlier excerpt" if intent else "Tentative observation: " + wire(answer["choice"])
-        if answer["evidence"]:
-            ref = answer["evidence"][0]
-            if ref.get("kind") == "media":
-                label = "Attachment observation: " + wire(answer["choice"]) + " in " + wire(ref)
-            add(label, ref)
-        else:
-            lines.append(label)
-            cursor += len(label) + 1
-    for role, ref in context:
-        add(f"{role} at {ref['start']}", ref)
-    return "\n".join(lines), spans
-
-
-def citations(answer, spans, group):
-    # A new whole-session answer can differ from *every* local answer.
-    # Only project a cited passage's intersection with the original source.
-    refs, derived = [], []
-    for e in answer["evidence"][:1]:
-        for left, right, ref in spans:
-            a, b = max(left, e["start"]), min(right, e["end"])
-            if a >= b:
-                continue
-            text = ref["text"][a - left : b - left]
-            if text.strip() and (len(text.strip()) >= 12 or (a == left and b == right)):
-                target = derived if ref["source"] == "action_index" else refs
-                target.append(excerpt(ref["source"], ref["part"], ref["start"] + a - left, text))
-    for row in reversed(group):
-        if row["choice"] == answer["choice"]:
-            refs.extend(row["evidence"][:1])
-    unique = {}
-    for ref in refs or derived:
-        unique.setdefault((ref["source"], ref["part"], ref.get("start")), ref)
-    return list(unique.values())[:3]
+    if panels:
+        line("Media panels in order (source, part): " + wire(panels))
+    if index:
+        spans.append((cursor, cursor + len(index), "action_index", "text", 0))
+        line(index)
+    unique = 0
+    previous, stop = -1, 0
+    for (i, start, end), role in sorted(ranges.items()):
+        if previous != i:
+            previous, stop = i, 0
+        unique += max(0, end - max(start, stop))
+        stop = max(stop, end)
+        key, part, text = sources[i]
+        if key != "trace":
+            line(wire([key, part, names[key][:96]]))
+        elif role:
+            line(role + ":")
+        elif len(ranges) > 1:
+            line(f"Trace at {start}:")
+        spans.append((cursor, cursor + end - start, key, part, start))
+        line(text[start:end])
+    return "\n".join(lines), spans, {"original_chars": total, "selected_chars": unique}
 
 
-async def recover_support(answers, questions, context, windows, decide):
-    """Ask for a real source or an explicit abstention, never manufacture support."""
-    missing = [k for k, a in answers.items() if a["choice"] is not None and not a["evidence"]]
-    if not missing:
-        return
-    choices = []
-    for role, ref in context:
-        text = ref["text"]
-        for i in range(0, len(text), 600):
-            choices.append((role, excerpt("trace", "text", ref["start"] + i, text[i : i + 600])))
-    # Keep one shared, bounded selection request for all unsupported answers.
-    choices = choices[:4] + choices[4:][-18:]
-    for source, part, offset, text in reversed(windows):
-        if len(choices) >= 30:
-            break
-        if context and source == "trace":
-            continue
-        for i in (0, max(0, len(text) - 600)):
-            ref = excerpt(source, part, offset + i, text[i : i + 600])
-            if (source, ref) not in choices and len(choices) < 30:
-                choices.append((source, ref))
-    if not choices:
-        return
-    options = {f"s{i}": ref for i, (_, ref) in enumerate(choices)}
-    state = "\n".join(f"s{i} ({role}): {ref['text']}" for i, (role, ref) in enumerate(choices))
-    qs = {}
-    for k in missing:
-        choice = answers[k]["choice"]
-        question = questions[k]
-        qs[k] = {
-            "type": "choice",
-            "instructions": (
-                "Which source directly supports the proposed answer? Choose none if unsupported, "
-                "ambiguous or contradicted. A plan does not establish completion. "
-                f"Answer: {choice} {question['criteria'][choice] or ''}. Question: {question['instructions']}"
-            )[:3400],
-            "criteria": {**dict.fromkeys(options), "none": "No direct support."},
-        }
-    picked = await decide(state, qs)
-    for k in missing:
-        ref = options.get(picked[k]["choice"])
-        if ref and ref["text"].strip() and picked[k]["confidence"] >= 0.5:
-            answers[k]["evidence"] = [ref]
+def citations(evidence, state, spans):
+    refs = []
+    for e in evidence:
+        start, end = e["start"], e["end"]
+        if not 0 <= start <= end <= len(state) or state[start:end] != e["text"]:
+            raise ValueError("Invalid evidence offsets")
+        for left, right, key, part, offset in spans:
+            a, b = max(left, start), min(right, end)
+            if a < b and state[a:b].strip():
+                refs.append(
+                    {
+                        "source": key,
+                        "part": part,
+                        "start": offset + a - left,
+                        "end": offset + b - left,
+                        "text": state[a:b],
+                    }
+                )
+    return refs[:3]
