@@ -52,7 +52,7 @@ const mf = new Miniflare(convertV4MiniflareOptions({
       WORKOS_API_KEY: "sk_test_fixture", WORKOS_CLIENT_ID: "client_fixture",
       WORKOS_REDIRECT_URI: "http://localhost/api/auth/callback", WORKOS_COOKIE_PASSWORD: password,
       API_KEY_ENCRYPTION_KEY: "public-browser-fixture-encryption-key",
-      APP_ACCOUNTS_ENABLED: "true", BILLING_SIGNING_KEY: "billing-fixture",
+      APP_ACCOUNTS_ENABLED: "true", SPENDING_ENABLED: "true", TYPESAFE_API_KEY: "provider-fixture", AI_GATEWAY_DISABLED: "true", BILLING_SIGNING_KEY: "billing-fixture",
       AUTUMN_SECRET_KEY: "autumn-fixture", AUTUMN_PRO_PLAN_ID: "plan-fixture",
       CLOUDFLARE_ACCOUNT_ID: "0".repeat(32), CF_ANALYTICS_TOKEN: "analytics-fixture",
     },
@@ -104,6 +104,15 @@ const mf = new Miniflare(convertV4MiniflareOptions({
           ? { ...metrics, bucket: at }
           : sql.includes("GROUP BY dimension")
             ? { ...metrics, dimension: "fixture-key" } : metrics] });
+      }
+      if (url.hostname === "api.typesafe.ai") {
+        const body = await request.json();
+        const answers = Object.fromEntries(Object.entries(body.questions ?? {}).map(([id, question]) => {
+          const labels = Object.keys(question.criteria ?? {});
+          return [id, { type: "choice", choice: labels[0], confidence: 1,
+            probabilities: Object.fromEntries(labels.map((label, index) => [label, index === 0 ? 1 : 0])) }];
+        }));
+        return WorkerResponse.json({ answers, model: "jev-1.13.0", usage: { input_tokens: 100, output_tokens: 0 } });
       }
       return WorkerResponse.json({ error: "Unexpected outbound request in dashboard fixture" }, { status: 502 });
     },
@@ -157,6 +166,41 @@ try {
   await browser("open", origin + "/app/keys");
   await ready("API keys");
   await screenshot("api-keys-mobile");
+  if (process.env.DASHBOARD_CHECK_FEATURES === "playground") {
+    await browser("set", "viewport", "1440", "960");
+    await browser("open", origin + "/app/keys");
+    await ready("API keys");
+    await browser("find", "role", "button", "click", "--name", "Create API key");
+    await browser("find", "label", "Key name", "fill", "Playground fixture");
+    await browser("click", '[role="dialog"] button[type="submit"]');
+    await browser("wait", "--text", "Keep this key private.");
+    await browser("open", origin + "/app/models");
+    await ready("Models");
+    await browser("wait", "--text", "Media decisions");
+    await screenshot("models");
+    await browser("find", "role", "button", "click", "--name", "Jev details");
+    await browser("wait", "--text", "Request parameter");
+    await screenshot("model-details");
+    await browser("find", "role", "link", "click", "--name", "Open in Playground");
+    await ready("Playground");
+    await browser("wait", "--text", "Run request");
+    await browser("find", "role", "button", "click", "--name", "Run request");
+    await browser("wait", "--fn", "document.querySelector('[aria-label=Result]').innerText.includes('HTTP 200')");
+    assert.match(await browser("get", "text", '[aria-label="Result"]'), /bug/);
+    await screenshot("typed-decision");
+    await browser("find", "role", "tab", "click", "--name", "Classification");
+    await browser("find", "role", "button", "click", "--name", "Run request");
+    await browser("wait", "--fn", "document.querySelector('[aria-label=Result]').innerText.includes('HTTP 200')");
+    assert.match(await browser("get", "text", '[aria-label="Result"]'), /bug/);
+    const { rows: [usage] } = await pg.query("SELECT COUNT(*) AS count FROM app_usage WHERE account_id=$1", [identityId]);
+    assert.equal(Number(usage.count), 2);
+    await screenshot("classification");
+    await browser("click", '[aria-label="Result format"] button:last-child');
+    assert.match(await browser("get", "text", '[aria-label="Result"]'), /"label": "bug"/);
+    await browser("set", "viewport", "390", "844");
+    await screenshot("playground-mobile");
+    metrics.push({ feature: "model catalog, typed decision and classification", requests: 2 });
+  }
   await writeFile(resolve(artifact, "performance.json"), JSON.stringify({ fixture: { databaseMs: 35, workosMs: 65, analyticsMs: 110 }, metrics }, null, 2));
   console.log(JSON.stringify(metrics));
 } finally {

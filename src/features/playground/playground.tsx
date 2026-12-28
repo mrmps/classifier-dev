@@ -27,6 +27,32 @@ function dataUrl(file: File) {
   });
 }
 
+function ResponsePreview({ output }: { output: unknown }) {
+  if (!output || typeof output !== "object")
+    return <pre className="whitespace-pre-wrap text-sm">{JSON.stringify(output)}</pre>;
+  const records = Array.isArray(output) ? output.map((value, index) => [`Item ${index + 1}`, value])
+    : Object.entries(output);
+  const decisions = records.flatMap(([name, record]) => {
+    if (!record || typeof record !== "object") return [];
+    const value = record.label ?? record.choice ?? record.labels ?? record.score ?? record.noul;
+    if (value === undefined || value === null) return [];
+    const label = Array.isArray(value) ? value.join(", ") : String(value);
+    return [{ name, label, confidence: typeof record.confidence === "number" ? record.confidence : null }];
+  });
+  if (!decisions.length) return <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-muted/50 p-4 text-xs leading-6">{JSON.stringify(output, null, 2)}</pre>;
+  return <dl className="grid gap-3">
+    {decisions.map(({ name, label, confidence }) => (
+      <div key={name} className="rounded-lg bg-muted/50 px-4 py-3">
+        <dt className="text-xs text-muted-foreground">{name}</dt>
+        <dd className="mt-1 flex flex-wrap items-baseline justify-between gap-2">
+          <span className="break-words text-base font-medium">{label}</span>
+          {confidence !== null && <span className="text-xs text-muted-foreground">{confidence.toLocaleString("en-US", { style: "percent", maximumFractionDigits: 1 })} confidence</span>}
+        </dd>
+      </div>
+    ))}
+  </dl>;
+}
+
 export default function Playground({ snapshot, onRun }: { snapshot: AppSnapshot; onRun: () => void }) {
   const search = new URLSearchParams(useLocation({ select: (location) => location.searchStr }));
   const preset = search.get("preset");
@@ -224,9 +250,9 @@ export default function Playground({ snapshot, onRun }: { snapshot: AppSnapshot;
               {result.costUsd !== null && <span>${result.costUsd}</span>}
               {result.requestId && <span className="break-all">{result.requestId}</span>}
             </div>
-            <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-muted/50 p-4 text-xs leading-6">
-              {resultMode === "json" ? pretty : JSON.stringify(output, null, 2)}
-            </pre>
+            {resultMode === "preview" && result.ok ? <ResponsePreview output={output} /> : (
+              <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-muted/50 p-4 text-xs leading-6">{pretty}</pre>
+            )}
             <div><CopyButton value={pretty} label="Copy response" /></div>
           </>}
         </section>

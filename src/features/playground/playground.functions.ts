@@ -4,18 +4,17 @@ import { appEnvironment } from "../../server/environment";
 export const runPlayground = createServerFn({ method: "POST" })
   .validator((value: { workspaceId: string; keyId: string; endpoint: string; body: string }) => {
     if (!value || typeof value.workspaceId !== "string" || typeof value.keyId !== "string" ||
-      !["classify", "systemone"].includes(value.endpoint) || typeof value.body !== "string" ||
+      !(value.endpoint === "classify" || value.endpoint === "systemone") || typeof value.body !== "string" ||
       new TextEncoder().encode(value.body).length > 1_000_000)
       throw new Error("Choose an API key and send a JSON request under 1 MB.");
-    return value;
+    return { ...value, endpoint: value.endpoint as "classify" | "systemone" };
   })
   .handler(async ({ data }) => {
     const { env, waitUntil } = await import("cloudflare:workers");
     const { getRequest, setResponseHeader } = await import("@tanstack/react-start/server");
     const { assertSameOrigin, requireAccount } = await import("../../server/auth");
     const { assertWorkspaceMutation, resolveWorkspace } = await import("../../server/organizations");
-    const { revealApiKey } = await import("../../server/api-keys");
-    const { accountClassification } = await import("../../http/classification");
+    const { runWorkspaceInference } = await import("../../server/workspace-inference");
     const request = getRequest();
     assertSameOrigin(request);
     setResponseHeader("Cache-Control", "private, no-store");
@@ -29,15 +28,11 @@ export const runPlayground = createServerFn({ method: "POST" })
     } catch {
       throw new Error("Enter a valid JSON object.");
     }
-    const { secret } = await revealApiKey(workspace.id, data.keyId, bindings);
     const started = Date.now();
-    const response = await accountClassification(new Request(new URL(`/v1/${data.endpoint}`, request.url), {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${secret}` },
-      body: JSON.stringify({ ...body, share_data: false }),
-      signal: request.signal,
-    }), bindings, "API", { waitUntil } as ExecutionContext);
-    if (!response) throw new Error("This API key cannot run a request.");
+    const response = await runWorkspaceInference(bindings, {
+      workspaceId: workspace.id, keyId: data.keyId, endpoint: data.endpoint,
+      body, origin: request.url, signal: request.signal,
+    }, waitUntil);
     return {
       ok: response.ok,
       status: response.status,
