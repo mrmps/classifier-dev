@@ -495,10 +495,11 @@ AUTHENTICATION
   https://classifier.dev/app/keys. Store the \`classifier_agent_\` key in
   \`CLASSIFIER_API_KEY\` on the server. Keep it out of browser code and URLs.
 
-  Send Authorization: Bearer <key> on REST or MCP. To check your setup,
-  list the available System One models without spending credits or quota.
+  Send Authorization: Bearer <key> on REST or MCP. Check your workspace
+  key without running a classification. HTTP 200 returns the balance.
+  If you get HTTP 401, check the key and its Bearer prefix.
 
-    curl https://classifier.dev/v1/models \\
+    curl -i https://classifier.dev/v1/account/balance \\
       -H "Authorization: Bearer $CLASSIFIER_API_KEY"
 
   The CLI accepts \`--api-key\`, \`CLASSIFY_API_KEY\` or \`CLASSIFIER_API_KEY\`.
@@ -684,7 +685,8 @@ ENDPOINTS
   POST    /v1/classify/batch               Synchronous text batches
   POST    /v1/traces                       Trace, attachments and choice questions
   POST    /v1/systemone                    Typed questions on text, JSON or media
-  GET     /v1/models                       System One model aliases
+  GET     /v1/account/balance              Verify a workspace key and read its balance
+  GET     /v1/models                       Public System One model aliases
   GET     /v1/long-context/jobs/{id}/status  Document progress and final result
   POST    /v1/long-context/jobs/{id}/cancel  Cancel unfinished work
   POST    /v1/sandbox/classify             Synchronous classification with real billing
