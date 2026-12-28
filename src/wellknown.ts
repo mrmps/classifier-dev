@@ -153,7 +153,7 @@ export function serverCard(origin: string, product: McpServer, docs: McpServer) 
   return {
     ...cardCore(origin, `${origin}/mcp`, product),
     kind: "product",
-    authentication: { type: "none", description: "Free Fast classification needs no key. Smart requires a funded workspace bearer key or a partner key. RateLimit headers and 429s with Retry-After describe quotas." },
+    authentication: { type: "none", description: "Free Fast text classification needs no key. Media and Smart require a funded workspace bearer key or a partner key. RateLimit headers and 429s with Retry-After describe quotas." },
     openapi: `${origin}/openapi.json`,
     relatedServers: [
       {

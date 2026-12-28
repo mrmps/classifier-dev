@@ -10,7 +10,7 @@ import { SCRAPE_PRICE } from "./scrape";
  * canonical document and nothing can drift between the three.
  */
 
-import { MEDIA_NANODOLLARS, CLASSIFIER_LONG_MAX_QUESTIONS, CLASSIFIER_LONG_PRICE_USD } from "./lib/classification-pricing";
+import { GEMINI_RETAIL, LIQUID_RETAIL, CLASSIFIER_LONG_MAX_QUESTIONS, CLASSIFIER_LONG_PRICE_USD } from "./lib/classification-pricing";
 import { MEDIA_DIRECTORY, CLASSIFIER_LONG_DOC, SPENDING_LIMITS, URL_CLASSIFICATION } from "./docs";
 import { SITE, SITE_UPDATED } from "./wellknown";
 import { codeLang } from "./ui";
@@ -447,7 +447,7 @@ IMAGES AUDIO AND VIDEO
 
   Use the System One API to answer up to eight questions about one media
   file. This Node.js example sends a screenshot and reads \`answers.page\`.
-  Run it as an ES module with a local \`checkout.png\` and a workspace key.
+  Run it as an ES module with a local \`checkout.png\` and a funded workspace key.
 
     import { readFile } from "node:fs/promises";
     const image = await readFile("checkout.png", "base64");
@@ -536,7 +536,7 @@ KEYS AND LIMITS
   Smart review                  Add $${ESCALATION_PRICE_PER_THOUSAND.toFixed(2)} per 1,000 escalations
   Long document                 $${(LONG_CONTEXT_PRICING.inputNanodollars / 1000).toFixed(3)} per million original tokens
   Classifier Long               $${CLASSIFIER_LONG_PRICE_USD} per successful request
-  Media                         $${(MEDIA_NANODOLLARS / 1000).toFixed(2)} per million input tokens
+  Media                         $${LIQUID_RETAIL.toFixed(6)} for Liquid and $${GEMINI_RETAIL.toFixed(6)} for Gemini per million input tokens
   Agent trace                   Sum of successful text and media calls
   Public URL                    $${SCRAPE_PRICE} per billed scrape plus classification
 
@@ -850,7 +850,7 @@ PAY AS YOU GO
 
 USAGE PRICES
 
-  Media requests         $${(MEDIA_NANODOLLARS / 1000).toFixed(2)} per million input tokens, including questions and state
+  Media requests         $${LIQUID_RETAIL.toFixed(6)} for Liquid and $${GEMINI_RETAIL.toFixed(6)} for Gemini per million input tokens, including questions and state
   Text input tokens      $${INPUT_PRICE_PER_MILLION.toFixed(3)} per million
   Smart escalations      +$${ESCALATION_PRICE_PER_THOUSAND.toFixed(2)} per 1,000
 

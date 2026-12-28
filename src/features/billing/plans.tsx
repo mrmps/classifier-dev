@@ -22,7 +22,7 @@ import {
   type BillingPlanId,
 } from "@/lib/billing";
 import type { AppSnapshot } from "@/server/contracts";
-import { MEDIA_NANODOLLARS, INPUT_PRICE_PER_MILLION, ESCALATION_PRICE_PER_THOUSAND } from "@/lib/classification-pricing";
+import { GEMINI_RETAIL, LIQUID_RETAIL, INPUT_PRICE_PER_MILLION, ESCALATION_PRICE_PER_THOUSAND } from "@/lib/classification-pricing";
 
 const date = (value: string) =>
   new Date(value).toLocaleDateString("en-US", {
@@ -272,12 +272,12 @@ export function Plans({
             <thead><tr><th className="p-4">Usage</th><th className="p-4">Price</th></tr></thead>
             <tbody>
               <tr className="border-t border-border"><th scope="row" className="p-4 font-medium">Text input tokens</th><td className="p-4 tabular-nums">${INPUT_PRICE_PER_MILLION.toFixed(3)} / million</td></tr>
-              <tr className="border-t border-border"><th scope="row" className="p-4 font-medium">Image, audio and video requests</th><td className="p-4 tabular-nums">Liquid $0.02 · Gemini (including PDFs) ${(MEDIA_NANODOLLARS / 1000).toFixed(2)} / million input tokens</td></tr>
+              <tr className="border-t border-border"><th scope="row" className="p-4 font-medium">Image, audio and video requests</th><td className="p-4 tabular-nums">Liquid ${LIQUID_RETAIL.toFixed(6)} · Gemini (including PDFs) ${GEMINI_RETAIL.toFixed(6)} / million input tokens</td></tr>
               <tr className="border-t border-border"><th scope="row" className="p-4 font-medium">Smart escalations</th><td className="p-4 tabular-nums">+${ESCALATION_PRICE_PER_THOUSAND.toFixed(2)} / 1,000</td></tr>
             </tbody>
           </table>
         </div>
-        <p className="text-sm text-muted-foreground">Smart requires paid balance or an active paid subscription. You pay extra only for successful reviews of uncertain answers. For example, 1 million input tokens with 50 Smart escalations cost $0.142.</p>
+        <p className="text-sm text-muted-foreground">Smart and media require paid balance or an active paid subscription. You pay extra only for successful reviews of uncertain answers. For example, 1 million input tokens with 50 Smart escalations cost $0.142.</p>
         <p className="text-xs text-muted-foreground">Output tokens are free. Input usage includes text, labels and instructions. Retries, fallback routing and Smart model tokens add no separate charges. Pay-as-you-go top-ups and optional auto recharge live on the billing page.</p>
       </section>
 

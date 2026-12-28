@@ -8,13 +8,24 @@ export const LIQUID_MODEL = "d1.3";
 export const LIQUID_CONTEXT = 65_536;
 export const LIQUID_NANODOLLARS = 20;
 
+// Gross margin = (retail - provider cost) / retail. Round once per request.
+const MEDIA_COST_PERCENT = 90;
+export const LIQUID_RETAIL = LIQUID_NANODOLLARS / 1000 * 100 / MEDIA_COST_PERCENT;
+export const GEMINI_RETAIL = MEDIA_NANODOLLARS / 1000 * 100 / MEDIA_COST_PERCENT;
+
+function mediaRetail(tokens: number, costPerToken: number) {
+  const cost = BigInt(tokens) * BigInt(costPerToken);
+  const percent = BigInt(MEDIA_COST_PERCENT);
+  return (cost * 100n + percent - 1n) / percent;
+}
+
 export function mediaCharge(tokens: number, model = MEDIA_MODEL) {
   if (model === LIQUID_MODEL) {
     if (!Number.isSafeInteger(tokens) || tokens < 1 || tokens > LIQUID_CONTEXT) throw new Error("Invalid Liquid usage.");
-    return { version: "2026-12-28-d1.3", nanodollars: BigInt(tokens) * BigInt(LIQUID_NANODOLLARS) };
+    return { version: "d1.3-retail-v2", nanodollars: mediaRetail(tokens, LIQUID_NANODOLLARS) };
   }
   if (!Number.isSafeInteger(tokens) || tokens < 1 || tokens > MEDIA_CONTEXT) throw new Error("Invalid media usage.");
-  return { version: "2026-12-26-gemini-decision-2", nanodollars: BigInt(tokens) * BigInt(MEDIA_NANODOLLARS) };
+  return { version: "gemini-decision-2-retail-v2", nanodollars: mediaRetail(tokens, MEDIA_NANODOLLARS) };
 }
 
 export const CLASSIFICATION_PRICING = {

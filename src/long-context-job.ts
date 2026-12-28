@@ -200,7 +200,7 @@ export class LongContextJob implements DurableObject {
       await this.state.storage.setAlarm(Date.now() + JOB_TTL_MS);
       await this.state.storage.put("admission", reservationId);
       const reservation = await authorizeAndReserve(request, this.env, credits, documents as number,
-        { type: "API · Long context job", meteringMode: "tokens", reservationId });
+        { type: "API · Long context job", meteringMode: "tokens", reservationId, requireFunding: "long" });
       if (!reservation) return answer(401, "invalid_api_key", "A workspace API key is required.");
       const job: Job = { id, accountId, agentId: reservation.agentId, reservationId: reservation.id,
         createdAt: Date.now(), status: "open",

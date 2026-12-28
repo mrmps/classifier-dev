@@ -97,6 +97,18 @@ try {
   report.results.push({ name: 'concurrent IPv6 aliases', statuses, providerCalls: calls, spurLookups: lookups });
   const smart = { input: 'Invoice question', labels: ['billing', 'support'], tier: 'SMART' };
   const deniedSmart = [];
+  const beforeAccessChecks = calls;
+  for (const headers of [{}, { authorization: 'Bearer operator-fixture' }]) {
+    const denied = await request('203.0.113.2', smart, '/v1/classify', headers);
+    assert.equal(denied.status, 403);
+    for (const field of ['images', 'media']) {
+      const media = await request('203.0.113.2', { [field]: ['data:image/png;base64,aGVsbG8='] }, '/v1/systemone', headers);
+      assert.equal(media.status, 402);
+      assert.equal((await media.json()).code, 'media_payment_required');
+    }
+  }
+  assert.equal(calls, beforeAccessChecks);
+  report.results.push({ name: 'anonymous and operator Smart and media blocked', providerCalls: calls - beforeAccessChecks });
   const callsBeforeDenied = calls;
   for (const path of ['/v1/classify', '/', '/v1/classify/batch', '/sandbox/classify', '/v1/sandbox/classify']) {
     const response = await request('203.0.113.2', smart, path);

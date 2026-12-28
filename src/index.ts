@@ -1,7 +1,7 @@
 import { classifierLongEnabled, classifierLongResponse, isClassifierLong, CLASSIFIER_LONG, type ClassifierLongEnv } from "./classifier-long";
 import { receiveCheck } from "./uptime";
 import { readStatus, statusHtml, statusText, type StatusSnapshot } from "./status";
-import { mediaResponse, usesHostedMedia, type MediaEnv } from "./media";
+import { isMediaRequest, mediaResponse, usesHostedMedia, type MediaEnv } from "./media";
 import { MEDIA_MODEL } from "./lib/classification-pricing";
 import { imajevResponse, imajevEnabled, isImageRequest, type ImajevEnv } from "./imajev";
 import { jevomniResponse, jevomniEnabled, isJevomniRequest, JEVOMNI_MODEL, type JevomniEnv } from "./jevomni";
@@ -1219,16 +1219,14 @@ async function rememberClassifier(env: Env, fingerprint: string, labels: string[
   await env.STATS.put(catalogKey, "1", { expirationTtl: CLASSIFIER_TTL });
 }
 
-/** Enterprise and operator-agent callers use dedicated unmetered bearer credentials. */
+/** Only enterprise credentials include arranged access to paid inference. */
 async function hasEnterpriseAccess(req: Request, env: Env) {
-  const keys = [env.ENTERPRISE_API_KEY, env.AGENT_API_KEY].filter((key): key is string => !!key);
-  if (!keys.length) return false;
+  if (!env.ENTERPRISE_API_KEY) return false;
   const authorization = req.headers.get("authorization");
   if (!authorization) return false;
   const [scheme, token, extra] = authorization.trim().split(/\s+/);
   if (extra || scheme.toLowerCase() !== "bearer" || !token) return false;
-  const matches = await Promise.all(keys.map((key) => secretEquals(token, key)));
-  return matches.some(Boolean);
+  return secretEquals(token, env.ENTERPRISE_API_KEY);
 }
 
 export function record(env: Env, ctx: ExecutionContext, d: {
@@ -1362,7 +1360,7 @@ const worker = {
           const credential = req.headers.get("authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];
           const operator = !!env.AGENT_API_KEY && !!credential && await secretEquals(credential, env.AGENT_API_KEY);
           let trustedSmart = false;
-          if (req.headers.has("authorization") && (operator || await hasEnterpriseAccess(req, env))) {
+          if (req.headers.has("authorization") && await hasEnterpriseAccess(req, env)) {
             const body = req.method === "POST" ? await req.clone().json().catch(() => undefined) as Record<string, unknown> | undefined : undefined;
             trustedSmart = readTier(req.method === "POST" ? body?.tier : new URL(req.url).searchParams.get("tier")) === "smart";
           }
@@ -1382,7 +1380,9 @@ const worker = {
     const url = new URL(req.url);
     const ip = req.headers.get("cf-connecting-ip") ?? "anon";
     const country = (req as { cf?: { country?: string } }).cf?.country ?? "??";
-    const enterprise = account ? false : await hasEnterpriseAccess(req, env);
+    const partner = !account && await hasEnterpriseAccess(req, env);
+    const operatorToken = req.headers.get("authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];
+    const enterprise = partner || (!account && !!env.AGENT_API_KEY && !!operatorToken && await secretEquals(operatorToken, env.AGENT_API_KEY));
     const client = enterprise ? "enterprise" : "public";
     const agent = agentFamily(req.headers.get("user-agent") ?? "");
     // One meter per request, read once by record(). Never a module global:
@@ -1585,6 +1585,8 @@ const worker = {
           const parsed = execution?.longBody ?? JSON.parse(body ?? "");
           if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) sdkBody = parsed;
         } catch { /* Provider validation handles malformed JSON. */ }
+        if (isMediaRequest(sdkBody) && !execution?.funded && !partner && !execution?.internal)
+          return json({ code: "media_payment_required", error: "Media classification requires a funded workspace key." }, 402);
         if (isClassifierLong(sdkBody)) {
           if (!classifierLongEnabled(env)) return json({ code: "classifier_long_unavailable", error: "Classifier Long is not enabled." }, 503);
           if (!account || !execution?.funded || !execution.longBody)
@@ -2171,7 +2173,7 @@ const worker = {
     const quotaOwner = account ? `account:${account.id}` : ip;
     const quotaScope = account ? "per account" : "per IP";
     const paid = (account?.multiplier ?? 1) > 1;
-    const smartEligible = execution?.funded || enterprise || execution?.internal;
+    const smartEligible = execution?.funded || partner || execution?.internal;
 
     // ---- gather params from either shape -----------------------------------
     let inputs: string[] = [];
@@ -2364,7 +2366,7 @@ const worker = {
     longContext = selectedModel === "jev" && longest > MAX_CHARS;
     const chunklayaReady = env.CHUNKLAYA_ENABLED === "true" && !!jevKeys(env)?.chunklaya;
     if (longContext) {
-      if (!execution?.funded && !enterprise && !execution?.internal)
+      if (!execution?.funded && !partner && !execution?.internal)
         return fail("Long-context classification requires a funded workspace. Add funds or choose a paid plan at https://classifier.dev/pricing", 402, "long_context_payment_required");
       if (inputs.length > LONG_CONTEXT_MAX_INPUTS)
         return fail(`Long context accepts at most ${LONG_CONTEXT_MAX_INPUTS} inputs per request`, 400, "too_many_inputs");

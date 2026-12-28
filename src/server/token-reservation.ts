@@ -1,6 +1,7 @@
 import { LIQUID_CONTEXT, LIQUID_MODEL, MEDIA_MODEL, MEDIA_CONTEXT } from "../lib/classification-pricing";
 import { AppError, type AppDatabase } from "./db";
 import { JEV_ACCOUNT_MODEL, type ModelTokenUsage } from "../cost";
+import { FUNDED_BALANCE_SQL } from "./usage";
 import type { TokenRateCard } from "./token-pricing";
 
 /** Provider context limits, not token estimates. Unknown models cannot spend. */
@@ -29,10 +30,10 @@ export function providerCallBound(card: TokenRateCard, provider: ModelTokenUsage
 }
 
 /** Atomic extension: account row lock serializes simultaneous keys/requests. */
-export async function extendTokenReservation(db: AppDatabase, requestId: string, credits: number): Promise<void> {
+export async function extendTokenReservation(db: AppDatabase, requestId: string, credits: number, requireFunding = false): Promise<void> {
   if (!Number.isSafeInteger(credits) || credits < 0) throw new AppError(400, "Invalid reservation extension.");
   const result = await db.prepare(`WITH locked AS (
-    SELECT a.id,a.balance,a.paid_balance FROM app_accounts a
+    SELECT a.id,${requireFunding ? FUNDED_BALANCE_SQL : "a.balance"} AS balance,a.paid_balance FROM app_accounts a
     JOIN app_usage u ON u.account_id=a.id WHERE u.id=? AND NOT a.billing_hold FOR UPDATE OF a
   ), held AS (
     UPDATE app_usage u SET reserved_credits=COALESCE(u.reserved_credits,u.credits)+?,

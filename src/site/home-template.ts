@@ -5,7 +5,7 @@ export const HOME_TEMPLATE = String.raw`<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>classifier.dev, zero-shot classification over plain HTTP</title>
-<meta name="description" content="Zero-shot classification over plain HTTP. Free for agents, with no key or account.">
+<meta name="description" content="Zero-shot classification over plain HTTP. Fast text classification is free for agents without a key or account.">
 <link rel="preload" href="/site/fonts/biz-udpmincho-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/site/fonts/funnel-sans-400.woff2" as="font" type="font/woff2" crossorigin>
 
@@ -14,7 +14,7 @@ export const HOME_TEMPLATE = String.raw`<!doctype html>
 <link rel="manifest" href="/site/site.webmanifest">
 <meta property="og:type" content="website">
 <meta property="og:title" content="classifier.dev">
-<meta property="og:description" content="Zero-shot classification over plain HTTP. Free for agents, with no key or account.">
+<meta property="og:description" content="Zero-shot classification over plain HTTP. Fast text classification is free for agents without a key or account.">
 <meta property="og:image" content="https://classifier.dev/site/public/brand/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -90,7 +90,7 @@ export const HOME_TEMPLATE = String.raw`<!doctype html>
     <div class="hero__head">
       <a class="announce" href="/developers" data-load><span class="announce__tag">New</span><span>Classify images, audio, video and PDFs</span></a>
       <h1 class="t-hero hero__title" id="hero-title" data-words>Fast, zero-&#8288;shot, multimodal classification</h1>
-      <p class="t-lede hero__lede" data-load>Name your labels, send text, images, audio or video, and get one of your labels back with a confidence. Free for agents, with no key or account.</p>
+      <p class="t-lede hero__lede" data-load>Name your labels, send text, images, audio or video, and get one of your labels back with a confidence. Fast text classification is free for agents without a key or account.</p>
       <div class="hero__ctas" data-load>
         <div class="split-btn split-btn--ink" data-split>
           <button type="button" class="split-btn__main" data-copy-prompt>
@@ -610,7 +610,7 @@ print(res.json()["results"])</pre>
       <div class="usage__side">
         <span class="side-ico"><svg class="i" aria-hidden="true"><use href="#i-gauge"/></svg></span>
         <h3 class="cell__title">Usage</h3>
-        <p class="cell__body">Liquid image and audio requests cost $0.02 and Gemini media requests cost <data value="rate.media">$0.10</data> per million input tokens on every plan. Included usage is spent first.</p>
+        <p class="cell__body">Media requires a funded workspace. Per million input tokens, Liquid costs <data value="rate.liquid">$0.022222</data> and Gemini costs <data value="rate.media">$0.111111</data>.</p>
         <p class="usage__foot">Output tokens are free. Top-ups never expire and range from <data value="topup.min">$5</data> to <data value="topup.max">$1,000</data>.</p>
       </div>
       <div class="cells rates">
@@ -708,7 +708,7 @@ print(res.json()["answers"]["verified"])</pre>
     </div>
     <div class="faq__list" data-rise>
       <div class="qa is-open"><h3><button class="qa__q" aria-expanded="true" aria-controls="qa1" id="qq1"><span>Do I need an API key?</span><i class="qa__icon" aria-hidden="true"></i></button></h3>
-        <div class="qa__a" id="qa1" role="region" aria-labelledby="qq1"><div><p>No. Free use works without a key or an account and is limited per IP: <data value="free.fast.rpm">3,000</data> classifications a minute and <data value="free.fast.daily">20,000</data> a day in Fast mode. Smart and Classifier Long require a workspace key with paid credits or an active paid subscription. Signup credit alone does not qualify. Create a workspace when you want shared usage, billing and API keys for your team or agents.</p></div></div></div>
+        <div class="qa__a" id="qa1" role="region" aria-labelledby="qq1"><div><p>No. Free use works without a key or an account and is limited per IP: <data value="free.fast.rpm">3,000</data> classifications a minute and <data value="free.fast.daily">20,000</data> a day in Fast mode. Smart, media, URL scraping and Classifier Long require a workspace key with paid credits or an active paid subscription. Signup credit alone does not qualify. Create a workspace when you want shared usage, billing and API keys for your team or agents.</p></div></div></div>
       <div class="qa"><h3><button class="qa__q" aria-expanded="false" aria-controls="qa2" id="qq2"><span>What happens to the text I send?</span><i class="qa__icon" aria-hidden="true"></i></button></h3>
         <div class="qa__a" id="qa2" role="region" aria-labelledby="qq2"><div><p>By default, request text, labels, instructions and results are kept for model training and operator review until they're deleted. Send share_data: false with each request to opt out; the playground on this page always does. Media and Classifier Long requests are never kept for training, and caller IPs are never stored.</p></div></div></div>
       <div class="qa"><h3><button class="qa__q" aria-expanded="false" aria-controls="qa3" id="qq3"><span>Can it come up with the labels for me?</span><i class="qa__icon" aria-hidden="true"></i></button></h3>
@@ -732,7 +732,7 @@ print(res.json()["answers"]["verified"])</pre>
   <div class="rail">
     <div class="close__head">
       <h2 class="t-title" id="close-title" data-words>Start classifying</h2>
-      <p class="t-body close__sub">Free for agents, with no key or account.</p>
+      <p class="t-body close__sub">Fast text classification is free for agents without a key or account.</p>
     </div>
     <div class="close__ctas">
       <div class="split-btn split-btn--ink" data-split>

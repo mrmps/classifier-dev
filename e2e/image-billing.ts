@@ -68,6 +68,14 @@ try {
     await pg.exec(await readFile(new URL(name, directory), "utf8"));
   await provisionTestAccount(new Request("http://localhost/auth/demo"), env);
   key = String((await performAction("local-demo", { type: "enroll", client: "Codex" }, env)).secret);
+  Object.assign(env, { SPONSORED_CLASSIFICATION_WORKSPACE_ID: "local-demo" });
+  for (const request of [body, { ...body, model: "gemini-decision-2" }]) {
+    const denied = await send(request);
+    assert.equal(denied.response.status, 402);
+    assert.equal(denied.result.code, "media_payment_required");
+    assert.equal(denied.row, null);
+  }
+  assert.equal(calls, 0);
   await db.prepare("UPDATE app_accounts SET paid_balance=balance WHERE id='local-demo'").run();
   const success = await send(body, key, "image-once");
   assert.equal(success.response.status, 200);
@@ -110,6 +118,7 @@ try {
   let releaseQuota: ((value: Response) => void) | undefined;
   const originalFetch = globalThis.fetch;
   env.GEMINI_DECISION_API_KEY = "test-decision-key";
+  await db.prepare("UPDATE app_accounts SET balance=500000,paid_balance=100000 WHERE id='local-demo'").run();
   let invalid = false;
   let received = 0;
   globalThis.fetch = (async (url: string, init: RequestInit) => {
@@ -134,9 +143,12 @@ try {
     }))]) {
       const media = await send(payload);
       assert.equal(media.response.status, 200);
+      const debit = await db.prepare("SELECT paid_credits=credits AND credits>0 AS paid FROM app_usage WHERE id=?")
+        .bind(media.response.headers.get("x-request-id")).first();
+      assert.equal(debit?.paid, true);
       assert.equal(media.result.model, "gemini-decision-2");
-      assert.equal(media.response.headers.get("x-usage-cost-usd"), "0.000113800");
-      assert.deepEqual(media.row, { status: "completed", nano: "113800", tokens: 1138 });
+      assert.equal(media.response.headers.get("x-usage-cost-usd"), "0.000126445");
+      assert.deepEqual(media.row, { status: "completed", nano: "126445", tokens: 1138 });
     }
     assert.deepEqual(events.slice(-3).map(event => event.blobs[11]), ["image", "audio", "video"]);
     assert.equal((await send({ ...body, images: ["https://example.com/image"] })).response.status, 400);
@@ -190,7 +202,7 @@ try {
       const result = await send({ state, media: ["data:" + mime + ";base64,aGVsbG8="],
         questions: { subject: { type: "noul", instructions: "Is it present?" } } });
       assert.equal(result.result.model, model);
-      assert.deepEqual(result.row, { status: "completed", nano: model === "d1.3" ? "6000" : "30000", tokens: 300 });
+      assert.deepEqual(result.row, { status: "completed", nano: model === "d1.3" ? "6667" : "33334", tokens: 300 });
     }
     assert.deepEqual(routes, ["images", "audio", "audio", "audio", "video", "document"]);
   } finally {

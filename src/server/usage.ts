@@ -1,7 +1,9 @@
 import { AppError, hashToken, now, parseCreditInteger, type AppEnv } from "./db";
 import { SMART_PAYMENT_MESSAGE, SpendingError } from "../spending/policy";
 
-export const FUNDED_WORKSPACE_SQL = "(paid_balance>0 OR (billing_plan IN ('pro','max','scale') AND reset_at::timestamptz>now()))";
+export const ACTIVE_PLAN_SQL = "COALESCE(billing_plan IN ('pro','max','scale') AND reset_at::timestamptz>now(), FALSE)";
+export const FUNDED_BALANCE_SQL = `(CASE WHEN ${ACTIVE_PLAN_SQL} THEN balance ELSE paid_balance END)`;
+export const FUNDED_WORKSPACE_SQL = `(paid_balance>0 OR ${ACTIVE_PLAN_SQL})`;
 export interface Reservation {
   id: string;
   accountId: string;
@@ -15,7 +17,7 @@ export async function authorizeAndReserve(
   env: AppEnv,
   cost: number,
   itemCount = cost,
-  metadata?: { type?: string; meteringMode?: "credits" | "tokens"; reservationId?: string; requireFunding?: boolean },
+  metadata?: { type?: string; meteringMode?: "credits" | "tokens"; reservationId?: string; requireFunding?: "smart" | "market" | "long" },
 ): Promise<Reservation | null> {
   const token =
     request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "";
@@ -60,10 +62,11 @@ export async function authorizeAndReserve(
     if (prior) return prior;
     // Debit only the row inserted by this statement, never an earlier hold
     // that committed after the recovery read (including a lost HTTP reply).
+    const available = metadata.requireFunding ? FUNDED_BALANCE_SQL : "balance";
     const admitted = await env.APP_DB.batch([env.APP_DB.prepare(`WITH admitted AS (
       INSERT INTO app_usage(id,account_id,agent_id,items,credits,status,created_at,paid_credits,usage_type,metering_mode)
-      SELECT ?,?,?,?,?, 'pending', ?,GREATEST(0,?-(balance-paid_balance)),?,?
-      FROM app_accounts WHERE id=? AND balance>=? AND NOT billing_hold
+      SELECT ?,?,?,?,?, 'pending', ?,GREATEST(0,?-(${available}-paid_balance)),?,?
+      FROM app_accounts WHERE id=? AND ${available}>=? AND NOT billing_hold
         AND EXISTS(SELECT 1 FROM app_agents WHERE id=? AND account_id=? AND status IN ('pending','connected'))
       ON CONFLICT(id) DO NOTHING RETURNING id,paid_credits
     ), account_debit AS (
@@ -114,6 +117,7 @@ export async function authorizeAndReserve(
     if (metadata?.requireFunding) {
       const account = await env.APP_DB.prepare(`SELECT ${FUNDED_WORKSPACE_SQL} AS funded FROM app_accounts WHERE id=?`)
         .bind(agent.account_id).first<{ funded: boolean }>();
+      if (!account?.funded && metadata.requireFunding === "market") throw new AppError(402, "Market requires a funded workspace key.");
       if (!account?.funded) throw new SpendingError(403, "smart_requires_paid", SMART_PAYMENT_MESSAGE);
     }
     throw new AppError(403, "Credential is paused or revoked, or the workspace balance is too low.");

@@ -3,7 +3,7 @@ import { SCRAPE_PRICE } from "./scrape";
 import { traceBenchmark, traceIntro } from "./trace-benchmark";
 import { vsJevText } from "./vsjev";
 import { roadmapDoc } from "./newsletter";
-import { MEDIA_NANODOLLARS, CLASSIFIER_LONG_MAX_QUESTIONS, CLASSIFIER_LONG_PRICE_USD, INPUT_PRICE_PER_MILLION, LONG_CONTEXT_PRICING } from "./lib/classification-pricing";
+import { GEMINI_RETAIL, LIQUID_RETAIL, CLASSIFIER_LONG_MAX_QUESTIONS, CLASSIFIER_LONG_PRICE_USD, INPUT_PRICE_PER_MILLION, LONG_CONTEXT_PRICING } from "./lib/classification-pricing";
 import { LONG_CONTEXT_JOB_MAX_TOKENS } from "./long-context";
 
 export const SPENDING_LIMITS = `SPENDING LIMITS
@@ -194,7 +194,7 @@ TRACE LIMITS AND COST
 
   Each successful text window or call to combine answers costs $${CLASSIFIER_LONG_PRICE_USD}.
   The example costs $${(3 * CLASSIFIER_LONG_PRICE_USD).toFixed(3)} for three calls. Gemini Decision 2 media calls
-  cost $${(MEDIA_NANODOLLARS / 1000).toFixed(2)} per million input tokens. \`usage.calls\` counts successful
+  cost $${GEMINI_RETAIL.toFixed(6)} per million input tokens. \`usage.calls\` counts successful
   calls across models. A later error leaves earlier charges in place.
   Back off on HTTP 429 and allow for repeat charges before retrying.
   Trace inputs are excluded from training.
@@ -338,6 +338,7 @@ https://classifier.dev/benchmark#agent-traces
 
 IMAGE CLASSIFICATION
 
+  Media requires a workspace key with paid credits or an active paid plan.
   Omit model on POST /v1/systemone for automatic routing. Liquid d1.3 handles
   JPEG, PNG, WebP and WAV, MP3, FLAC or OGG audio within its 65,536-token limit.
   Gemini Decision 2 handles video, PDFs, other supported formats and inputs
@@ -399,11 +400,11 @@ AUDIO AND VIDEO
   and return its model name. Use confidence for review thresholds. Gemini
   does not provide the old image model's abstained or unknown_probability.
 
-  Workspace billing per million input tokens is $0.02 for Liquid and
-  $${(MEDIA_NANODOLLARS / 1000).toFixed(2)} for Gemini. The rate covers the file,
+  Workspace billing per million input tokens is approximately
+  $${LIQUID_RETAIL.toFixed(6)} for Liquid and $${GEMINI_RETAIL.toFixed(6)} for Gemini.
+  Charges round up once per request to the nearest billionth of a dollar. The rate covers the file,
   state and questions. Output is free. We exclude media requests from training
-  even when share_data is true. Free media requests have a $0.03 provider
-  cost ceiling and share the standard daily limits.
+  even when share_data is true.
 
 LAYA AND KEV
 

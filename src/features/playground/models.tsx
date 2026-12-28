@@ -9,8 +9,8 @@ import {
   CLASSIFIER_LONG_PRICE_USD,
   ESCALATION_PRICE_PER_THOUSAND,
   INPUT_PRICE_PER_MILLION,
-  LIQUID_NANODOLLARS,
-  MEDIA_NANODOLLARS,
+  LIQUID_RETAIL,
+  GEMINI_RETAIL,
 } from "@/lib/classification-pricing";
 
 const tools = [
@@ -31,8 +31,8 @@ const tools = [
   },
   {
     name: "Media decisions", value: "gemini-decision-2", parameter: "model", inputs: "Image, audio, video, PDF", endpoint: "systemone",
-    description: "Ask typed questions about an attachment. Automatic routing uses Liquid for eligible image and audio inputs and Gemini for other supported media.",
-    price: `$${LIQUID_NANODOLLARS / 1000} per million Liquid input tokens · $${MEDIA_NANODOLLARS / 1000} per million Gemini input tokens`, docs: "/developers",
+    description: "Ask typed questions about an attachment with a funded workspace. Automatic routing uses Liquid for eligible image and audio inputs and Gemini for other supported media.",
+    price: `$${LIQUID_RETAIL.toFixed(6)} per million Liquid input tokens · $${GEMINI_RETAIL.toFixed(6)} per million Gemini input tokens`, docs: "/developers",
   },
   {
     name: "Classifier Long", value: "classifier-long", parameter: "model", inputs: "Long text and structured data", endpoint: "systemone",

@@ -7,7 +7,7 @@ import { classificationPricing, withResponsePricing } from "../classification-us
 import worker, { type Env } from "../index";
 import { newMeter } from "../cost";
 import { AppError, hashToken, now, type AppEnv } from "../server/db";
-import { usesHostedMedia } from "../media";
+import { isMediaRequest, usesHostedMedia } from "../media";
 import { MEDIA_CONTEXT, mediaCharge, CLASSIFIER_LONG_CHARGE, classificationCharge, classificationInputTokens, longContextCharge } from "../lib/classification-pricing";
 import { isLongContextRequest, longContextInputTokens, LongContextError, LONG_CONTEXT_MAX_INPUTS, LONG_CONTEXT_MAX_DECISIONS, LONG_CONTEXT_MAX_TOKENS } from "../long-context";
 import { refundTokenReservation, settleTokenReservation } from "../server/token-ledger";
@@ -18,7 +18,7 @@ import { writeAccountAnalytics } from "../server/analytics/write";
 import { maybeAutoTopUp } from "../server/auto-top-up";
 import { CREDITS_PER_DOLLAR, rateLimitMultiplier } from "../lib/billing";
 import { typeSafeDecisionCount, unsupportedSystemOneInput } from "../typesafe-compat";
-import { FUNDED_WORKSPACE_SQL } from "../server/usage";
+import { FUNDED_BALANCE_SQL, FUNDED_WORKSPACE_SQL } from "../server/usage";
 import { readTier } from "../query";
 
 export async function spendingClassification(request: Request, env: AppEnv & Partial<Env>, source: "API" | "MCP", ctx: ExecutionContext): Promise<Response> {
@@ -92,7 +92,9 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
       contextTokens = count;
     }
     const media = systemOne && usesHostedMedia(body, env);
-    const trial = body.model === "laya" || body.model === "kev" || body.model === "chunklaya";
+    const paidMedia = systemOne && isMediaRequest(body);
+    const requiresFunding = smart || longContext || classifierLong || !!scrape || paidMedia;
+    const trial = !systemOne && (body.model === "laya" || body.model === "kev" || body.model === "chunklaya");
     const quotedCharge = media ? mediaCharge(MEDIA_CONTEXT) : classifierLong ? CLASSIFIER_LONG_CHARGE
       : contextTokens !== undefined ? longContextCharge(contextTokens)
       : classificationCharge(trial ? 0 : 65536 * decisions, smart ? decisions : 0);
@@ -104,7 +106,8 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
     const reserveStarted = Date.now();
     const result = await env.APP_DB.prepare(`WITH owner AS (
       SELECT a.id,a.balance,a.paid_balance,a.billing_plan,${FUNDED_WORKSPACE_SQL} AS funded,k.id AS agent_id,
-        COALESCE(a.id=?::text,FALSE) AS sponsored
+        COALESCE(a.id=?::text,FALSE) AS sponsored,
+        CASE WHEN ?::boolean THEN ${FUNDED_BALANCE_SQL} ELSE balance END AS available
       FROM app_accounts a JOIN app_agents k ON k.account_id=a.id
       WHERE k.token_hash=? AND k.status IN ('pending','connected') AND NOT a.billing_hold FOR UPDATE OF a
     ), admission AS (
@@ -114,8 +117,8 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
     ), held AS (
       INSERT INTO app_usage(id,account_id,agent_id,items,credits,status,created_at,paid_credits,usage_type,metering_mode,idempotency_key,classifications)
       SELECT ?,id,agent_id,?,?::bigint,'pending',?,
-        GREATEST(0,?::bigint-(balance+internal_credits-paid_balance)),?,'tokens',?,?
-      FROM admission WHERE sponsored OR (balance>0 AND ((funded AND NOT ?::boolean) OR balance>=?) AND (NOT ?::boolean OR funded))
+        GREATEST(0,?::bigint-(available+internal_credits-paid_balance)),?,'tokens',?,?
+      FROM admission WHERE sponsored OR (balance>0 AND ((funded AND NOT ?::boolean) OR available>=?) AND (NOT ?::boolean OR funded))
       ON CONFLICT DO NOTHING RETURNING *
     ), credited AS (
       INSERT INTO app_transactions(id,account_id,idempotency_key,kind,amount_cents,credits,created_at)
@@ -128,9 +131,9 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
       UPDATE app_agents a SET used=a.used+h.credits FROM held h,debited d WHERE a.id=h.agent_id AND d.id=h.account_id RETURNING a.id
     ) SELECT h.account_id,h.agent_id,h.credits,(o.funded OR o.sponsored) AS funded,o.billing_plan
       FROM held h JOIN admission o ON o.id=h.account_id JOIN agent k ON k.id=h.agent_id`)
-      .bind(tier === "fast" ? env.SPONSORED_CLASSIFICATION_WORKSPACE_ID || null : null, keyHash, quote, CREDITS_PER_DOLLAR, quote,
+      .bind(tier === "fast" && !requiresFunding ? env.SPONSORED_CLASSIFICATION_WORKSPACE_ID || null : null, requiresFunding, keyHash, quote, CREDITS_PER_DOLLAR, quote,
         id, items, quote, now(), quote, `${source} · ${scrape ? "URL classification" : "Classification"}`, idempotencyHash, decisions,
-        classifierLong || !!scrape, quote, smart || longContext || classifierLong || !!scrape)
+        classifierLong || !!scrape, quote, requiresFunding)
       .first<{ account_id: string; agent_id: string; credits: number; funded: boolean; billing_plan: string }>();
     if (!result) {
       const reason = await env.APP_DB.prepare(`SELECT k.status,a.billing_hold,
@@ -141,6 +144,7 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
       if (!reason) throw new SpendingError(401, "invalid_api_key", "This workspace API key is not valid.");
       if (!["pending", "connected"].includes(reason.status)) throw new SpendingError(403, "inactive_api_key", "This workspace API key is paused or revoked.");
       if (reason.request_id) throw new SpendingError(409, "duplicate_request", "This workspace already admitted the idempotency key.", { requestId: reason.request_id });
+      if (paidMedia && !reason.funded) throw new SpendingError(402, "media_payment_required", "Media classification requires paid credits or an active paid subscription.");
       if (smart && !reason.funded) throw new SpendingError(403, "smart_requires_paid", SMART_PAYMENT_MESSAGE);
       if (scrape && !reason.funded) throw new SpendingError(402, "scrape_payment_required", "URL scraping requires paid credits or an active paid subscription.");
       if ((longContext || classifierLong) && !reason.funded) throw new SpendingError(402, "long_context_payment_required", "Long context requires a funded workspace: add paid credits or use an active paid subscription. Signup credit alone does not qualify.");

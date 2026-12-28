@@ -1,9 +1,15 @@
+import { isImageRequest } from "./imajev";
+import { isJevomniRequest } from "./jevomni";
 import { addTokens, type Meter } from "./cost";
 import { LIQUID_CONTEXT, LIQUID_MODEL, LIQUID_NANODOLLARS, MEDIA_MODEL, MEDIA_CONTEXT, MEDIA_NANODOLLARS } from "./lib/classification-pricing";
 import { providerFetch } from "./spending/permit";
 import { SpendingError } from "./spending/policy";
 
 export interface MediaEnv { GEMINI_DECISION_API_KEY?: string; LIQUID_API_KEY?: string }
+
+export function isMediaRequest(body: Record<string, unknown> | undefined) {
+  return body?.media != null || body?.model === MEDIA_MODEL || isImageRequest(body) || isJevomniRequest(body);
+}
 
 export function usesHostedMedia(body: Record<string, unknown> | undefined, env: MediaEnv) {
   return body?.model === MEDIA_MODEL || (!!env.GEMINI_DECISION_API_KEY && (body?.media != null || body?.images != null));

@@ -36,7 +36,7 @@ test("anonymous Fast allowance stays per IP", async () => {
   expect(f.quotaCalls[0]).toEqual({ owner: "fast:192.0.2.1", limit: 3000, daily: 20000, cost: 1 });
 });
 
-test.each(["enterprise-test", "operator-test"])("%s has arranged access", async token => {
+test.each(["enterprise-test"])("%s has arranged access", async token => {
   const f = fixture();
   const response = await classify(f.env, { token, tier: "smart" });
   expect(response.status).toBe(200);

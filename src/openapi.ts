@@ -716,7 +716,7 @@ export const OPENAPI = {
         summary: "Classify text, images, audio or video with typed System One answers.",
         description:
           "Wire-compatible with TypeSafe's POST /v1/systemone. The official JavaScript and Python SDKs work unchanged when their base URL is https://classifier.dev. " +
-          "Use any non-empty placeholder API key for anonymous per-IP limits, or a classifier_agent_ workspace key to use workspace quota, credits and usage history. Free workspaces have the public ceilings; Pro raises them 10x and Scale 100x. " +
+          "Use any non-empty placeholder API key for anonymous Fast text classification, or a classifier_agent_ workspace key to use workspace quota, credits and usage history. Free workspaces have the public ceilings; Pro raises them 10x and Scale 100x. " +
           `Use classifier-long with a funded workspace for 1 to ${CLASSIFIER_LONG_MAX_QUESTIONS} questions about a trace or document, up to 16 MiB of JSON. Each successful request costs $${CLASSIFIER_LONG_PRICE_USD}. See https://classifier.dev/docs#classifier-long. ` +
           "classifier.dev never forwards caller credentials to TypeSafe. Choice, Noul, Score, structured state, model aliases, usage, validation errors and request IDs retain TypeSafe's shapes. Quota is counted by named questions, not requests. Omit model for automatic media routing or pin gemini-decision-2. Media requests are excluded from training. TypeSafe reference: https://docs.typesafe.ai/.",
         tags: ["classify"],
@@ -734,7 +734,7 @@ export const OPENAPI = {
             content: { "application/json": { schema: { $ref: "#/components/schemas/TypeSafeValidationError" } } },
           },
           "401": { description: "The supplied classifier_agent_ workspace key is invalid or revoked.", content: { "application/json": { schema: { type: "object" } } } },
-          "402": { description: "Classifier Long requires a funded workspace. The workspace must cover the reservation before the provider is called.", content: { "application/json": { schema: { type: "object" } } } },
+          "402": { description: "Media and Classifier Long require a funded workspace. The workspace must cover the reservation before the provider is called.", content: { "application/json": { schema: { type: "object" } } } },
           "403": { description: "The workspace key is inactive or the workspace cannot authorize usage.", content: { "application/json": { schema: { type: "object" } } } },
           "413": { description: "The request body exceeds 16 MiB for classifier-long or 1 MB for other models.", content: { "application/json": { schema: { type: "object" } } } },
           "400": { description: "Unsupported model (bad_model), Smart tier on System One (bad_tier), invalid inline image (bad_image), or disabled image serving (images_unsupported).", content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } },

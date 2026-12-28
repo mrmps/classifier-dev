@@ -1,4 +1,5 @@
 import { isMonitorKey } from "../secrets";
+import { isMediaRequest } from "../media";
 import { imajevEnabled } from "../imajev";
 import { withResponsePricing } from "../classification-usage";
 import { spendingClassification } from "./spending-classification";
@@ -49,7 +50,10 @@ export async function accountClassification(request: Request, env: AppEnv & Part
   let tier: TierName = "fast";
   if (typeSafe) {
     try {
-      const unsupported = unsupportedSystemOneInput(JSON.parse(text), !!env.GEMINI_DECISION_API_KEY || imajevEnabled(env));
+      const parsed = JSON.parse(text);
+      if (isMediaRequest(parsed)) return spendingClassification(
+        new Request(request.url, { method: "POST", headers: request.headers, body: text }), env, source, ctx);
+      const unsupported = unsupportedSystemOneInput(parsed, !!env.GEMINI_DECISION_API_KEY || imajevEnabled(env));
       if (unsupported) return Response.json(unsupported, { status: 400 });
     } catch { /* TypeSafe owns validation of malformed requests. */ }
     itemCount = typeSafeDecisionCount(text);
@@ -71,7 +75,7 @@ export async function accountClassification(request: Request, env: AppEnv & Part
   let reservation;
   try {
     reservation = await authorizeAndReserve(request, env, 0, itemCount, {
-      type: `${source} · ${usageType}`, meteringMode: "tokens", requireFunding: tier === "smart",
+      type: `${source} · ${usageType}`, meteringMode: "tokens", requireFunding: tier === "smart" ? "smart" : undefined,
     });
   } catch (error) {
     if (error instanceof SpendingError) return errorResponse(error);
@@ -84,7 +88,7 @@ export async function accountClassification(request: Request, env: AppEnv & Part
   meter.beforeCall = (provider, model, maxOutput) => {
     const admission = reservationQueue.then(async () => {
       if (admissionError) throw admissionError;
-      try { await extendTokenReservation(env.APP_DB, reservation.id, providerCallBound(card, provider, model, maxOutput)); }
+      try { await extendTokenReservation(env.APP_DB, reservation.id, providerCallBound(card, provider, model, maxOutput), tier === "smart"); }
       catch (error) {
         admissionError = error instanceof AppError ? error : new AppError(503, "Credit reservation is temporarily unavailable.");
         throw admissionError;

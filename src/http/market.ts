@@ -161,7 +161,7 @@ export async function accountMarket(request: Request, env: MarketEnv, _ctx: Exec
   }
 
   const reservation = await authorizeAndReserve(request, env, 0, marketRequest.population, {
-    type: "API · Market", meteringMode: "tokens",
+    type: "API · Market", meteringMode: "tokens", requireFunding: "market",
   });
   if (!reservation) throw new AppError(401, "Missing account credential.");
 
@@ -171,7 +171,7 @@ export async function accountMarket(request: Request, env: MarketEnv, _ctx: Exec
   meter.beforeCall = (provider, model, maxOutput) => {
     const admission = reservationQueue.then(async () => {
       if (admissionError) throw admissionError;
-      try { await extendTokenReservation(env.APP_DB, reservation.id, providerCallBound(card, provider, model, maxOutput)); }
+      try { await extendTokenReservation(env.APP_DB, reservation.id, providerCallBound(card, provider, model, maxOutput), true); }
       catch (error) {
         admissionError = error instanceof AppError ? error : new AppError(503, "Credit reservation is temporarily unavailable.");
         throw admissionError;
