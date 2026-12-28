@@ -1146,6 +1146,12 @@ WORKSPACES, API KEYS AND ACTIVITY
   The result remains until that expiry;
   aggregate usage records follow normal workspace retention rules.
 
+  Dashboard batch files and results are stored privately for up to 24 hours
+  from upload. Workspace owners and admins can download them, and can delete
+  input files after any active batch ends. Batch content is excluded from
+  classifier.dev training collection. Usage records follow normal workspace
+  retention rules.
+
   Ask ${SITE.email} about access to or deletion of your account data.
 
 

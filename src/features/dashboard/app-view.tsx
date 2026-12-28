@@ -31,6 +31,7 @@ import {
   NativeSettingsRow,
   SettingRow,
 } from "../../components/shared/settings-section-primitives";
+const BatchPage = lazy(() => import("../batches/batches"));
 const Models = lazy(() => import("../playground/models"));
 const Playground = lazy(() => import("../playground/playground"));
 
@@ -157,6 +158,10 @@ export function DashboardView({
           />
         ) : pathname.startsWith("/app/examples") ? (
           <ExamplePage slug={pathname.split("/")[3]} navigate={navigate} />
+        ) : pathname === "/app/batches" || pathname === "/app/files" ? (
+          <Suspense fallback={<PageHeader title={pathname === "/app/files" ? "Files" : "Batches"} description="Loading…" />}>
+            <BatchPage key={pathname} snapshot={snapshot} filesView={pathname === "/app/files"} navigate={navigate} />
+          </Suspense>
         ) : pathname === "/app/models" || pathname === "/app/playground" ? (
           <Suspense fallback={<PageHeader
             title={pathname === "/app/models" ? "Models" : "Playground"}

@@ -125,6 +125,7 @@ export function neonDatabase(databaseUrl: string): AppDatabase {
 
 export interface AppEnv extends AccountAnalyticsEnv {
   APP_DB: AppDatabase;
+  DASHBOARD_BATCHES?: DurableObjectNamespace;
   DATABASE_URL?: string;
   API_KEY_ENCRYPTION_KEY?: string;
   BILLING_SIGNING_KEY?: string;
