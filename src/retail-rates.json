@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-26-gemini-decision-2",
+  "version": "2026-12-28-media",
   "models": [
     {
       "provider": "typesafe",
@@ -91,6 +91,13 @@
       "inputUsdPerMillion": "0.042",
       "outputUsdPerMillion": "0",
       "cachedInputUsdPerMillion": "0.042"
+    },
+    {
+      "provider": "liquid",
+      "model": "d1.3",
+      "inputUsdPerMillion": "0.020",
+      "outputUsdPerMillion": "0",
+      "cachedInputUsdPerMillion": "0.020"
     },
     {
       "provider": "google",

@@ -25,7 +25,7 @@ histogram.
 
 ## Classify a directory
 
-Set `CLASSIFY_API_KEY` to your workspace key. Give Gemini Decision 2 between
+Set `CLASSIFY_API_KEY` to your workspace key. Give the classifier between
 2 and 255 labels and, optionally, a question.
 
     classify wolf,bear,bison,bird,other --dir recordings -i "Which animal can you see or hear?" --json > labels.jsonl
@@ -42,7 +42,7 @@ The client retries transport failures up to twice with the same idempotency
 key. If the service already admitted the upload, a duplicate request error
 can occur instead of a second charge.
 
-- JPEG, PNG, WebP, GIF, WAV, MP3, M4A, AAC, OGG, Opus, FLAC, MP4 and WebM
+- PDF, JPEG, PNG, WebP, GIF, WAV, MP3, M4A, AAC, OGG, Opus, FLAC, MP4 and WebM
   up to 665,000 bytes upload as-is, including any embedded metadata.
 - Install FFmpeg with ffprobe for BMP, MOV, MKV, AVI, AIF/AIFF, larger files
   and segmentation. Allow temporary disk space for a private copy of each

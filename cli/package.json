@@ -1,6 +1,6 @@
 {
   "name": "classifier-dev",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Classify text, images, audio and video with classifier.dev from Node or the command line.",
   "keywords": [
     "classify",

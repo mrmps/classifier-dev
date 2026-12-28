@@ -1,4 +1,4 @@
-"""Directory discovery and size-limited Gemini Decision 2 inputs."""
+"""Directory discovery and size-limited media inputs."""
 from __future__ import annotations
 
 import base64
@@ -14,6 +14,7 @@ from typing import BinaryIO, Generator, Optional
 # Leave room for the data URL header, base64 expansion, question and labels.
 _MAX_BYTES = 665_000
 _MIME = {
+    ".pdf": "application/pdf",
     ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
     ".png": "image/png", ".gif": "image/gif", ".bmp": "image/bmp",
     ".wav": "audio/wav", ".mp3": "audio/mpeg", ".m4a": "audio/mp4",
@@ -119,8 +120,8 @@ def _convert(path: Path, kind: str, out: Path) -> Path:
         if kind == "audio":
             if kbps < 24:
                 raise ValueError("Audio too long")
-            target = out / "clip.m4a"
-            options = ["-map", "0:a:0", "-ac", "1", "-c:a", "aac", "-b:a", f"{min(96, kbps)}k"]
+            target = out / "clip.mp3"
+            options = ["-map", "0:a:0", "-ac", "1", "-c:a", "libmp3lame", "-b:a", f"{min(96, kbps)}k"]
         else:
             if kbps < 112:
                 raise ValueError("Video too long")
@@ -150,6 +151,8 @@ def encode(path: Path, source: BinaryIO) -> tuple[str, str, bool]:
     suffix = path.suffix.lower()
     kind = _MIME[suffix].split("/")[0]
     converted = suffix in _CONVERT or os.fstat(source.fileno()).st_size > _MAX_BYTES
+    if converted and suffix == ".pdf":
+        raise ValueError("Split the PDF into smaller files before uploading")
     if converted:
         with tempfile.TemporaryDirectory() as tmp:
             # Never give ffprobe or ffmpeg a path from the mutable input tree.

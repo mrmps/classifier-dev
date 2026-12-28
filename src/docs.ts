@@ -76,7 +76,7 @@ export const MEDIA_DIRECTORY = `CLASSIFY A DIRECTORY
   Each line of JSON gives a relative path, label and confidence or a file
   error. Save the results to build a playlist or a video edit. Originals
   stay in place. Only choose folders you can upload to classifier.dev.
-  Each supported file in the tree gets a separate Gemini Decision 2 request.
+  Each supported file, including PDFs, gets a separate billable request.
   Hidden entries and symlinks are skipped. Four requests can run at once
   by default. Change this with --concurrency.
 
@@ -338,12 +338,14 @@ https://classifier.dev/benchmark#agent-traces
 
 IMAGE CLASSIFICATION
 
-  POST /v1/systemone sends images, audio and video to Google Gemini Decision 2.
+  Omit model on POST /v1/systemone for automatic routing. Liquid d1.3 handles
+  JPEG, PNG, WebP and WAV, MP3, FLAC or OGG audio within its 65,536-token limit.
+  Gemini Decision 2 handles video, PDFs, other supported formats and inputs
+  Liquid rejects for size or format. Set model to \`gemini-decision-2\` to pin it.
   Use images for one or two JPEG, PNG or WebP files. Send inline base64 data
   URLs. We do not fetch external media URLs.
 
     {
-      "model": "gemini-decision-2",
       "images": ["data:image/jpeg;base64,..."],
       "state": "",
       "questions": {
@@ -363,7 +365,7 @@ IMAGE CLASSIFICATION
       retry: { maxRetries: 0 }
     });
     const request = {
-      model: "gemini-decision-2", state: "", images: [imageDataUrl],
+      state: "", images: [imageDataUrl],
       questions: { subject: choice("Main subject?", { cat: null, dog: null }) }
     };
     const { answers } = await client.systemOne(request);
@@ -371,10 +373,10 @@ IMAGE CLASSIFICATION
 AUDIO AND VIDEO
 
   Send a single file in media. Supported formats include WAV, MP3, M4A and
-  WebM audio, MP4 and WebM video, and PNG, JPEG, WebP and GIF images.
+  WebM audio, MP4 and WebM video, PDF (data:application/pdf;base64,...),
+  and PNG, JPEG, WebP and GIF images.
 
     {
-      "model": "gemini-decision-2",
       "media": ["data:audio/mpeg;base64,..."],
       "state": "A customer voicemail.",
       "questions": {
@@ -397,7 +399,8 @@ AUDIO AND VIDEO
   and return its model name. Use confidence for review thresholds. Gemini
   does not provide the old image model's abstained or unknown_probability.
 
-  Workspace billing is $${(MEDIA_NANODOLLARS / 1000).toFixed(2)} per million input tokens across the file,
+  Workspace billing per million input tokens is $0.02 for Liquid and
+  $${(MEDIA_NANODOLLARS / 1000).toFixed(2)} for Gemini. The rate covers the file,
   state and questions. Output is free. We exclude media requests from training
   even when share_data is true. Free media requests have a $0.03 provider
   cost ceiling and share the standard daily limits.

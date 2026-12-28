@@ -10,7 +10,7 @@ import { promisify } from "node:util";
 
 const exec = promisify(execFile);
 const types = new Map(Object.entries({
-  jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif",
+  pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif",
   wav: "audio/wav", mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", ogg: "audio/ogg",
   opus: "audio/opus", flac: "audio/flac", mp4: "video/mp4", webm: "video/webm",
   bmp: "image", mov: "video", mkv: "video", avi: "video", aif: "audio", aiff: "audio",
@@ -18,7 +18,7 @@ const types = new Map(Object.entries({
 const mime = path => types.get(extname(path).slice(1).toLowerCase());
 // The API limits a media data URI to 900,000 characters including base64.
 const MAX_BYTES = 665_000;
-const MODEL = "gemini-decision-2";
+
 
 async function* walk(root, prefix = "") {
   let entries;
@@ -79,9 +79,9 @@ async function convert(file, kind, clip) {
   const audioRate = video ? (audio ? 32 : 0) : Math.min(96, budget);
   if (!image && (video ? budget - audioRate < 64 : audioRate < 24))
     throw new Error("Too long for a single request. Use --segment-seconds 15 or split into shorter clips.");
-  const output = image ? "image/jpeg" : video ? "video/mp4" : "audio/mp4";
+  const output = image ? "image/jpeg" : video ? "video/mp4" : "audio/mpeg";
   const dir = await mkdtemp(join(tmpdir(), "classify-"));
-  const dest = join(dir, image ? "output.jpg" : video ? "output.mp4" : "output.m4a");
+  const dest = join(dir, image ? "output.jpg" : video ? "output.mp4" : "output.mp3");
   try {
     const args = ["-nostdin", "-xerror", "-abort_on", "empty_output", ...input, "-map_metadata", "-1", "-threads", "2"];
     if (image) {
@@ -92,7 +92,7 @@ async function convert(file, kind, clip) {
       const rate = Math.min(1600, budget - audioRate);
       if (video) args.push("-map", "0:v:0", "-vf", "fps=4:round=up,scale=640:640:force_original_aspect_ratio=decrease:force_divisible_by=2",
         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-b:v", rate + "k", "-maxrate", rate + "k", "-bufsize", Math.floor(rate / 2) + "k");
-      if (audioRate) args.push("-map", "0:a:0", "-c:a", "aac", "-ac", "1", "-b:a", audioRate + "k");
+      if (audioRate) args.push("-map", "0:a:0", "-c:a", video ? "aac" : "libmp3lame", "-ac", "1", "-b:a", audioRate + "k");
     }
     await tool("ffmpeg", [...args, dest]);
     if ((await stat(dest)).size > MAX_BYTES) throw new Error("Media still exceeds the upload limit. Resize or split first.");
@@ -141,6 +141,7 @@ async function prepare(file, segment = false) {
     if (!segment && info.size <= MAX_BYTES && type.includes("/"))
       return { bytes: await handle.readFile(), type, converted: false };
 
+    if (type === "application/pdf") throw new Error("Split the PDF into smaller files before uploading.");
     // Both ffprobe and ffmpeg must use the same verified bytes, even if
     // a path is replaced between probing and encoding multiple clips.
     const dir = await mkdtemp(join(tmpdir(), "classify-input-"));
@@ -165,7 +166,7 @@ async function submit(file, path, config, clip) {
     ? { ...await convert(file, mime(file).split("/")[0], clip), converted: true }
     : await prepare(file);
   const field = type.startsWith("image/") ? "images" : "media";
-  const body = JSON.stringify({ model: MODEL, state: "", [field]: [`data:${type};base64,${bytes.toString("base64")}`], questions });
+  const body = JSON.stringify({ state: "", [field]: [`data:${type};base64,${bytes.toString("base64")}`], questions });
   // A lost reply may have already been billed. Reuse one key for this
   // file or clip so admission rejects a duplicate instead of charging twice.
   const headers = { authorization: "Bearer " + apiKey, "content-type": "application/json", "idempotency-key": randomUUID() };
@@ -196,7 +197,7 @@ async function submit(file, path, config, clip) {
     }
     const answer = result?.answers?.label;
     const probability = n => typeof n === "number" && n >= 0 && n <= 1;
-    if (result?.model !== MODEL || answer?.type !== "choice" || !labels.includes(answer.choice) ||
+    if (!["gemini-decision-2", "d1.3"].includes(result?.model) || answer?.type !== "choice" || !labels.includes(answer.choice) ||
         !probability(answer.confidence) || !labels.every(l => probability(answer.probabilities?.[l])) ||
         !Number.isSafeInteger(result.usage?.input_tokens) || result.usage.input_tokens < 1)
       throw new Error("The API returned an invalid media decision.");
@@ -215,7 +216,7 @@ async function* jobs(root, paths, segmentSeconds) {
   for await (const { path, error } of paths) {
     if (error) { yield { path, error }; continue; }
     const file = join(root, path);
-    if (!segmentSeconds || mime(path)?.startsWith("image")) {
+    if (!segmentSeconds || mime(path)?.startsWith("image") || mime(path) === "application/pdf") {
       yield { file, path };
       continue;
     }

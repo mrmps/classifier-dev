@@ -9,13 +9,14 @@ export const capabilities = {
   image: "Image",
   audio: "Audio",
   video: "Video",
+  pdf: "PDF",
 } as const;
 
 export type Capability = keyof typeof capabilities;
 
 export const providerLimits = [
   "chunklaya_busy", "typesafe_429", "imajev_429", "jevomni_429",
-  "gemini_media_429", "media_unavailable", "classifier_long_unavailable",
+  "gemini_media_429", "media_429", "media_unavailable", "classifier_long_unavailable",
 ];
 
 export async function readCapabilities(env: Env, minutes: number) {

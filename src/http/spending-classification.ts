@@ -7,7 +7,7 @@ import { classificationPricing, withResponsePricing } from "../classification-us
 import worker, { type Env } from "../index";
 import { newMeter } from "../cost";
 import { AppError, hashToken, now, type AppEnv } from "../server/db";
-import { usesGeminiMedia } from "../gemini-media";
+import { usesHostedMedia } from "../media";
 import { MEDIA_CONTEXT, mediaCharge, CLASSIFIER_LONG_CHARGE, classificationCharge, classificationInputTokens, longContextCharge } from "../lib/classification-pricing";
 import { isLongContextRequest, longContextInputTokens, LongContextError, LONG_CONTEXT_MAX_INPUTS, LONG_CONTEXT_MAX_DECISIONS, LONG_CONTEXT_MAX_TOKENS } from "../long-context";
 import { refundTokenReservation, settleTokenReservation } from "../server/token-ledger";
@@ -91,7 +91,7 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
         throw new SpendingError(400, "long_context_too_large", `Long context supports at most ${LONG_CONTEXT_MAX_TOKENS.toLocaleString("en-US")} original context tokens per request.`);
       contextTokens = count;
     }
-    const media = systemOne && usesGeminiMedia(body, env);
+    const media = systemOne && usesHostedMedia(body, env);
     const trial = body.model === "laya" || body.model === "kev" || body.model === "chunklaya";
     const quotedCharge = media ? mediaCharge(MEDIA_CONTEXT) : classifierLong ? CLASSIFIER_LONG_CHARGE
       : contextTokens !== undefined ? longContextCharge(contextTokens)
@@ -176,7 +176,7 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
     const escalations = !response.ok || longContext || new URL(request.url).pathname === "/v1/systemone" ? 0 : payload?.usage?.escalated;
     const inputTokens = contextTokens ?? (trial ? 0 : classificationInputTokens(meter.tokens));
     const inferenceCharge = response.ok && inputTokens !== null && typeof escalations === "number" && Number.isSafeInteger(escalations) && escalations >= 0 && escalations <= decisions
-      ? media ? mediaCharge(inputTokens) : classifierLong ? CLASSIFIER_LONG_CHARGE
+      ? media ? mediaCharge(inputTokens, meter.tokens[0]?.model) : classifierLong ? CLASSIFIER_LONG_CHARGE
         : contextTokens !== undefined ? longContextCharge(contextTokens) : classificationCharge(inputTokens, escalations)
       : null;
     const charge = scrape

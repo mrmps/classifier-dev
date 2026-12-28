@@ -718,7 +718,7 @@ export const OPENAPI = {
           "Wire-compatible with TypeSafe's POST /v1/systemone. The official JavaScript and Python SDKs work unchanged when their base URL is https://classifier.dev. " +
           "Use any non-empty placeholder API key for anonymous per-IP limits, or a classifier_agent_ workspace key to use workspace quota, credits and usage history. Free workspaces have the public ceilings; Pro raises them 10x and Scale 100x. " +
           `Use classifier-long with a funded workspace for 1 to ${CLASSIFIER_LONG_MAX_QUESTIONS} questions about a trace or document, up to 16 MiB of JSON. Each successful request costs $${CLASSIFIER_LONG_PRICE_USD}. See https://classifier.dev/docs#classifier-long. ` +
-          "classifier.dev never forwards caller credentials to TypeSafe. Choice, Noul, Score, structured state, model aliases, usage, validation errors and request IDs retain TypeSafe's shapes. Quota is counted by named questions, not requests. Use gemini-decision-2 with inline images, audio or video. Media requests are excluded from training. TypeSafe reference: https://docs.typesafe.ai/.",
+          "classifier.dev never forwards caller credentials to TypeSafe. Choice, Noul, Score, structured state, model aliases, usage, validation errors and request IDs retain TypeSafe's shapes. Quota is counted by named questions, not requests. Omit model for automatic media routing or pin gemini-decision-2. Media requests are excluded from training. TypeSafe reference: https://docs.typesafe.ai/.",
         tags: ["classify"],
         security: [{ accountKey: [] }, {}],
         requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/TypeSafeSystemOneRequest" } } } },
@@ -1227,13 +1227,13 @@ export const OPENAPI = {
         properties: {
           share_data: SHARING_SCHEMA,
           state: TYPESAFE_ENTRY,
-          model: { type: "string", description: "A TypeSafe name or alias returned by GET /v1/models, or gemini-decision-2 for images, audio or video. Use classifier-long for nonempty text or structured state with named text questions. Omit Noul criteria, use 2 to 32 labels for Choice and 2 to 10 ordered text descriptions for Score. Classifier Long requests are excluded from training." },
+          model: { type: "string", description: "A TypeSafe name or alias returned by GET /v1/models, or gemini-decision-2 for images, audio, video or PDF. Omit for automatic media routing. Use classifier-long for nonempty text or structured state with named text questions. Omit Noul criteria, use 2 to 32 labels for Choice and 2 to 10 ordered text descriptions for Score. Classifier Long requests are excluded from training." },
           images: { type: "array", minItems: 1, maxItems: 2,
             items: { type: "string", pattern: "^data:image/(jpeg|png|webp);base64," },
-            description: "Gemini Decision 2 accepts up to two inline images and eight questions in 1 MB. Images and accompanying state are not retained for training." },
+            description: "Send up to two inline images and eight questions in 1 MB. Images and accompanying state are not retained for training." },
           media: { type: "array", minItems: 1, maxItems: 1,
-            items: { type: "string", maxLength: 900000, pattern: "^data:(image/(png|jpeg|webp|gif)|audio/(wav|mpeg|mp3|mp4|m4a|aac|ogg|opus|flac|webm)|video/(mp4|webm));base64," },
-            description: "Gemini Decision 2 accepts one inline image, audio clip or video and up to eight Choice, Noul or Score questions in 1 MB. Media and accompanying state are not retained for training." },
+            items: { type: "string", maxLength: 900000, pattern: "^data:(image/(png|jpeg|webp|gif)|audio/(wav|mpeg|mp3|mp4|m4a|aac|ogg|opus|flac|webm)|video/(mp4|webm)|application/pdf);base64," },
+            description: "Send one inline image, audio clip, video or PDF and up to eight Choice, Noul or Score questions in 1 MB. Media and accompanying state are not retained for training." },
           questions: { type: "object", minProperties: 1, additionalProperties: TYPESAFE_QUESTION },
         },
         example: {

@@ -1,4 +1,4 @@
-import { MEDIA_NANODOLLARS } from "../lib/classification-pricing";
+import { LIQUID_NANODOLLARS, MEDIA_NANODOLLARS } from "../lib/classification-pricing";
 import { addTokens, type Meter, type ModelTokenUsage } from "../cost";
 import { modelPrice, SpendingError, type Provider } from "./policy";
 
@@ -55,6 +55,7 @@ export class Permit {
         const reportedCost = provider === "openrouter" ? usage?.cost : inputTokens === null ? undefined : inputTokens * modelPrice(provider, model, output).input / 1e6;
         const matched = provider === "google" ? response.ok && outputTokens === 0 && !!inputTokens : payload?.model === model;
         const costNano = provider === "google" && inputTokens !== null ? inputTokens * MEDIA_NANODOLLARS
+          : provider === "liquid" && inputTokens !== null ? inputTokens * LIQUID_NANODOLLARS
           : typeof reportedCost === "number" ? Math.ceil(reportedCost * 1e9) : NaN;
         if (matched && typeof reportedCost === "number" && Number.isFinite(reportedCost) && reportedCost >= 0 && costNano <= bound) {
           this.used -= bound - costNano;

@@ -1,4 +1,4 @@
-import { MEDIA_CONTEXT, MEDIA_MODEL, MEDIA_NANODOLLARS } from "../lib/classification-pricing";
+import { LIQUID_CONTEXT, LIQUID_MODEL, LIQUID_NANODOLLARS, MEDIA_CONTEXT, MEDIA_MODEL, MEDIA_NANODOLLARS } from "../lib/classification-pricing";
 import type { ModelTokenUsage } from "../cost";
 import type { PrivacyEnv } from "../privacy";
 
@@ -44,6 +44,7 @@ export function policy(env: SpendingEnv) {
 export type Provider = ModelTokenUsage["provider"];
 // Full provider context windows bound input without relying on token estimates.
 const models: Record<string, { context: number; input: number; output: number }> = {
+  [`liquid:${LIQUID_MODEL}`]: { context: LIQUID_CONTEXT, input: LIQUID_NANODOLLARS / 1000, output: 0 },
   [`google:${MEDIA_MODEL}`]: { context: MEDIA_CONTEXT, input: MEDIA_NANODOLLARS / 1000, output: 0 },
   "runpod:imajev-4b": { context: 32768, input: 0, output: 0 },
   // Our own pod, billed by the hour. The context is the token ceiling the pod

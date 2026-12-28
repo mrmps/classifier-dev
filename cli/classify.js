@@ -69,7 +69,7 @@ OPTIONS
   -h, --help
 
 INPUT
-  Media uses Gemini Decision 2. FFmpeg converts large files locally when possible.
+  Media uses automatic media routing. FFmpeg converts large files locally when possible.
   --dir skips hidden entries, links and unsupported extensions. --json emits path,
   label, confidence, scores, usage, cost_usd and converted, or path and error.
 

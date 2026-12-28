@@ -152,9 +152,9 @@ dispatch:
 }
 
 const maxFileBytes = 665_000 // Leaves room for the data URL prefix and JSON envelope.
-const mediaModel = "gemini-decision-2"
 
 var mediaTypes = map[string]string{
+	".pdf":  "application/pdf",
 	".jpg":  "image/jpeg",
 	".jpeg": "image/jpeg",
 	".webp": "image/webp",
@@ -207,6 +207,9 @@ func (c *Client) classifyFile(ctx context.Context, tree *os.Root, original fs.Fi
 		needsConversion = true
 	}
 	mime := mediaTypes[ext]
+	if info.Size() > maxFileBytes && ext == ".pdf" {
+		return errors.New("split the PDF into smaller files before uploading")
+	}
 	if info.Size() > maxFileBytes || needsConversion {
 		dir, err := os.MkdirTemp("", "classifier-media-")
 		if err != nil {
@@ -238,7 +241,6 @@ func (c *Client) classifyFile(ctx context.Context, tree *os.Root, original fs.Fi
 	}
 	question := map[string]any{"type": "choice", "instructions": instructions, "criteria": criteria}
 	body := map[string]any{
-		"model":     mediaModel,
 		"state":     "",
 		"questions": map[string]any{"label": question},
 		field:       []string{"data:" + mime + ";base64," + base64.StdEncoding.EncodeToString(data)},
@@ -264,7 +266,7 @@ func (c *Client) classifyFile(ctx context.Context, tree *os.Root, original fs.Fi
 		return fmt.Errorf("classifier.dev: bad media response: %w", err)
 	}
 	a := result.Answers.Label
-	if result.Model != mediaModel || a.Type != "choice" || criteria[a.Choice] == "" ||
+	if (result.Model != "gemini-decision-2" && result.Model != "d1.3") || a.Type != "choice" || criteria[a.Choice] == "" ||
 		a.Confidence == nil || *a.Confidence < 0 || *a.Confidence > 1 ||
 		result.Usage == nil || result.Usage.InputTokens <= 0 || result.Usage.OutputTokens != 0 {
 		return errors.New("classifier.dev: invalid media response")

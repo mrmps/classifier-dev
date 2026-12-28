@@ -88,7 +88,7 @@ export const HOME_TEMPLATE = String.raw`<!doctype html>
   <div class="rail hero__rail">
     <div class="hero__guides" aria-hidden="true"></div>
     <div class="hero__head">
-      <a class="announce" href="/developers" data-load><span class="announce__tag">New</span><span>Images, audio and video with Gemini Decision 2</span></a>
+      <a class="announce" href="/developers" data-load><span class="announce__tag">New</span><span>Classify images, audio, video and PDFs</span></a>
       <h1 class="t-hero hero__title" id="hero-title" data-words>Fast, zero-&#8288;shot, multimodal classification</h1>
       <p class="t-lede hero__lede" data-load>Name your labels, send text, images, audio or video, and get one of your labels back with a confidence. Free for agents, with no key or account.</p>
       <div class="hero__ctas" data-load>
@@ -610,7 +610,7 @@ print(res.json()["results"])</pre>
       <div class="usage__side">
         <span class="side-ico"><svg class="i" aria-hidden="true"><use href="#i-gauge"/></svg></span>
         <h3 class="cell__title">Usage</h3>
-        <p class="cell__body">Images, audio and video cost <data value="rate.media">$0.10</data> per million input tokens on every plan. Included usage is spent first.</p>
+        <p class="cell__body">Liquid image and audio requests cost $0.02 and Gemini media requests cost <data value="rate.media">$0.10</data> per million input tokens on every plan. Included usage is spent first.</p>
         <p class="usage__foot">Output tokens are free. Top-ups never expire and range from <data value="topup.min">$5</data> to <data value="topup.max">$1,000</data>.</p>
       </div>
       <div class="cells rates">

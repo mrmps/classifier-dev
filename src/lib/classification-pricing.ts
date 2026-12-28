@@ -4,7 +4,15 @@ export const MEDIA_MODEL = "gemini-decision-2";
 export const MEDIA_CONTEXT = 262_144;
 export const MEDIA_NANODOLLARS = 100;
 
-export function mediaCharge(tokens: number) {
+export const LIQUID_MODEL = "d1.3";
+export const LIQUID_CONTEXT = 65_536;
+export const LIQUID_NANODOLLARS = 20;
+
+export function mediaCharge(tokens: number, model = MEDIA_MODEL) {
+  if (model === LIQUID_MODEL) {
+    if (!Number.isSafeInteger(tokens) || tokens < 1 || tokens > LIQUID_CONTEXT) throw new Error("Invalid Liquid usage.");
+    return { version: "2026-12-28-d1.3", nanodollars: BigInt(tokens) * BigInt(LIQUID_NANODOLLARS) };
+  }
   if (!Number.isSafeInteger(tokens) || tokens < 1 || tokens > MEDIA_CONTEXT) throw new Error("Invalid media usage.");
   return { version: "2026-12-26-gemini-decision-2", nanodollars: BigInt(tokens) * BigInt(MEDIA_NANODOLLARS) };
 }
@@ -49,7 +57,7 @@ export function classificationCharge(inputTokens: number, escalations: number) {
 
 export function classificationInputTokens(tokens: ModelTokenUsage[]): number | null {
   // Only answered primary calls count. Recovery and Smart provider costs are ours.
-  const primary = tokens.filter(row => row.provider === "typesafe" || row.provider === "vercel" || row.provider === "runpod" || row.provider === "google");
+  const primary = tokens.filter(row => row.provider === "typesafe" || row.provider === "vercel" || row.provider === "runpod" || row.provider === "google" || row.provider === "liquid");
   return primary.every(row => row.inputTokens !== null)
     ? primary.reduce((sum, row) => sum + row.inputTokens!, 0) : null;
 }

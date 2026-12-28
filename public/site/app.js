@@ -1307,7 +1307,6 @@ ${F(n.length - 2e3)} more lines`
         r = e.kind === "image",
         d = instructions || "Which label fits best?",
         g = {
-          model: "gemini-decision-2",
           [r ? "images" : "media"]: [i],
           state: "",
           questions: {
@@ -1723,7 +1722,6 @@ ${F(n.length - 2e3)} more lines`
   function Kn(e) {
     if (R(e.kind)) {
       const n = {
-        model: "gemini-decision-2",
         [e.kind === "image" ? "images" : "media"]: [
           `data:${e.kind === "image" ? "image/webp" : e.kind === "audio" ? "audio/mp4" : "video/mp4"};base64,...`,
         ],

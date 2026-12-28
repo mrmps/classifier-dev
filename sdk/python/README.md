@@ -13,7 +13,7 @@ runtime dependencies.
 
 Set `CLASSIFY_API_KEY` or `CLASSIFIER_API_KEY`, or call the same method on
 `Client(api_key=...)`. Each supported file is uploaded in a separate billable
-Gemini Decision 2 request. File paths stay local.
+media request. File paths stay local.
 
 ```python
 from classifier_dev import classify_directory
@@ -39,7 +39,7 @@ these checks are not atomic. Only scan trusted directories on Windows.
 Conversion uses a private temporary copy, so allow disk space for each
 concurrent input and its converted output.
 
-JPEG, PNG, WebP, GIF, WAV, MP3, M4A, AAC, OGG, Opus, FLAC, MP4 and WebM
+PDF, JPEG, PNG, WebP, GIF, WAV, MP3, M4A, AAC, OGG, Opus, FLAC, MP4 and WebM
 files up to 665,000 bytes are sent unchanged. Install `ffmpeg` and `ffprobe` on
 your PATH for larger inputs or BMP, AIFF, MOV, MKV and AVI. When `row.converted`
 is true, the SDK made a temporary JPEG, mono AAC or 4 fps MP4 with optional

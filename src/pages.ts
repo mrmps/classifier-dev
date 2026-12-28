@@ -445,7 +445,7 @@ ${URL_CLASSIFICATION}
 
 IMAGES AUDIO AND VIDEO
 
-  Use Gemini Decision 2 to answer up to eight questions about one media
+  Use the System One API to answer up to eight questions about one media
   file. This Node.js example sends a screenshot and reads \`answers.page\`.
   Run it as an ES module with a local \`checkout.png\` and a workspace key.
 
@@ -458,7 +458,6 @@ IMAGES AUDIO AND VIDEO
         Authorization: "Bearer " + process.env.CLASSIFIER_API_KEY
       },
       body: JSON.stringify({
-        model: "gemini-decision-2",
         media: ["data:image/png;base64," + image],
         questions: {
           page: {
@@ -1006,8 +1005,9 @@ boolean "share_data": false, X-Classifier-Share-Data: false, or
 to new requests after this policy takes effect; earlier unretained content
 cannot be recovered.
 
-Media requests go to Google Gemini Decision 2, including the files, state,
-labels and questions. We exclude these requests from training even when
+Media requests go to Liquid AI or Google Gemini Decision 2, including files, state,
+labels and questions. If Liquid rejects an input, Google may also receive it.
+We exclude these requests from training even when
 share_data is enabled.
 
 Classifier Long is excluded from training even with share_data enabled.

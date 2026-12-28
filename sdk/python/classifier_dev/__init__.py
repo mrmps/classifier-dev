@@ -240,12 +240,12 @@ class Client:
                 with source:
                     slot, uri, row.converted = _media.encode(path, source)
                 payload = self._post("/v1/systemone", {
-                    "model": "gemini-decision-2", "state": "", slot: [uri],
+                    "state": "", slot: [uri],
                     "questions": {"label": question},
                 })
                 answers, usage = payload.get("answers"), payload.get("usage")
                 answer = answers.get("label") if isinstance(answers, dict) else None
-                if (payload.get("model") != "gemini-decision-2" or not isinstance(answer, dict)
+                if (payload.get("model") not in ("gemini-decision-2", "d1.3") or not isinstance(answer, dict)
                         or answer.get("type") != "choice"
                         or not isinstance(answer.get("choice"), str) or answer["choice"] not in criteria
                         or not _probability(answer.get("confidence")) or not isinstance(usage, dict)):

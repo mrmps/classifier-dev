@@ -92,8 +92,8 @@ func convertMedia(ctx context.Context, dir string, source *os.File, size int64, 
 			return "", errors.New("too long for one request; split this file into shorter clips")
 		}
 		if audio {
-			target = filepath.Join(dir, "clip.m4a")
-			args = append(args, "-map", "0:a:0", "-ac", "1", "-c:a", "aac", "-b:a", fmt.Sprintf("%dk", min(96, kbps)))
+			target = filepath.Join(dir, "clip.mp3")
+			args = append(args, "-map", "0:a:0", "-ac", "1", "-c:a", "libmp3lame", "-b:a", fmt.Sprintf("%dk", min(96, kbps)))
 		} else {
 			target = filepath.Join(dir, "clip.mp4")
 			args = append(args, "-map", "0:v:0", "-map", "0:a:0?", "-vf", "fps=4,scale='trunc(min(iw,640)/2)*2':-2",

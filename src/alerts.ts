@@ -253,7 +253,7 @@ export async function evaluate(env: Env): Promise<{ alerts: Alert[]; checked: bo
   // Only automatic text classification belongs in the Jev/fallback share.
   // The historical TypeSafe route label is not a model, and explicit lanes
   // never ask Jev, even when their names start with "jev/".
-  const explicitOrUnknown = new Set(["typesafe", "gemini-decision-2", "imajev-4b", "jev-omni", "classifier-long", "dgemma", "jev/laya", "jev/kev", "chunklaya/multilingual"]);
+  const explicitOrUnknown = new Set(["typesafe", "d1.3", "gemini-decision-2", "imajev-4b", "jev-omni", "classifier-long", "dgemma", "jev/laya", "jev/kev", "chunklaya/multilingual"]);
   const answered = recent.filter((r) => String(r.status) === "200" && String(r.model || "") && !explicitOrUnknown.has(String(r.model)));
   const answeredTotal = answered.reduce((a, r) => a + num(r.requests), 0);
   const isJev = (model: unknown) => String(model).split(",").some(name => /^jev($|[-@])/.test(name));

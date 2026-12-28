@@ -159,6 +159,45 @@ try {
     globalThis.fetch = originalFetch;
     delete env.GEMINI_DECISION_API_KEY;
   }
+  env.GEMINI_DECISION_API_KEY = "test-decision-key";
+  env.LIQUID_API_KEY = "test-liquid-key";
+  const routes: string[] = [];
+  globalThis.fetch = (async (url: string, init: RequestInit) => {
+    const request = JSON.parse(String(init.body));
+    const headers = new Headers(init.headers);
+    const answers = { subject: { type: "noul", noul: 0.95 } };
+    if (url === "https://api.liquid.ai/decisions/v1/systemone") {
+      assert.equal(headers.get("authorization"), "Bearer test-liquid-key");
+      assert.equal(headers.has("x-goog-api-key"), false);
+      assert.equal(request.model, "d1.3");
+      assert.equal(request.share_data, undefined);
+      routes.push(request.audio ? "audio" : "images");
+      if (request.state === "over limit") return Response.json({ error: { message: "over the model's input limit" } }, { status: 422 });
+      return Response.json({ model: "d1.3", answers, usage: { input_tokens: 300, output_tokens: 0 } });
+    }
+    assert.equal(url, "https://generativelanguage.googleapis.com/v1beta/decisions");
+    assert.equal(headers.has("authorization"), false);
+    routes.push(request.input.at(-1).type);
+    return Response.json({ answers: { subject: { ...answers.subject, confidence: 0.9 } },
+      usage: { total_input_tokens: 300, total_output_tokens: 0 } });
+  }) as typeof fetch;
+  try {
+    for (const [mime, state, model] of [
+      ["image/jpeg", "", "d1.3"], ["audio/wav", "", "d1.3"],
+      ["audio/wav", "over limit", "gemini-decision-2"], ["video/mp4", "", "gemini-decision-2"],
+      ["application/pdf", "", "gemini-decision-2"],
+    ]) {
+      const result = await send({ state, media: ["data:" + mime + ";base64,aGVsbG8="],
+        questions: { subject: { type: "noul", instructions: "Is it present?" } } });
+      assert.equal(result.result.model, model);
+      assert.deepEqual(result.row, { status: "completed", nano: model === "d1.3" ? "6000" : "30000", tokens: 300 });
+    }
+    assert.deepEqual(routes, ["images", "audio", "audio", "audio", "video", "document"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+    delete env.LIQUID_API_KEY;
+    delete env.GEMINI_DECISION_API_KEY;
+  }
   let enteredQuota: (() => void) | undefined;
   env.LIMITER = { idFromName: (name: string) => name, get: () => ({ fetch: () => {
     enteredQuota?.();
