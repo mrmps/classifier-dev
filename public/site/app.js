@@ -82,9 +82,6 @@
           Be.textContent = e;
         }));
     },
-    wt = () => {
-      window.ScrollTrigger && requestAnimationFrame(() => window.ScrollTrigger.refresh());
-    },
     Ke = () => {
       window.__lenis && window.__lenis.stop();
     },
@@ -646,99 +643,6 @@
         };
       };
     });
-  }
-  const An = (e, t = 80) => {
-      E.matches ||
-        u(".bars__bar", e).forEach((n, s) =>
-          n.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], {
-            duration: 560,
-            delay: t + s * 40,
-            easing: "cubic-bezier(0.16, 1, 0.3, 1)",
-            fill: "backwards",
-          }),
-        );
-    },
-    Mt = {
-      news: {
-        title: "Accuracy",
-        body: "Accuracy of sorting news headlines into 4 topics.",
-        label: "AG News accuracy",
-        pct: !0,
-        rows: [
-          ["classifier.dev", "Fast mode", 87.7, !0],
-          ["qwen3.7-flash", "reasoning LLM", 87.5],
-          ["ling-3.0-flash", "fast LLM", 82],
-          ["granite-4.0-h-micro", "small LLM", 63.2],
-        ],
-      },
-      emotion: {
-        title: "Accuracy",
-        body: "Accuracy of sorting messages into 6 emotions, which blur into each other.",
-        label: "Emotion accuracy",
-        pct: !0,
-        rows: [
-          ["classifier.dev", "Fast mode", 60.5, !0],
-          ["ling-3.0-flash", "fast LLM", 57],
-          ["granite-4.0-h-micro", "small LLM", 52.5],
-        ],
-      },
-      multi: {
-        title: "F1 score",
-        body: "How well it finds every label that fits each item, across 7 hand-written tasks with 12 to 50 labels.",
-        label: "Multi-label F1 score",
-        pct: !1,
-        rows: [
-          ["classifier.dev", "multi-label mode", 0.887, !0],
-          ["ling-3.0-flash", "fast LLM", 0.799],
-          ["mercury-2.5", "LLM", 0.797],
-          ["granite-4.0-h-micro", "small LLM", 0.546],
-        ],
-      },
-    };
-  function Mn(e) {
-    const t = Mt[e],
-      n = (a) => (t.pct ? `${a.toFixed(1)}%` : a.toFixed(3)),
-      s = (a) => (t.pct ? a / 100 : a);
-    return `<p class="cell__body">${h(t.body)}</p>
-      <div class="bars" role="img" aria-label="${h(t.label)}: ${h(t.rows.map((a) => `${a[0]} ${n(a[2])}`).join(", "))}">${t.rows.map((a) => `<div class="bars__row${a[3] ? " is-us" : ""}"><span class="bars__name">${h(a[0])}<small>${h(a[1])}</small></span><span class="bars__track"><span class="bars__bar" style="--v:${s(a[2])}"></span></span><span class="bars__num">${n(a[2])}</span></div>`).join("")}</div>`;
-  }
-  for (const chart of u("[data-trace-chart]")) {
-    const buttons = u("button", chart);
-    for (const button of buttons) {
-      button.dataset.label = button.textContent.trim();
-      button.addEventListener("click", () => {
-        for (const item of buttons) {
-          item.setAttribute("aria-pressed", String(item === button));
-          document.getElementById(item.getAttribute("aria-controls")).hidden = item !== button;
-        }
-      });
-    }
-  }
-  const Ct = c("[data-bench-set]"),
-    Re = c("[data-bench-swap]"),
-    Cn = c("[data-bench-title]");
-  if (Ct && Re) {
-    const e = u("button", Ct);
-    e.forEach((a) => {
-      a.dataset.label = a.textContent.trim();
-    });
-    let t = "news",
-      n = "news",
-      s = !1;
-    e.forEach((a) =>
-      a.addEventListener("click", async () => {
-        if (((n = a.dataset.set), e.forEach((i) => i.setAttribute("aria-pressed", String(i === a))), !s)) {
-          for (s = !0; t !== n;) {
-            const i = n;
-            (await Tn(Re, () => {
-              ((Re.innerHTML = Mn(i)), (Cn.textContent = Mt[i].title), An(Re));
-            }),
-              (t = i));
-          }
-          ((s = !1), wt());
-        }
-      }),
-    );
   }
   const o = {
       form: c("#composer"),
