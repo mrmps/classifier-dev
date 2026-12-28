@@ -199,6 +199,14 @@ try {
   await browser("open", origin + "/app/keys");
   await ready("API keys");
   await screenshot("api-keys-mobile");
+  if (process.env.DASHBOARD_CHECK_FEATURES === "security-baseline") {
+    await browser("set", "viewport", "1440", "960");
+    await browser("open", origin + "/app/settings");
+    await ready("Settings");
+    await screenshot("account-security");
+    await browser("set", "viewport", "390", "844");
+    await screenshot("account-security-mobile");
+  }
   if (process.env.DASHBOARD_CHECK_FEATURES === "security") {
     await browser("set", "viewport", "1440", "960");
     await browser("open", origin + "/app/settings");
