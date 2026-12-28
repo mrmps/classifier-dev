@@ -98,7 +98,7 @@ func (c *Client) post(ctx context.Context, path string, req any) ([]byte, error)
 		return nil, err
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
-	httpReq.Header.Set("User-Agent", "classifier-dev-go/0.2.0")
+	httpReq.Header.Set("User-Agent", "classifier-dev-go/0.2.1")
 	if c.APIKey != "" {
 		httpReq.Header.Set("Authorization", "Bearer "+c.APIKey)
 	}

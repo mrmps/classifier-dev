@@ -70,7 +70,7 @@ use slash-separated relative paths. File errors leave other files running.
 Configuration and traversal errors stop the batch before any uploads.
 Cancellation returns the rows already dispatched along with the context error.
 
-JPG, JPEG, PNG, WebP, GIF, WAV, MP3, M4A, AAC, OGG, Opus, FLAC, MP4 and WebM
+PDF, JPG, JPEG, PNG, WebP, GIF, WAV, MP3, M4A, AAC, OGG, Opus, FLAC, MP4 and WebM
 files up to 665,000 bytes go directly to the API. Install FFmpeg and ffprobe
 on your PATH for larger files and for BMP, AIF, AIFF, MOV, MKV and AVI.
 Local conversion uses JPEG up to 1280 pixels, mono AAC, or H.264 at 4 fps up to

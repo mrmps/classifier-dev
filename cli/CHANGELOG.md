@@ -3,6 +3,13 @@
 All notable changes to the `classify` CLI. Semver; the API it talks to is
 versioned separately at https://classifier.dev.
 
+## 0.2.1 — 2026-12-28
+
+- Directory scans now upload PDFs as well as images, video and audio.
+  Move private PDFs out of the selected folder before running a scan.
+- Let classifier.dev select Liquid or Gemini based on the file. Converted
+  audio clips use MP3 so they can run on Liquid.
+
 ## 0.2.0 — 2026-12-27
 
 - Classify images, audio and video with `--dir` or `--file`. Add

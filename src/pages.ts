@@ -611,7 +611,7 @@ SURFACES
 
   Install the Python SDK from its release tag with Git and pip.
 
-    pip install "classifier-dev @ git+https://github.com/mrmps/classifier-dev.git@python-v0.2.0#subdirectory=sdk/python"
+    pip install "classifier-dev @ git+https://github.com/mrmps/classifier-dev.git@python-v0.2.1#subdirectory=sdk/python"
 
     from classifier_dev import classify
     texts = ["Checkout failed", "Love the dark mode"]
@@ -735,7 +735,7 @@ SOURCE AND SUPPORT
   a redacted example. Keep API keys and private inputs out of reports.
 
   Accuracy and cost    https://classifier.dev/benchmark
-  Python source        https://github.com/mrmps/classifier-dev/tree/python-v0.2.0/sdk/python
+  Python source        https://github.com/mrmps/classifier-dev/tree/python-v0.2.1/sdk/python
   Schedule a call      https://cal.com/michaelsf/coffee
   Contact              https://x.com/michael_chomsky
 `;

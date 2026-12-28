@@ -92,7 +92,7 @@ export const MEDIA_DIRECTORY = `CLASSIFY A DIRECTORY
       console.log(row.path, row.error ?? row.label)
     }
 
-  Python (classifier-dev 0.2.0)
+  Python (classifier-dev 0.2.1)
 
     from classifier_dev import classify_directory
     for row in classify_directory("./field", ["wolf", "other"]):

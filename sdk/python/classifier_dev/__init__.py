@@ -27,7 +27,7 @@ from typing import Any, BinaryIO, Dict, Iterator, List, Optional, Sequence, Unio
 from . import _media
 
 __all__ = ["classify", "classify_directory", "FileResult", "Client", "Result", "Response", "ClassifierError"]
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 DEFAULT_BASE_URL = "https://classifier.dev"
 

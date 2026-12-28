@@ -4,7 +4,7 @@ The official [classifier.dev](https://classifier.dev) client for zero-shot text,
 audio and video classification. Fast text works without an API key.
 The SDK uses the standard library.
 
-    pip install "classifier-dev @ git+https://github.com/mrmps/classifier-dev.git@python-v0.2.0#subdirectory=sdk/python"
+    pip install "classifier-dev @ git+https://github.com/mrmps/classifier-dev.git@python-v0.2.1#subdirectory=sdk/python"
 
 Requires Git. Installs the tagged Python release from GitHub; the SDK has no
 runtime dependencies.
