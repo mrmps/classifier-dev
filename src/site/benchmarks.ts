@@ -9,13 +9,23 @@ function table(headers: string[], rows: string[][], name: string, type = "") {
   </table>`;
 }
 
+function scoreBar(value: string, percent: number) {
+  return `<span class="study-score"><i style="--score:${percent}%"></i><strong>${value}</strong></span>`;
+}
+
 function results(s: typeof studies[number], full: boolean) {
-  if (!("n" in s)) return table(speedColumns, full ? speedRows : speedRows.filter(r => ["1","24"].includes(r[0])), s.label, "timing");
+  if (!("n" in s)) {
+    if (full) return table(speedColumns, speedRows, s.label, "timing");
+    const batch = s.rows.filter(r => r.batch === 24);
+    const peak = Math.max(...batch.map(r => r.itemsPerSecond));
+    return table(["Service", "Stories/s", "Median", "p95"], batch.map(r => [
+      r.api, scoreBar(r.itemsPerSecond.toFixed(1), 100 * r.itemsPerSecond / peak), ms(r.medianMs), ms(r.p95Ms),
+    ]), s.label);
+  }
   const trace = s.id === "agent-traces";
   const headers = ["Service", trace ? "Both labels" : "Accuracy", "Median", ...(full ? ["p95"] : []), "Cost / 1k"];
   return table(headers, s.rows.map(r => {
-    const score = accuracy(r.correct, s.n);
-    return [r.name, `<span class="study-score"><i style="--score:${score}"></i><strong>${score}</strong></span>`,
+    return [r.name, scoreBar(accuracy(r.correct, s.n), 100 * r.correct / s.n),
       ms(r.medianMs), ...(full ? [ms(r.p95Ms)] : []), cost(r.usdPer1000)];
   }), s.label, "scores");
 }
@@ -36,26 +46,36 @@ function details(s: typeof studies[number]) {
     </div>`;
 }
 
-function study(s: typeof studies[number], full: boolean) {
-  const heading = full ? `<h2 class="t-title">${s.label}</h2>` : "";
-  return `<article class="study" data-study="${s.id}"${full ? ` id="${s.id}"` : ""}>
-    ${heading}<h3>${s.question}</h3><p>${s.sample}</p>
-    ${results(s, full)}
+function study(s: typeof studies[number]) {
+  return `<article class="study" data-study="${s.id}" id="${s.id}">
+    <h2 class="t-title">${s.label}</h2><h3>${s.question}</h3><p>${s.sample}</p>
+    ${results(s, true)}
     <p class="study-finding">${s.finding}</p>
-    ${full ? details(s) : `<a class="inline" href="/benchmark#${s.id}">View results and methodology ↗</a>`}
+    ${details(s)}
   </article>`;
 }
 
+const captions: Record<string, string> = {
+  "agent-traces": "Task and outcome match AI review on 434 sessions.",
+  "text-classification": "Four-way topic classification on 1,720 AG News stories.",
+  speed: "24 stories per request, with three requests in flight.",
+  video: "100 UCF101 clips. Both APIs used Gemini Decision 2.",
+  audio: "100 ESC-10 sound clips. One failed call counted as wrong.",
+  images: "234 identical JPEGs. Timing differed by concurrency.",
+};
+
 export function benchmarkExplorer() {
-  return `<fieldset class="study-picker"><legend class="sr-only">Benchmark workload</legend>
-    <div class="study-nav">${studies.map((s,i) => `<label data-key="${s.id}"><input type="radio" name="study" value="${s.id}"${i ? "" : " checked"}>${s.label}</label>`).join("")}</div>
-    ${studies.map(s => study(s,false)).join("")}
-  </fieldset>`;
+  return `<div class="cells cells--2 study-grid">${studies.map(s => `
+    <article class="cell" data-study="${s.id}">
+      <h3 class="cell__title"><a href="/benchmark#${s.id}">${s.label} <svg class="i" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></a></h3>
+      <p class="cell__body">${captions[s.id]}</p>
+      ${results(s, false)}
+    </article>`).join("")}</div>`;
 }
 
 export function benchmarkReport() {
   return `<div class="rail study-report">
     <nav class="study-nav" aria-label="Benchmark workload">${studies.map(s => `<a data-key="${s.id}" href="#${s.id}">${s.label}</a>`).join("")}</nav>
-    ${studies.map(s => study(s,true)).join("")}
+    ${studies.map(study).join("")}
   </div>`;
 }
