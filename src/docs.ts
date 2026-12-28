@@ -101,39 +101,102 @@ export const MEDIA_DIRECTORY = `CLASSIFY A DIRECTORY
 
 export const CLASSIFIER_LONG_DOC = `TRACE CLASSIFICATION
 
-  POST /v1/traces accepts an ordered array, a JSON object or text, including
-  ATIF rows. Use a workspace key. Include the bytes of each referenced file.
-  The service never follows URLs or opens paths in the supplied trace.
+  Use \`POST /v1/traces\` to classify an agent session from its messages, tool
+  results and files. Send one session per request and keep the connection
+  open. For text or JSON up to 16 MiB, choose \`classifier-long\` below if you
+  want one flat fee, probability questions or scores.
+
+  Set CLASSIFIER_API_KEY to a key from https://classifier.dev/app/keys.
+  Use a workspace with a paid balance or active subscription. This example
+  asks whether a build passed. Only the attached log contains the result.
 
     curl https://classifier.dev/v1/traces \\
       -H "Authorization: Bearer $CLASSIFIER_API_KEY" \\
       -H "Content-Type: application/json" \\
-      -d '{"trace":[{"role":"tool","content":"Build failed. See log."}],
-           "attachments":[{"id":"log","name":"build.txt",
-             "mime_type":"text/plain","data":"ZXhpdCBjb2RlIDE="}],
-           "questions":{"build":{"type":"choice","instructions":"Did the build pass?",
-             "criteria":{"yes":null,"no":null,"unknown":"No evidence"}}}}'
+      -d '{
+        "trace": [{"role": "tool", "attachment_id": "log"}],
+        "attachments": [{
+          "id": "log", "name": "build.txt", "mime_type": "text/plain",
+          "data": "QnVpbGQgZmFpbGVkLiBFeGl0IGNvZGUgMS4="
+        }],
+        "questions": {
+          "build": {
+            "type": "choice", "instructions": "Did the build pass?",
+            "criteria": {"yes": null, "no": null, "unknown": "No build result"}
+          }
+        }
+      }'
 
-  Send 1 to 8 choice questions, each up to 3,800 characters with 2 to 31
-  labels. Use a unique id per file and raw base64 for data. Reference the id
-  with attachment_id. ATIF urn:sha256 references match the decoded bytes.
-  Maximum 100 MB of JSON including base64, 10 million cl100k text tokens
-  after extraction and 256 attachments. Each attachment may be up to 32 MiB.
-  The parser bounds output per file to 64 parts or 24 MiB. Up to 256 media
-  parts and 100 MB of decoded media data URLs across the request.
+  Replace \`trace\` with ordered messages, a JSON object, text or ATIF rows.
+  Name each question with 1 to 64 ASCII letters, digits, underscores or
+  hyphens. For a large body, save the request as request.json and replace
+  -d and its argument with \`--data-binary @request.json\`. See accuracy, cost
+  and latency on real traces at https://classifier.dev/benchmark#agent-traces.
 
-  Screenshots are tiled as needed. PDFs contribute text and rendered pages.
-  Office files contribute text and supported embedded images without layout.
-  Large recordings use sampled frames and audio segments. Text offsets are
-  Unicode code points into compact JSON or extracted part text. An action
-  index citation is a derived preview with zero-based message numbers.
-  Inspect coverage.gaps and nullable choices before accepting a result.
-  Complete coverage means no detected input gaps. Models can miss evidence.
+TRACE ATTACHMENTS
 
-  Keep the connection open. Each successful classifier-long window and
-  reduction costs $${CLASSIFIER_LONG_PRICE_USD}. Media calls use Gemini Decision
-  pricing. Successful calls remain billed if a later call fails. Retry only
-  if you accept additional charges. Trace inputs are excluded from training.
+  Give each file a unique \`id\`. Put that ID in the relevant message as
+  \`attachment_id\`. For a screenshot, set \`mime_type\` to image/png and
+  \`data\` to the raw base64 of the PNG bytes. For a PDF, use application/pdf.
+  Run \`openssl base64 -A -in screenshot.png\` to get a single line of data.
+
+  Include the bytes even if the trace contains a path or URL. The service
+  never follows links. ATIF urn:sha256 references match the decoded bytes.
+
+  Screenshots may be split into tiles. PDFs contribute text and rendered
+  pages. Office files contribute text and supported images without layout.
+  Large recordings use sampled frames and audio segments. These limitations
+  can appear in \`coverage.gaps\` even when the API returns HTTP 200.
+
+TRACE EVIDENCE
+
+  In this response excerpt, \`answers.build.choice\` is the label and
+  \`source\` points back to the log. The API read two text windows and
+  made a third call to combine their answers.
+
+    {
+      "answers": {"build": {
+        "choice": "no",
+        "evidence": [{
+          "source": "log", "part": "file", "start": 0, "end": 26,
+          "text": "Build failed. Exit code 1."
+        }]
+      }},
+      "coverage": {
+        "complete": true, "gaps": [], "without_evidence": [],
+        "attachments": 1, "text_windows": 2, "media_parts": 0
+      },
+      "usage": {"calls": 3}
+    }
+
+  Before automating a decision, check \`coverage.complete\`. If false, inspect
+  each gap's source and reason. For \`missing_attachment\`, supply the file
+  and rerun. Complete means no input gaps were detected. The model can
+  still miss evidence. Review null choices, unknown labels and questions in
+  \`coverage.without_evidence\` before acting.
+
+  Text evidence uses Unicode code points in compact JSON or extracted text,
+  from start inclusive to end exclusive. Media evidence names a source and
+  part, such as page 2. The action_index source is a derived preview with
+  zero-based message numbers.
+
+TRACE LIMITS AND COST
+
+    Request        100 MB of JSON including base64
+    Text           10 million cl100k_base tokens after extraction
+    Questions      1 to 8 choice questions, 2 to 31 labels each
+    Question size  3,800 characters including criteria in compact JSON
+    Attachments    Up to 256 files, 32 MiB each
+    Parser output  Up to 64 parts or 24 MiB per file
+    Media          Up to 256 parts and 100 MB of media data URLs
+    Preparation    120 seconds before HTTP 408
+
+  Each successful text window or call to combine answers costs $${CLASSIFIER_LONG_PRICE_USD}.
+  The example costs $${(3 * CLASSIFIER_LONG_PRICE_USD).toFixed(3)} for three calls. Gemini Decision 2 media calls
+  cost $${(MEDIA_NANODOLLARS / 1000).toFixed(2)} per million input tokens. \`usage.calls\` counts successful
+  calls across models. A later error leaves earlier charges in place.
+  Back off on HTTP 429 and allow for repeat charges before retrying.
+  Trace inputs are excluded from training.
 
 CLASSIFIER LONG
 

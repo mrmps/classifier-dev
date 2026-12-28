@@ -9,22 +9,61 @@ const root = document.documentElement,
 })();
 const toc = $("#dtoc"),
   toggle = $("#dside-toggle");
-if (toc) {
+const search = $("#guide-search");
+if (search) {
+  const items = $$(".guide-group a").map((link) => ({
+    link,
+    name: link.textContent.toLowerCase(),
+    text: link.hash ? $(link.hash).textContent.toLowerCase() : "",
+  }));
+  const filter = () => {
+    const query = search.value.trim().toLowerCase();
+    let first, titleMatch;
+    for (const item of items) {
+      const match = item.name.includes(query);
+      item.link.parentElement.hidden = !match && !item.text.includes(query);
+      if (match) titleMatch ??= item.link;
+      if (!item.link.parentElement.hidden) first ??= item.link;
+    }
+    for (const group of $$(".guide-group")) {
+      group.hidden = !group.querySelector("li:not([hidden])");
+    }
+    $("#guide-empty").hidden = !!first;
+    return titleMatch || first;
+  };
+  search.addEventListener("input", filter);
+  search.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && search.value.trim()) filter()?.click();
+  });
+  $("#dside-list").addEventListener("click", (event) => {
+    if (!event.target.closest("a")) return;
+    toggle.setAttribute("aria-expanded", "false");
+    search.value = "";
+    filter();
+  });
+  $(".dside").addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || search.value) return;
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.focus();
+  });
+}
+if (toc || search) {
   const sections = $$(".darticle section[id]");
-  const links = sections.map((section) => {
+  const links = search ? $$('.guide-group a[href^="#"]') : sections.map((section) => {
     const link = document.createElement("a");
     link.href = "#" + section.id;
     link.textContent = $("h2", section).textContent;
     return link;
   });
-  toc.replaceChildren(...links);
+  toc?.replaceChildren(...links);
   let current;
   const updateToc = () => {
     const active = sections.findLast(
-      (section) => section.getBoundingClientRect().top <= 108,
-    );
+      (section) => section.getBoundingClientRect().top <= (search ? 140 : 108),
+    ) ?? (search ? sections[0] : undefined);
     if (active === current) return;
     current = active;
+    if (search) $("#dside-current").textContent = "Docs · " + $("h2", active).textContent;
     links.forEach((link) =>
       link.setAttribute("aria-current", String(link.hash === "#" + active?.id)),
     );

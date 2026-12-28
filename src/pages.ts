@@ -259,305 +259,484 @@ PROTOCOL NOTES
 
 export const DEVELOPERS = `classifier.dev developers
 
-From reading this to a first classification, with no account, key or sign-up
-in between. The API is free within per-IP limits; production is the sandbox.
-
-${URL_CLASSIFICATION}
-
+Classify text, agent traces and files with your own labels.
+Try your first request without an API key.
 
 QUICKSTART
+
+  Send two support messages and the labels you want to choose from.
+
+    curl https://classifier.dev/v1/classify \\
+      -H 'Content-Type: application/json' \\
+      -d '{
+        "inputs": [
+          "Checkout button is broken",
+          "Love the dark mode"
+        ],
+        "labels": ["bug", "praise"],
+        "share_data": false
+      }'
+
+  Results follow the input order. This example shows just the labels.
+
+    {
+      "results": [
+        {"label": "bug"},
+        {"label": "praise"}
+      ]
+    }
+
+  Read \`results[0].label\` for the checkout message and \`results[1].label\`
+  for the dark mode message. Check \`confidence\` and per-label \`scores\`
+  before routing a message automatically. Both fields can be null.
+  Test your threshold on examples you have labeled yourself.
+
+  This request opts out of training. By default, synchronous text requests
+  and results are retained for training and operator review. Keep
+  \`"share_data": false\` or send \`X-Classifier-Share-Data: false\` to opt out.
+  See https://classifier.dev/privacy for details.
+
+
+CHOOSE AN ENDPOINT
+
+  What you have                        Send it to            Guide
+  -------------------------------------------------------------------------------
+  One text or a batch                  POST /v1/classify     https://classifier.dev/developers#examples
+  Agent history with files or images   POST /v1/traces       https://classifier.dev/developers#trace-classification
+  Text or JSON needing cited answers   POST /v1/systemone    https://classifier.dev/developers#classifier-long
+  A long text document                 POST /v1/classify     https://classifier.dev/developers#long-context
+  A public web page                    POST /v1/classify     https://classifier.dev/developers#scrape-and-classify-a-url
+  Images, audio or video               POST /v1/systemone    https://classifier.dev/developers#images-audio-and-video
+  A folder of media files              CLI or SDK            https://classifier.dev/developers#classify-a-directory
+
+  Choose \`inputs\` for a separate result per item. Keep related events in
+  one trace when the answer depends on what happened across several steps.
+  For example, a failed test run followed by a successful retry can change
+  the outcome of the whole session.
+
+  For paid requests, set \`CLASSIFIER_API_KEY\` in your server environment.
+  See https://classifier.dev/developers#authentication for setup and
+  https://classifier.dev/developers#keys-and-limits for costs and quotas.
+
+
+EXAMPLES
+
+  For one decision per text, send \`input\` for one string or \`inputs\` for
+  up to 1,000. Supply 2 to 100 distinct labels. Add \`instructions\` to
+  explain ambiguous labels or an \`unknown\` label for insufficient evidence.
+
+  JavaScript with fetch in Node.js 18+, Bun or a browser
+
+    const res = await fetch("https://classifier.dev/v1/classify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        input: "You billed me twice.",
+        labels: ["billing", "technical", "unknown"],
+        share_data: false
+      })
+    });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error);
+    console.log(body.results[0].label);
+
+  To assign a team and a priority independently, send \`dimensions\` in
+  place of \`labels\`. Read \`results[0].dimensions.team.label\` and
+  \`results[0].dimensions.priority.label\`. Each field counts as one
+  decision per input. You can request up to 20 fields and 1,000 decisions.
+
+  curl:
+
+    curl https://classifier.dev/v1/classify \\
+      -H 'Content-Type: application/json' \\
+      -d '{
+        "input": "You billed me twice.",
+        "dimensions": {
+          "team": ["billing", "technical"],
+          "priority": {
+            "labels": ["urgent", "normal"],
+            "instructions": "Treat duplicate charges as urgent."
+          }
+        },
+        "share_data": false
+      }'
+
+  To apply several tags from the same list, use \`multi\`. The default
+  model returns labels scoring at least 0.7 in descending score order.
+  \`max_labels\` caps the count. Read \`results[0].labels\`, which can be
+  empty. Multi-label results omit the singular \`label\` and \`confidence\`.
+
+    curl https://classifier.dev/v1/classify \\
+      -H 'Content-Type: application/json' \\
+      -d '{
+        "input": "The checkout page charged me twice.",
+        "labels": ["checkout", "billing", "login"],
+        "multi": true,
+        "max_labels": 2,
+        "share_data": false
+      }'
+
+  For a quick check with public text, a GET request returns the label
+  alone. Use \`+\` for spaces and \`?verbose=1\` for JSON. URLs can appear
+  in browser history and server logs.
 
     curl https://classifier.dev/spam,not+spam/Win+a+free+iPhone
     spam
 
-    curl https://classifier.dev -d '{
-      "inputs": ["the checkout button does nothing", "love the dark mode"],
-      "labels": ["bug", "praise", "feature"]
-    }'
+  More examples for Python, Go, the TypeSafe SDK and the CLI are under
+  https://classifier.dev/developers#surfaces.
 
-  One request, up to 1,000 texts, back in about a second, each with a label,
-  a calibrated confidence and a score per label. Full reference: https://classifier.dev
-  (the same document as \`curl classifier.dev\`).
 
-  Existing TypeSafe code can use the same official SDK and call shape. Change
-  the API root and use a classifier.dev workspace key, or "unused" for the
-  anonymous free tier. Caller credentials are never sent to TypeSafe:
+${CLASSIFIER_LONG_DOC}
 
-    import { choice, TypeSafeClient } from "@typesafe-ai/sdk";
+LONG CONTEXT
 
-    const client = new TypeSafeClient({
-      apiKey: process.env.CLASSIFIER_API_KEY ?? "unused",
-      baseURL: "https://classifier.dev",
-    });
-    const result = await client.systemOne({
-      state: "I was charged twice. Please fix this today.",
-      questions: {
-        category: choice("Which team?", { billing: null, technical: null }),
+  For a single decision over a long UTF-8 text file, upload the file once.
+  Large document jobs support up to ${LONG_CONTEXT_JOB_MAX_TOKENS.toLocaleString("en-US")} tokens and 100 MB per request.
+  Use a funded workspace key. For a PDF or an Office file that also contains
+  visual evidence, use https://classifier.dev/developers#trace-classification.
+
+    curl 'https://classifier.dev/v1/classify?labels=renewing,not-renewing,unclear' \\
+      -H "Authorization: Bearer $CLASSIFIER_API_KEY" \\
+      -H 'Content-Type: text/plain' \\
+      -H 'Prefer: respond-async' \\
+      --data-binary @document.txt
+
+  The server returns HTTP 202. Copy \`status_url\` from the response into
+  \`STATUS_URL\` and poll with the same key. Wait for the interval in
+  \`Retry-After\` between checks.
+
+    curl "$STATUS_URL" -H "Authorization: Bearer $CLASSIFIER_API_KEY"
+
+  When \`status\` is \`finished\`, read \`result.results[0].label\`. If the job
+  fails, inspect \`error\`. Cancel unfinished work with
+  \`POST /v1/long-context/jobs/{id}/cancel\`. Jobs expire after 24 hours.
+  Source text is stored privately while queued and deleted as it is screened.
+  Failure, cancellation and expiry release the hold on unfinished work.
+
+  You can also send JSON with one \`input\` and \`labels\`. The server starts a
+  job automatically above the synchronous size limits. Use the header
+  \`Prefer: respond-async\` to request a job for a smaller document.
+  If you prefer to wait in the terminal, the repository CLI handles polling.
+
+    node cli/classify.js renewing,not-renewing,unclear --document document.txt --json
+
+  With the default model, Jev, text over 32,000 characters uses paid
+  long-context processing on the Fast tier. Synchronous JSON accepts up to
+  20 documents, 250,000 original cl100k_base tokens in total, 32 decisions
+  and 1 MB per request. Count one decision per document per dimension or,
+  in multi-label mode, per label. A continuous run of whitespace or
+  non-whitespace may contain up to 8,192 UTF-16 code units.
+
+  If the synchronous inputs and questions fit, Jev reads them in full.
+  Otherwise the service screens chunks for relevant, conflicting or
+  uncertain evidence. The final decision uses selected passages in source
+  order, up to 20,000 tokens. Inspect \`usage.long_context.omitted_chunks\`
+  to see how much eligible evidence was left out. No usable evidence
+  returns \`422 long_context_no_evidence\` without charge.
+
+  Both paths cost $${(LONG_CONTEXT_PRICING.inputNanodollars / 1000).toFixed(3)} per million original tokens, counted once per
+  document. A job reserves the actual price after upload and settles on
+  success. The legacy \`chunklaya\` model requires explicit selection.
+
+
+${URL_CLASSIFICATION}
+
+
+IMAGES AUDIO AND VIDEO
+
+  Use Gemini Decision 2 to answer up to eight questions about one media
+  file. This Node.js example sends a screenshot and reads \`answers.page\`.
+  Run it as an ES module with a local \`checkout.png\` and a workspace key.
+
+    import { readFile } from "node:fs/promises";
+    const image = await readFile("checkout.png", "base64");
+    const res = await fetch("https://classifier.dev/v1/systemone", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + process.env.CLASSIFIER_API_KEY
       },
+      body: JSON.stringify({
+        model: "gemini-decision-2",
+        media: ["data:image/png;base64," + image],
+        questions: {
+          page: {
+            type: "choice",
+            instructions: "What does the checkout page show?",
+            criteria: { success: null, error: null, unclear: null }
+          }
+        }
+      })
     });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error);
+    console.log(body.answers.page.choice, body.answers.page.confidence);
+
+  For audio or video, replace the filename, MIME type and question.
+  For example, use \`audio/mpeg\` for MP3 or \`video/mp4\` for MP4. To
+  compare two images, replace \`media\` with \`images\` containing both data
+  URLs. Add optional context in \`state\`. The service reads inline base64
+  data URLs only. Keep the whole JSON body within 1 MB and a single
+  \`media\` data URL within 900,000 characters.
+
+  For independent decisions across many files, use the directory tools
+  below. If the files explain events in a session, send them together
+  via https://classifier.dev/developers#trace-classification.
 
 
 ${MEDIA_DIRECTORY}
 
 
-${CLASSIFIER_LONG_DOC}
-
-COMING SOON
-
-  Private inference is being built on the same call shape:
-
-    Private inference      Zero-knowledge, end-to-end encrypted classification:
-                           the input is unreadable in transit and unreadable to
-                           the service that classifies it.
-
-  If this is on your roadmap, say so now and it gets built against your case.
-
-    Book a call   ${SITE.author.cal}
-    Email         ${SITE.email}
-
-
-SURFACES
-
-  REST API        POST https://classifier.dev  or  GET https://classifier.dev/{labels}/{text}
-                  Query form: GET https://classifier.dev/?labels={a,b}&text={text}
-                  Versioned alias: POST https://classifier.dev/v1/classify (same body, same answer)
-  TypeSafe SDK    Base URL https://classifier.dev; POST /v1/systemone and GET /v1/models
-                  JavaScript: @typesafe-ai/sdk   Python: typesafe-sdk
-  OpenAPI 3.1     https://classifier.dev/openapi.json
-  MCP             https://classifier.dev/mcp (tools) and https://classifier.dev/mcp/docs (documentation)
-                  Setup for Claude, ChatGPT, Codex, Cursor: https://classifier.dev/mcp-setup
-  CLI             npm i -g classifier-dev  ->  classify bug,feature,praise < feedback.txt
-  Python SDK      Install the tagged source below; from classifier_dev import classify
-                  https://github.com/mrmps/classifier-dev/tree/python-v0.2.0/sdk/python
-  Go SDK          go get github.com/mrmps/classifier-dev/sdk/go   https://pkg.go.dev/github.com/mrmps/classifier-dev/sdk/go
-  JavaScript      npm install classifier-dev for Node media directories, or use fetch() for REST
-  Agent skill     npx skills add https://classifier.dev
-  Agent feedback  https://classifier.dev/.well-known/agent-feedback.json
-  llms.txt        https://classifier.dev/llms.txt
-  Discovery       /.well-known/ard.json, /.well-known/mcp/server-card.json,
-                  /.well-known/agent-card.json, /.well-known/api-catalog, /sitemap.xml
-
-
-ENDPOINTS
-
-  Method  Path                      Purpose
-  -------------------------------------------------------------------------
-  POST    /v1/classify              Classify 1-1,000 texts. Body: {inputs, labels, tier?, instructions?, multi?, max_labels?}
-  POST    /                         Alias of /v1/classify, tracks the current major
-  POST    /v1/classify/batch        Alias, for callers that look for a batch endpoint by name
-  POST    /v1/systemone             TypeSafe System One wire-compatible endpoint
-  GET     /v1/models                TypeSafe model aliases in the official SDK response shape
-  GET     /{labels}/{text}          One text in the URL: /spam,not+spam/Win+a+free+iPhone -> "spam"
-  GET     /?labels=&text=           The same as query parameters: /?labels=spam,not+spam&text=Win+a+free+iPhone
-  GET     /v1/health                {ok, version, time}
-  GET     /api                      Machine-readable index of everything here (also GET /?mode=agent)
-  GET     /openapi.json             The OpenAPI 3.1 specification
-  POST    /mcp                      MCP, Streamable HTTP (tools); POST /mcp/docs for the docs server
-  POST    /api/v1/feedback          Structured report with optional evidence; returns a receipt
-  POST    /api/v1/observations      Lightweight category + summary signal; returns a receipt
-  GET     /api/v1/receipts/{id}     Poll whether an agent report landed
-  GET     /api/v1/policy            Feedback categories, evidence types and limits
-
-  Single-label response for POST: {"tier", "model", "results": [{"label", "confidence", "scores"}...], "usage"}
-
-  Results preserve input order. Confidence and scores may be null; check for
-  null before numeric comparisons. Multi-label results instead have labels
-  (an array), independent scores and model, with no singular label or confidence.
-  Labels scoring at least 0.7 are returned. Repeated inference can vary; it is
-  not an exact deterministic computation. Full field reference:
-  https://classifier.dev (PARAMETERS).
-
-
-LONG CONTEXT
-
-  Default Jev and explicit model: "jev" automatically process inputs over
-  32,000 characters through chunking, parallel Jev evidence screening and a
-  final Jev call. POST with a workspace key backed by paid balance or an active
-  paid subscription; anonymous access and free signup credit do not qualify.
-  Fast only. Synchronous limits: 250,000 original cl100k_base context tokens summed across
-  inputs, 20 documents, 32 decisions and a 1 MB request body.
-  Decisions count documents × dimensions, or documents × labels in multi-label
-  mode. Existing dedicated enterprise/operator access remains supported.
-  Each continuous whitespace or non-whitespace run is limited to 8,192 UTF-16
-  code units; longer runs return 400 long_context_input before tokenization
-  or chunking.
-
-  Relevant and uncertain chunks, including opposing evidence and exceptions,
-  are eligible for the final call. Whole chunks are packed in source order
-  within 20,000 cl100k_base tokens and a conservative provider estimate.
-  Eligible evidence may be omitted when full; usage.long_context reports
-  selection counts, token usage, calls and timing. No eligible evidence returns
-  422 long_context_no_evidence without charge, also when no eligible chunk
-  fits for a document. See LONG DOCUMENTS at
-  https://classifier.dev for the full field reference and limitations.
-  Explicit model: "chunklaya" remains a separate legacy opt-in.
-
-  A funded workspace can upload one whole document of up to
-  ${LONG_CONTEXT_JOB_MAX_TOKENS.toLocaleString("en-US")} tokens (100 MB) in one POST /v1/classify request.
-  Send JSON with input and labels,
-  or text/plain with labels in the query. Large documents return 202 and a
-  status_url. For the same flow with smaller inputs, send the header
-  Prefer: respond-async.
-  Splitting, screening and final judgment happen automatically.
-  The original whole-document token count sets the hold and final charge at
-  $0.084/M. Failures, cancellation and 24-hour expiry refund unfinished work.
-  See TEN-MILLION-TOKEN JOBS in the full docs.
-
-  The repository CLI uploads and waits:
-
-    node cli/classify.js a,b --document document.txt --json
-
-
 AUTHENTICATION
 
-  Classification works without a key within the public limits. Create a
-  workspace at https://classifier.dev/auth/sign-up and manage workspace keys at
-  https://classifier.dev/app/keys. Workspace keys use the classifier_agent_ prefix.
-  Send Authorization: Bearer <key> on REST or MCP.
-  Partner keys remain supported. https://classifier.dev/auth.md
+  The Fast tier works without a key for ordinary text. To use a workspace,
+  sign up at https://classifier.dev/auth/sign-up and create a key at
+  https://classifier.dev/app/keys. Store the \`classifier_agent_\` key in
+  \`CLASSIFIER_API_KEY\` on the server. Keep it out of browser code and URLs.
 
-  The official TypeSafe SDK requires a non-empty apiKey when it constructs a
-  client. Use "unused" for anonymous free access; classifier.dev ignores that
-  value and applies the per-IP public limits. To attach requests to a workspace,
-  pass a classifier_agent_ key from /app/keys as the SDK apiKey. The key is
-  validated by classifier.dev, uses the workspace quota and credit balance, and
-  makes billing headers available on the SDK response. Never put a real TypeSafe
-  credential here: caller credentials are not forwarded to TypeSafe.
+  Send Authorization: Bearer <key> on REST or MCP. To check your setup,
+  list the available System One models without spending credits or quota.
 
+    curl https://classifier.dev/v1/models \\
+      -H "Authorization: Bearer $CLASSIFIER_API_KEY"
 
-${SPENDING_LIMITS}
+  The CLI accepts \`--api-key\`, \`CLASSIFY_API_KEY\` or \`CLASSIFIER_API_KEY\`.
+  Partner keys remain supported. See https://classifier.dev/auth.md.
 
-EXAMPLES
-
-  curl:
-
-    curl https://classifier.dev/v1/classify -H 'content-type: application/json' \\
-      -d '{
-        "inputs": ["the checkout button does nothing", "love the dark mode"],
-        "labels": ["bug", "praise", "feature"]
-      }'
-
-  JavaScript (Node 18+, Bun, browsers — CORS is open):
-
-    const res = await fetch("https://classifier.dev/v1/classify", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ inputs, labels: ["bug", "praise", "feature"] }),
-    });
-    const { results } = await res.json();   // results[i] = { label, confidence, scores }
-
-  Python SDK (standard library only; requires Git to install):
-
-    pip install "classifier-dev @ git+https://github.com/mrmps/classifier-dev.git@python-v0.2.0#subdirectory=sdk/python"
-
-  Python:
-
-    from classifier_dev import classify
-    for r in classify(texts, ["bug", "praise", "feature"]):
-        print(r.label, r.confidence)
-
-  Go (go get github.com/mrmps/classifier-dev/sdk/go):
-
-    results, err := classifier.Classify(ctx, texts, []string{"bug", "praise", "feature"})
-    // results[i].Label, *results[i].Confidence
-
-  Multi-label, capped at two tags per text:
-
-    curl https://classifier.dev/v1/classify -d '{
-      "inputs": ["postgres index tuning for ML"],
-      "labels": ["databases", "ml", "frontend"],
-      "multi": true, "max_labels": 2
-    }'
+  A funded workspace has paid balance or an active paid subscription.
+  Signup credit alone does not unlock Smart, long documents, Classifier
+  Long or URL scraping.
 
 
 KEYS AND LIMITS
 
-  Free Fast classification needs no key. Free limits are per IP and count
-  classifications: 3,000 a minute and 20,000 a day. Smart requires paid
-  workspace balance or an active paid subscription. Every classification
-  response carries RateLimit-Limit and RateLimit-Policy, and RateLimit-Remaining
-  once the limiter has been consulted (every 200 and 429); a 429 adds
-  Retry-After. Workspace keys are metered against the workspace credit balance;
-  current plans are at https://classifier.dev/pricing. Pro workspaces have
-  10x minute and daily allowances shared across keys and agents, and accept up to
-  1,000 inputs per request on both tiers. Use --api-key with the CLI, or set
-  CLASSIFY_API_KEY (CLASSIFIER_API_KEY also works). https://classifier.dev/auth.md
+  A batch of 100 texts with two dimensions uses 200 classifications.
+  System One counts each named question. The whole batch must fit the
+  remaining quota. These are the standard limits before sharing bonuses.
 
-  POST /v1/systemone counts named questions rather than HTTP requests. A
-  placeholder uses the public fast-tier quota per IP. A classifier_agent_ key
-  uses the workspace's shared quota and credit balance. Classifier Long has a
-  flat request price. Other models charge for input tokens. Pro gets the same
-  10x allowance as the REST and MCP APIs. GET /v1/models does not spend
-  quota or credits. TypeSafe-native
-  validation, rate-limit and service errors retain their status and body;
-  x-typesafe-request-id, Retry-After and Retry-After-Ms are preserved. Workspace
-  responses also expose x-request-id and x-billing-status (pending, settled, refunded or
-  review). Successful workspace responses include x-billed-input-tokens,
-  and x-usage-cost-usd. System One uses Fast. For Smart, send a funded workspace
-  key with POST /v1/classify or MCP.
+  Access                   Per minute    Per day
+  ---------------------------------------------------
+  Free Fast per IP         3,000         20,000
+  Pro Fast per workspace   30,000        200,000
+  Pro Smart per workspace  2,000         20,000
+
+  All keys and agents in a workspace share its allowance. Anonymous users
+  also share a limit of 5,000 per minute and 50,000 per day for each label
+  set. Sharing eligible requests for training doubles classification
+  quotas. Size and spending caps still apply. Check \`RateLimit-Limit\`,
+  \`RateLimit-Policy\` and \`RateLimit-Remaining\` for the current allowance.
+
+  Workspace charges depend on what the model reads and which features
+  you use. See https://classifier.dev/pricing for all plans.
+
+  Work                          Price
+  ------------------------------------------------------------------------
+  Standard text                 $${INPUT_PRICE_PER_MILLION.toFixed(3)} per million input tokens
+  Smart review                  Add $${ESCALATION_PRICE_PER_THOUSAND.toFixed(2)} per 1,000 escalations
+  Long document                 $${(LONG_CONTEXT_PRICING.inputNanodollars / 1000).toFixed(3)} per million original tokens
+  Classifier Long               $${CLASSIFIER_LONG_PRICE_USD} per successful request
+  Media                         $${(MEDIA_NANODOLLARS / 1000).toFixed(2)} per million input tokens
+  Agent trace                   Sum of successful text and media calls
+  Public URL                    $${SCRAPE_PRICE} per billed scrape plus classification
+
+  With \`"tier": "smart"\`, uncertain single-label decisions can go to a
+  reasoning model for review. Escalated results have \`escalated: true\`
+  and null confidence and scores. Use Smart with \`POST /v1/classify\` or
+  MCP. System One uses Fast.
+
+  For workspace System One requests, keep \`x-request-id\` for support.
+  \`x-billing-status\` can be pending, settled, refunded or review. Check
+  \`x-usage-cost-usd\` and \`x-billed-input-tokens\` on success. Classifier
+  Long reports zero billed tokens because it has a flat request price.
+
+
+${SPENDING_LIMITS}
 
 
 SANDBOX
 
-  The sandbox endpoint, POST /v1/sandbox/classify, runs real inference with
-  the same authentication, quotas and billing as POST /v1/classify. Workspace
-  keys spend workspace credits. Request content is retained for training unless
-  you set share_data: false; usage and billing metadata are still recorded.
-  Start with a handful of inputs. This is not a simulated billing environment.
+  \`POST /v1/sandbox/classify\` runs real inference and uses the same keys,
+  quotas and billing as synchronous text classification. Start with a
+  small batch of public examples. Set \`"share_data": false\` to opt out of
+  training. The service still records usage and billing metadata.
 
 
 ERRORS
 
-  POST errors are JSON. Classification errors include a stable code:
+  Check the HTTP status before reading results. For \`POST /v1/classify\`,
+  handle the stable \`code\` field and show \`error\` to the caller.
 
-    {"error": "Provide at least 2 labels; got 1 (\"spam\").", "code": "too_few_labels"}
+    {"error": "Provide at least 2 labels.", "code": "too_few_labels"}
 
-  The GET forms answer plain text (error:, usage:, try: lines, the last a URL
-  that would have worked) unless ?verbose=1 or Accept: application/json asks
-  for the JSON object. A 429 on the free limits names the plan that lifts
-  them and carries its URL as upgrade, so an agent that runs out of room can
-  hand its person the link rather than a wait.
+  Status    What to do
+  -------------------------------------------------------------------------------
+  400       Correct the input, labels, model or tier before resubmitting.
+  401       Check for an invalid key or a missing Bearer header.
+  402       Reduce the request size or fund the workspace. Read \`action\` and \`retryable\`.
+  403       Replace an inactive key or use a funded key for proxy traffic.
+  404       Check the path or job ID.
+  409       A duplicate request may already have run. Check the original request ID.
+  413       Check the encoded body size, including base64 and JSON.
+  422       For \`long_context_no_evidence\`, revise the question or source. No charge.
+  429       Wait for \`Retry-After\` before submitting more work.
+  451       The provider refused the request for legal reasons. Do not retry.
+  502, 503  Check billing and retry guidance before retrying with backoff.
 
-  400 codes: no_input, too_many_inputs, too_few_labels, too_many_labels,
-  empty_label, duplicate_labels, empty_input, input_too_long, bad_tier,
-  bad_json. 404: not_found. 429: rate_limit_minute, rate_limit_day (with
-  Retry-After). 451 provider_restricted means the provider refused the request
-  for legal reasons. Do not retry. 502: typesafe or typesafe_<status> when the decision model
-  failed; openrouter_<status>, chain_exhausted or timeout when the fallback
-  chain did; upstream_other. A 402 request_spending_limit means the batch
-  needs fewer or shorter inputs, or a funded workspace key. Retry 502s with backoff.
-  401: invalid_api_key for unsupported credentials. 403: inactive_api_key for
-  paused or revoked workspace keys; proxy_requires_payment when a free caller
-  uses anonymous proxy infrastructure. 402: insufficient_balance or
-  request_spending_limit. Follow action and retryable in spending errors;
-  retrying an unchanged over-budget request will not make it fit.
-  Long context: 400 long_context_input or long_context_too_large;
-  402 long_context_payment_required; 422 long_context_no_evidence (no charge);
-  503 long_context_unavailable. Smart long-context requests return 400 bad_tier.
-  The list a client can validate against: components.schemas.Error in
-  https://classifier.dev/openapi.json
+  Common validation codes include \`no_input\`, \`empty_input\`, \`bad_json\`,
+  \`too_few_labels\`, \`too_many_labels\`, \`duplicate_labels\`, \`empty_label\`,
+  \`too_many_inputs\`, \`input_too_long\` and \`bad_tier\`. For long documents,
+  \`long_context_too_large\` indicates a size limit and \`long_context_input\`
+  indicates invalid content. See \`components.schemas.Error\` in
+  https://classifier.dev/openapi.json for the full list.
+
+  A failed trace can include billable calls. A successful scrape can also
+  incur a charge if classification fails. Inspect the response before
+  retrying either request. For document jobs, poll the existing job.
+
+  GET errors are plain text unless you ask for JSON with \`?verbose=1\` or
+  \`Accept: application/json\`. System One preserves TypeSafe error bodies
+  and headers including \`x-typesafe-request-id\`, \`Retry-After\` and
+  \`Retry-After-Ms\`.
+
+
+SURFACES
+
+  To label a text file from the shell, put one message on each line.
+
+    npx classifier-dev bug,praise,feature < feedback.txt
+
+  For a global install, run \`npm i -g classifier-dev\` and use \`classify\`.
+  The Node package also exports \`classifyDirectory\` for media folders.
+
+  Install the Python SDK from its release tag with Git and pip.
+
+    pip install "classifier-dev @ git+https://github.com/mrmps/classifier-dev.git@python-v0.2.0#subdirectory=sdk/python"
+
+    from classifier_dev import classify
+    texts = ["Checkout failed", "Love the dark mode"]
+    for result in classify(texts, ["bug", "praise"]):
+        print(result.label, result.confidence)
+
+  Install the Go package in a module. See
+  https://pkg.go.dev/github.com/mrmps/classifier-dev/sdk/go for the client API.
+
+    go get github.com/mrmps/classifier-dev/sdk/go
+
+    package main
+    import (
+        "context"
+        "fmt"
+        "github.com/mrmps/classifier-dev/sdk/go"
+    )
+    func main() {
+        texts := []string{"Checkout failed", "Love the dark mode"}
+        labels := []string{"bug", "praise"}
+        results, err := classifier.Classify(context.Background(), texts, labels)
+        if err != nil { panic(err) }
+        for _, result := range results { fmt.Println(result.Label) }
+    }
+
+  Existing TypeSafe SDK users can change the API root to
+  https://classifier.dev and keep the same call shape. Install
+  \`@typesafe-ai/sdk\` for JavaScript or \`typesafe-sdk\` for Python.
+  Supply a classifier.dev workspace key or the literal \`unused\` for
+  anonymous Fast requests. Keep TypeSafe credentials out of this client.
+  The service never forwards caller credentials to TypeSafe.
+
+    import { choice, TypeSafeClient } from "@typesafe-ai/sdk";
+    const client = new TypeSafeClient({
+      apiKey: process.env.CLASSIFIER_API_KEY ?? "unused",
+      baseURL: "https://classifier.dev"
+    });
+    const { answers } = await client.systemOne({
+      state: "You billed me twice.",
+      questions: {
+        team: choice("Which team?", { billing: null, technical: null })
+      }
+    });
+    console.log(answers.team.choice);
+
+  To add classification to an agent, follow the setup guide for Claude,
+  ChatGPT, Codex and Cursor at https://classifier.dev/mcp-setup.
+
+  MCP tools        https://classifier.dev/mcp
+  MCP docs         https://classifier.dev/mcp/docs
+  Agent skill      \`npx skills add https://classifier.dev\`
+  Agent feedback   https://classifier.dev/.well-known/agent-feedback.json
+  Agent index      https://classifier.dev/llms.txt
+  Discovery        /.well-known/ard.json, /.well-known/mcp/server-card.json,
+                   /.well-known/agent-card.json, /.well-known/api-catalog, /sitemap.xml
+
+
+ENDPOINTS
+
+  Send requests to https://classifier.dev. For complete request and response
+  schemas, see https://classifier.dev/openapi.json. To search the reference
+  from a terminal, replace \`dimensions\` with any topic.
+
+    curl 'https://classifier.dev/v1/docs?q=dimensions'
+
+  Method  Path                             Purpose
+  ---------------------------------------------------------------------------------
+  POST    /v1/classify                     Text, URL or whole document
+  POST    /                                Current major version of /v1/classify
+  POST    /v1/classify/batch               Synchronous text batches
+  POST    /v1/traces                       Trace, attachments and choice questions
+  POST    /v1/systemone                    Typed questions on text, JSON or media
+  GET     /v1/models                       System One model aliases
+  GET     /v1/long-context/jobs/{id}/status  Document progress and final result
+  POST    /v1/long-context/jobs/{id}/cancel  Cancel unfinished work
+  POST    /v1/sandbox/classify             Synchronous classification with real billing
+  POST    /v1/market/compare               Compare options with a simulated audience
+  GET     /{labels}/{text}                 One label as plain text
+  GET     /?labels=&text=                  The same request using query parameters
+  GET     /v1/health                       Service status and version
+  GET     /v1/docs                         Searchable documentation sections
+  GET     /api                             Machine-readable index, also /?mode=agent
+  GET     /openapi.json                    OpenAPI 3.1 specification
+  POST    /mcp                             MCP tools over Streamable HTTP
+  POST    /mcp/docs                        MCP documentation server
+  POST    /api/v1/feedback                 Structured report and optional evidence
+  POST    /api/v1/observations             Brief category and summary
+  GET     /api/v1/receipts/{id}            Report delivery status
+  GET     /api/v1/policy                   Feedback categories, evidence and limits
+
+  Both GET https://classifier.dev/{labels}/{text} and the query form accept
+  \`Accept: application/json\` for a structured response. The batch alias
+  accepts synchronous requests only. Use \`/v1/classify\` for document jobs.
 
 
 VERSIONING
 
-  The response shape is stable and additive: fields are added, never renamed
-  or removed, within a major version. The current major is v1, addressed
-  as POST /v1/classify; the bare POST / is an alias that always tracks the
-  current major. Every response carries an x-api-version header. A breaking
-  change would ship as /v2 alongside /v1, and /v1 would then carry Deprecation
-  and Sunset headers for at least six months before removal. Classification is
-  side-effect-free, but inference has a cost. Send Idempotency-Key to prevent
-  duplicate work: a repeated admitted key returns 409 duplicate_request, not
-  a cached result. Keep the original response or request ID; changing the key
-  starts a new billable operation.
+  Pin \`POST /v1/classify\` for v1. The bare \`POST /\` tracks the current
+  major version. Within a major version, clients should tolerate new
+  response fields. Breaking changes ship alongside v1 with \`Deprecation\`
+  and \`Sunset\` headers at least six months before removal. Read
+  \`x-api-version\` to check the version that handled a request.
+
+  Keep the response and request ID for each paid operation. Reusing an
+  admitted \`Idempotency-Key\` for synchronous classification returns
+  \`409 duplicate_request\`. Document uploads accept a UUID key and return
+  the same job on replay. A new key starts new billable work.
+
+
+COMING SOON
+
+  Private inference with end-to-end encryption is in development. To
+  discuss requirements, book a call at ${SITE.author.cal} or email ${SITE.email}.
 
 
 SOURCE AND SUPPORT
 
-  The whole service — worker, CLI, eval harness — is open source at
-  https://github.com/mrmps/classifier-dev. Issues there; conversations at
-  https://cal.com/michaelsf/coffee; the person behind it at https://x.com/michael_chomsky.
-  Measured accuracy, calibration and cost: https://classifier.dev/benchmark
+  Browse the Worker, CLI and evaluation code or open an issue at
+  https://github.com/mrmps/classifier-dev. Include the request ID and
+  a redacted example. Keep API keys and private inputs out of reports.
+
+  Accuracy and cost    https://classifier.dev/benchmark
+  Python source        https://github.com/mrmps/classifier-dev/tree/python-v0.2.0/sdk/python
+  Schedule a call      https://cal.com/michaelsf/coffee
+  Contact              https://x.com/michael_chomsky
 `;
 
 export const PRICING = `classifier.dev pricing
@@ -1123,7 +1302,16 @@ CHANGES, TERMINATION AND CONTACT
 export const isHeading = (l: string) => /^[A-Z][A-Z0-9 ,/()'-]{2,}$/.test(l) && l.trim() === l;
 
 /** The heading in sentence case, keeping the acronyms and product names the docs use. */
-export function headingTitle(line: string): string {
+export function headingTitle(line: string, guide = false): string {
+  if (guide) {
+    switch (line) {
+      case "EXAMPLES": return "Text and labels";
+      case "IMAGES AUDIO AND VIDEO": return "Images, audio and video";
+      case "LONG CONTEXT": return "Long documents";
+      case "SCRAPE AND CLASSIFY A URL": return "Web pages";
+      case "SURFACES": return "SDKs and integrations";
+    }
+  }
   if (line === "CLASSIFIER LONG") return "Classifier Long";
   return (line.charAt(0) + line.slice(1).toLowerCase())
     .replace(/\b(cli|api|mcp|json|ndjson|url|http|rfc|vs|chatgpt|a2a|ard)\b/gi, (m) => (m.toLowerCase() === "chatgpt" ? "ChatGPT" : m.toUpperCase()))
@@ -1169,7 +1357,7 @@ export function toMarkdown(doc: string, meta: { title: string; canonical: string
     const line = lines[i];
     if (isHeading(line)) {
       flush();
-      out.push(`## ${headingTitle(line)}`, "");
+      out.push(`## ${headingTitle(line, lines[0].trim() === "classifier.dev developers")}`, "");
       continue;
     }
     if (!line.trim()) flush();

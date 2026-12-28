@@ -17,7 +17,9 @@ export function inline(text: string): string {
       const core = part.slice(0, part.length - trail.length);
       if (/[{}]/.test(core)) return esc(part);
       const href = core.includes("@") && !core.startsWith("http") ? `mailto:${core}` : core;
-      return `<a class="inline" href="${esc(href)}">${esc(core)}</a>${esc(trail)}`;
+      const section = /^https:\/\/classifier\.dev\/developers#([a-z0-9-]+)$/.exec(href)?.[1];
+      const label = section ? headingTitle(section.replaceAll("-", " ").toUpperCase(), true) : core;
+      return `<a class="inline" href="${esc(href)}">${esc(label)}</a>${esc(trail)}`;
     })
     .join("");
 }
@@ -165,8 +167,7 @@ export function parse(doc: string): { title: string; lede: string[]; sections: S
     const head = lines[i++].trim();
     const body: string[] = [];
     while (i < lines.length && !isHeading(lines[i])) body.push(lines[i++]);
-    const t = headingTitle(head);
-    sections.push({ title: t, id: slug(t), body });
+    sections.push({ title: headingTitle(head, title === "classifier.dev developers"), id: slug(head), body });
   }
   return { title, lede, sections };
 }
