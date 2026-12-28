@@ -102,14 +102,43 @@ export const MEDIA_DIRECTORY = `CLASSIFY A DIRECTORY
 
 export const CLASSIFIER_LONG_DOC = `TRACE CLASSIFICATION
 
-  Use \`POST /v1/traces\` to classify an agent session from its messages, tool
-  results and files. Send one session per request and keep the connection
-  open. For text or JSON up to 16 MiB, choose \`classifier-long\` below if you
-  want one flat fee, probability questions or scores.
+  Send one session to \`POST /v1/traces\`. Put the entire log in \`trace\` and
+  the choices you want in \`questions\`. You can pass a Codex or Claude Code
+  JSONL file as a string, including inline screenshots. Keep the connection
+  open until you receive the result.
 
-  Set CLASSIFIER_API_KEY to a key from https://classifier.dev/app/keys.
-  Use a workspace with a paid balance or active subscription. This example
-  asks whether a build passed. Only the attached log contains the result.
+  Set CLASSIFIER_API_KEY to a key from https://classifier.dev/app/keys
+  for a workspace with a paid balance or active subscription. This command
+  reads session.jsonl and asks whether the agent finished the work.
+
+    jq -n --rawfile log session.jsonl '{
+      trace: $log,
+      questions: {
+        outcome: {
+          type: "choice",
+          instructions: "Did the agent finish what the user asked for?",
+          criteria: {
+            completed: "The reply or checks confirm delivery",
+            partial: "Some requested work remains",
+            failed: "The agent could not do the work",
+            unclear: "The ending is missing or ambiguous"
+          }
+        }
+      }
+    }' | curl https://classifier.dev/v1/traces \\
+      -H "Authorization: Bearer $CLASSIFIER_API_KEY" \\
+      -H "Content-Type: application/json" \\
+      --data-binary @-
+
+  You can also pass ordered messages, a JSON object, plain text or ATIF
+  rows. Name each question with 1 to 64 ASCII letters, digits, underscores
+  or hyphens. See accuracy, cost and latency on real traces at
+  https://classifier.dev/benchmark#agent-traces.
+
+TRACE ATTACHMENTS
+
+  Send separate files in \`attachments\`. In this example the answer to
+  the build question appears only in the attached log.
 
     curl https://classifier.dev/v1/traces \\
       -H "Authorization: Bearer $CLASSIFIER_API_KEY" \\
@@ -128,21 +157,15 @@ export const CLASSIFIER_LONG_DOC = `TRACE CLASSIFICATION
         }
       }'
 
-  Replace \`trace\` with ordered messages, a JSON object, text or ATIF rows.
-  Name each question with 1 to 64 ASCII letters, digits, underscores or
-  hyphens. For a large body, save the request as request.json and replace
-  -d and its argument with \`--data-binary @request.json\`. See accuracy, cost
-  and latency on real traces at https://classifier.dev/benchmark#agent-traces.
-
-TRACE ATTACHMENTS
-
   Give each file a unique \`id\`. Put that ID in the relevant message as
   \`attachment_id\`. For a screenshot, set \`mime_type\` to image/png and
   \`data\` to the raw base64 of the PNG bytes. For a PDF, use application/pdf.
   Run \`openssl base64 -A -in screenshot.png\` to get a single line of data.
 
   Include the bytes even if the trace contains a path or URL. The service
-  never follows links. ATIF urn:sha256 references match the decoded bytes.
+  never follows links. ATIF urn:sha256 references and SellTraces work
+  records match the decoded bytes by SHA-256. Check \`coverage.gaps\` for
+  missing files, truncated results and gaps declared by the recorder.
 
   Screenshots may be split into tiles. PDFs contribute text and rendered
   pages. Office files contribute text and supported images without layout.
@@ -177,9 +200,10 @@ TRACE EVIDENCE
   \`coverage.without_evidence\` before acting.
 
   Text evidence uses Unicode code points in compact JSON or extracted text,
-  from start inclusive to end exclusive. Media evidence names a source and
-  part, such as page 2. The action_index source is a derived preview with
-  zero-based message numbers.
+  from start inclusive to end exclusive. For JSONL, use the compact JSON
+  array of records after inline files are replaced by attachment references.
+  Media evidence names a source and part, such as page 2. The action_index
+  source is a derived preview with zero-based message numbers.
 
 TRACE LIMITS AND COST
 
@@ -192,8 +216,10 @@ TRACE LIMITS AND COST
     Media          Up to 256 parts and 100 MB of media data URLs
     Preparation    120 seconds before HTTP 408
 
+  When a label lacks evidence, the service can make one extra billed call
+  per session to look for support. It may still return an empty evidence list.
   Each successful text window or call to combine answers costs $${CLASSIFIER_LONG_PRICE_USD}.
-  The example costs $${(3 * CLASSIFIER_LONG_PRICE_USD).toFixed(3)} for three calls. Gemini Decision 2 media calls
+  The build example costs $${(3 * CLASSIFIER_LONG_PRICE_USD).toFixed(3)} for three calls. Gemini Decision 2 media calls
   cost $${GEMINI_RETAIL.toFixed(6)} per million input tokens. \`usage.calls\` counts successful
   calls across models. A later error leaves earlier charges in place.
   Back off on HTTP 429 and allow for repeat charges before retrying.

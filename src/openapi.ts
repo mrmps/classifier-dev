@@ -596,7 +596,7 @@ export const OPENAPI = {
       post: {
         operationId: "classifyTrace",
         summary: "Classify an agent trace and its attachments",
-        description: "Send one session to a funded workspace. Keep the connection open. Allow 100 MB of JSON including base64 and 10 million cl100k_base text tokens after extraction. Paths and URLs are never fetched. Each successful text window, media decision and aggregation is billed separately, even if a later call fails. Trace inputs are excluded from training.",
+        description: "Send one session to a funded workspace. Keep the connection open. Allow 100 MB of JSON including base64 and 10 million cl100k_base text tokens after extraction. Paths and URLs are never fetched. Each successful text window, media decision, aggregation and optional evidence lookup is billed separately, even if a later call fails. Trace inputs are excluded from training.",
         externalDocs: { url: "https://classifier.dev/docs#trace-classification" },
         security: [{ accountKey: [] }],
         requestBody: { required: true, content: { "application/json": {
@@ -609,7 +609,7 @@ export const OPENAPI = {
             type: "object", required: ["trace", "questions"], additionalProperties: false,
             properties: {
               trace: {
-                description: "Ordered messages, a JSON object, plain text or ATIF rows. Reference files by attachment_id or urn:sha256 of the decoded bytes.",
+                description: "Ordered messages, a JSON object, a Codex or Claude Code JSONL string, plain text or ATIF rows. Include inline data or attach the bytes. SellTraces work records and ATIF urn:sha256 references resolve by digest. JSONL offsets use a compact array after inline file extraction.",
                 oneOf: [{ type: "object", minProperties: 1 }, { type: "array", minItems: 1, items: {} }, { type: "string", pattern: "\\S" }],
               },
               questions: {
