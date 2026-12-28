@@ -33,6 +33,7 @@ export interface AccountAnalyticsEvent {
   tier: "fast" | "smart";
   model?: string;
   status: "success" | "error";
+  httpStatus?: number;
   items: number;
   inputTokens: number | null;
   outputTokens: number | null;

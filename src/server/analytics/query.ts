@@ -3,7 +3,11 @@ import type { AccountAnalyticsEnv, AccountAnalyticsResponse, AnalyticsKind, Anal
 import { ACCOUNT_DATASET, blobs, doubles, validAccountIndex } from "./schema";
 
 const DAY = 86_400_000;
-const dimensions = { key: blobs.keyId, agent: blobs.agentId, tier: blobs.tier, model: blobs.model };
+const ms = doubles.latencyMs;
+const dimensions = {
+  key: blobs.keyId, agent: blobs.agentId, tier: blobs.tier, model: blobs.model, http_status: blobs.httpStatus,
+  latency: `IF(${ms}<100, 'under100', IF(${ms}<500, '100to499', IF(${ms}<1000, '500to999', IF(${ms}<5000, '1000to4999', '5000up'))))`,
+};
 const quote = (value: string) => `'${value.replace(/\\/g, "\\\\").replace(/'/g, "''")}'`;
 const dateSql = (date: Date) => `toDateTime(${Math.floor(date.getTime() / 1000)})`;
 /** SQL is entirely server-owned; parameters can only select validated filters. */

@@ -90,6 +90,9 @@ export interface AppSnapshot {
     credits: number;
     status: string;
     costAvailable?: boolean;
+    model?: string;
+    latencyMs?: number | null;
+    httpStatus?: number | null;
   }>;
   keys: Array<{
     id: string;

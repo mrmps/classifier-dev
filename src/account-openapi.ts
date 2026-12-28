@@ -54,7 +54,7 @@ export const ACCOUNT_PATHS = {
     { name: "interval", in: "query", required: false, schema: { type: "string", enum: ["hour", "day"], default: "day" } },
   ]),
   "/v1/account/usage/breakdown": analytics("getAccountUsageBreakdown", "Compare workspace usage by key, agent, tier or model", "Returns the top 50 groups ordered by requests.", [
-    { name: "group_by", in: "query", required: false, schema: { type: "string", enum: ["key", "agent", "tier", "model"], default: "key" } },
+    { name: "group_by", in: "query", required: false, schema: { type: "string", enum: ["key", "agent", "tier", "model", "latency", "http_status"], default: "key" } },
   ]),
   "/v1/account/activity": analytics("getAccountActivity", "Read recent workspace request metadata", "Returns at most 100 recent events, newest first. Sampled activity is not an exhaustive audit log."),
 };
