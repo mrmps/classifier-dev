@@ -217,7 +217,7 @@ const SECURITY = {
  * cached, and every script here is ours and fixed, so there is nothing to
  * thread through the builders and nothing to forget.
  */
-const SITE_HEADINGS: Record<string, string> = { developers: "Developers", "mcp-setup": "MCP setup", about: "About classifier.dev", contact: "Contact", privacy: "Privacy", terms: "Terms" };
+const SITE_HEADINGS: Record<string, string> = { developers: "Developer guide", "mcp-setup": "MCP setup", about: "About classifier.dev", contact: "Contact", privacy: "Privacy", terms: "Terms" };
 const SCRIPT = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g;
 const policies = new Map<string, string>();
 
@@ -355,7 +355,7 @@ function notFound(req: Request, origin: string) {
 
 /** The plain-text pages and how each is described to browsers and crawlers. */
 const PAGE_DOCS: Record<string, { doc: string; title: string; desc: string }> = {
-  developers: { doc: DEVELOPERS, title: "developers", desc: "Quickstart, every surface (REST, MCP, CLI, skill), limits, errors, versioning. No key needed." },
+  developers: { doc: DEVELOPERS, title: "developers", desc: "Try a first request without a key, choose an endpoint for text, agent traces or media, and learn how to verify results and manage costs." },
   "mcp-setup": { doc: MCP_SETUP, title: "MCP setup", desc: "Install classifier.dev tools and skills in your AI agent, step by step." },
   pricing: { doc: PRICING, title: "pricing", desc: "Start free, then add a workspace plan for usage credits, API keys and billing." },
   about: { doc: ABOUT, title: "about", desc: "What classifier.dev is, why it exists, what it runs on, and who runs it." },

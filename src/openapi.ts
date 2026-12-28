@@ -593,33 +593,119 @@ export const OPENAPI = {
       post: {
         operationId: "classifyTrace",
         summary: "Classify an agent trace and its attachments",
-        description: "Send JSON, messages or ATIF rows with up to 256 inline assets. 100 MB request and 10M text tokens. Each completed classifier-long or Gemini Decision call is billed separately, including calls completed before an error. Check coverage.gaps before using answers. No URLs are fetched.",
+        description: "Send one session to a funded workspace. Keep the connection open. Allow 100 MB of JSON including base64 and 10 million cl100k_base text tokens after extraction. Paths and URLs are never fetched. Each successful text window, media decision and aggregation is billed separately, even if a later call fails. Trace inputs are excluded from training.",
+        externalDocs: { url: "https://classifier.dev/docs#trace-classification" },
         security: [{ accountKey: [] }],
-        requestBody: { required: true, content: { "application/json": { schema: {
-          type: "object", required: ["trace", "questions"], additionalProperties: false,
-          properties: {
-            trace: { oneOf: [{ type: "object" }, { type: "array", items: {} }, { type: "string" }] },
-            questions: { type: "object", minProperties: 1, maxProperties: 8, additionalProperties: {
-              type: "object", required: ["type", "instructions", "criteria"], properties: {
-                type: { type: "string", enum: ["choice"] }, instructions: { type: "string" },
-                criteria: { type: "object", minProperties: 2, maxProperties: 31, additionalProperties: { type: ["string", "null"] } },
-              },
-            } },
-            attachments: { type: "array", maxItems: 256, items: {
-              type: "object", required: ["id", "mime_type", "data"], properties: {
-                id: { type: "string" }, name: { type: "string" }, mime_type: { type: "string" },
-                data: { type: "string", contentEncoding: "base64" },
-              },
-            } },
+        requestBody: { required: true, content: { "application/json": {
+          example: {
+            trace: [{ role: "tool", attachment_id: "log" }],
+            attachments: [{ id: "log", name: "build.txt", mime_type: "text/plain", data: "QnVpbGQgZmFpbGVkLiBFeGl0IGNvZGUgMS4=" }],
+            questions: { build: { type: "choice", instructions: "Did the build pass?", criteria: { yes: null, no: null, unknown: "No build result" } } },
           },
-        } } } },
-        responses: {
-          "200": { description: "Named choices or null for insufficient evidence, source references, coverage and aggregate usage.", content: { "application/json": { schema: {
-            type: "object", required: ["answers", "coverage", "usage", "model"], properties: {
-              model: { type: "string" }, answers: { type: "object" }, coverage: { type: "object" }, usage: { type: "object" },
+          schema: {
+            type: "object", required: ["trace", "questions"], additionalProperties: false,
+            properties: {
+              trace: {
+                description: "Ordered messages, a JSON object, plain text or ATIF rows. Reference files by attachment_id or urn:sha256 of the decoded bytes.",
+                oneOf: [{ type: "object", minProperties: 1 }, { type: "array", minItems: 1, items: {} }, { type: "string", pattern: "\\S" }],
+              },
+              questions: {
+                type: "object", minProperties: 1, maxProperties: 8, propertyNames: { pattern: "^[A-Za-z0-9_-]{1,64}$" },
+                additionalProperties: {
+                  type: "object", required: ["type", "instructions", "criteria"], additionalProperties: false,
+                  description: "At most 3,800 characters in compact JSON including instructions and criteria.",
+                  properties: {
+                    type: { type: "string", const: "choice" },
+                    instructions: { type: "string", pattern: "\\S" },
+                    criteria: {
+                      type: "object", minProperties: 2, maxProperties: 31,
+                      propertyNames: { pattern: "\\S", not: { const: "__no_evidence__" } },
+                      additionalProperties: { type: ["string", "null"] },
+                    },
+                  },
+                },
+              },
+              attachments: {
+                type: "array", maxItems: 256,
+                description: "Up to 256 files including inline assets. Each file is limited to 32 MiB and 64 extracted parts or 24 MiB of parser output. Across the request, allow 256 media parts and 100 MB of media data URLs.",
+                items: {
+                  type: "object", required: ["id", "mime_type", "data"], additionalProperties: false,
+                  properties: {
+                    id: { type: "string", description: "Unique within this trace.", maxLength: 256, pattern: "\\S", not: { enum: ["trace", "action_index"] } },
+                    name: { type: "string", maxLength: 512 },
+                    mime_type: { type: "string", pattern: "^[\\w.+-]+/[\\w.+-]+$" },
+                    data: { type: "string", contentEncoding: "base64", description: "Raw base64 bytes without a data URL prefix." },
+                  },
+                },
+              },
             },
-          } } } },
-          default: { description: "Invalid input, unavailable service, billing or authentication failure." },
+          },
+        } } },
+        responses: {
+          "200": {
+            description: "Review coverage.gaps, null choices and coverage.without_evidence before using the answers. Complete coverage means no input gaps were detected.",
+            content: { "application/json": { schema: {
+              type: "object", required: ["model", "answers", "coverage", "usage"],
+              properties: {
+                model: { type: "string", const: "classifier-trace" },
+                answers: {
+                  type: "object", description: "One answer per question, keyed by the supplied name.",
+                  additionalProperties: {
+                    type: "object", required: ["type", "choice", "confidence", "probabilities", "evidence"],
+                    properties: {
+                      type: { type: "string", const: "choice" },
+                      choice: { type: ["string", "null"], description: "A supplied label or null for insufficient evidence." },
+                      confidence: { type: ["number", "null"], minimum: 0, maximum: 1 },
+                      probabilities: { type: ["object", "null"], additionalProperties: { type: "number", minimum: 0, maximum: 1 } },
+                      evidence: { type: "array", items: {
+                        type: "object", required: ["source"],
+                        oneOf: [{ required: ["text", "start", "end"] }, { required: ["kind", "part"] }],
+                        properties: {
+                          source: { type: "string", description: "Attachment ID, trace or the derived action_index." },
+                          part: { type: "string", description: "Source part, such as file, page 2 or an image tile." },
+                          kind: { type: "string", const: "media" },
+                          text: { type: "string" },
+                          start: { type: "integer", minimum: 0, description: "Inclusive Unicode code point offset in this source part." },
+                          end: { type: "integer", minimum: 0, description: "Exclusive Unicode code point offset." },
+                          score: { type: "number", minimum: 0, maximum: 1 },
+                        },
+                      } },
+                    },
+                  },
+                },
+                coverage: {
+                  type: "object", required: ["complete", "gaps", "without_evidence", "attachments", "text_windows", "media_parts", "text_tokens"],
+                  properties: {
+                    complete: { type: "boolean" },
+                    gaps: { type: "array", items: {
+                      type: "object", required: ["source", "reason"],
+                      properties: { source: { type: "string" }, part: { type: "string" }, reason: { type: "string", examples: ["missing_attachment", "sampled_video"] } },
+                    } },
+                    without_evidence: { type: "array", items: { type: "string" }, description: "Question names with no supporting citations." },
+                    attachments: { type: "integer", minimum: 0 },
+                    text_windows: { type: "integer", minimum: 0 },
+                    media_parts: { type: "integer", minimum: 0 },
+                    text_tokens: { type: "integer", minimum: 0, description: "Extracted cl100k_base tokens before window overlap." },
+                  },
+                },
+                usage: {
+                  type: "object", required: ["input_tokens", "output_tokens", "calls"],
+                  properties: {
+                    input_tokens: { type: "integer", minimum: 0 }, output_tokens: { type: "integer", minimum: 0 },
+                    calls: { type: "integer", minimum: 1, description: "Successful model calls including aggregation." },
+                  },
+                },
+              },
+            } } },
+          },
+          "400": { description: "Malformed body, unsupported question or invalid attachment." },
+          "401": { description: "Missing or invalid workspace key." },
+          "402": { description: "Insufficient workspace funding." },
+          "408": { description: "Trace preparation exceeded 120 seconds." },
+          "413": { description: "Request, text, attachment count or decoded media exceeds the allowed budget." },
+          "422": { description: "No readable content." },
+          "429": { description: "Trace service busy or rate limit reached. Back off before retrying." },
+          default: { description: "Service or inference failure. Successful calls remain billed." },
         },
       },
     },

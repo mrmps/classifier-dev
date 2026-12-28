@@ -826,3 +826,105 @@
   white-space: pre-wrap;
   word-break: break-word;
 }
+
+.sub-page--developers .dband {
+  display: none;
+}
+.sub-page--developers .docs {
+  grid-template-columns: 252px minmax(0, 1fr);
+}
+.sub-page--developers .dmain {
+  border-right: 0;
+}
+.sub-page--developers .darticle {
+  max-width: 860px;
+  overflow-wrap: anywhere;
+}
+.sub-page--developers .darticle > header p {
+  max-width: none;
+}
+.sub-page--developers .darticle section:first-of-type h2 {
+  margin-top: 0;
+}
+.sub-page--developers p code {
+  background: var(--tone-2);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+.sub-page--developers .dside {
+  padding-top: 0;
+  overscroll-behavior: contain;
+  background: var(--paper);
+  z-index: 4;
+}
+.guide-search {
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  padding: 24px 2px 6px;
+  z-index: 2;
+}
+#guide-search {
+  font: var(--t-small);
+  width: 100%;
+  padding: 8px 12px;
+  background: var(--tone);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+#guide-empty {
+  margin: 16px 10px;
+  font: var(--t-small);
+  color: var(--muted);
+}
+.guide-group li a[aria-current="true"] {
+  color: var(--ink);
+  font-weight: 500;
+  background: var(--accent-soft);
+}
+@media (max-width: 767px) {
+  .sub-page--developers .dside {
+    position: sticky;
+    top: 57px;
+    overflow: visible;
+  }
+  .sub-page--developers .dside__list {
+    position: absolute;
+    inset: 100% 0 auto;
+    background: var(--paper);
+    box-shadow: 0 16px 20px #0001;
+    overflow: auto;
+    overscroll-behavior: contain;
+    max-height: calc(100dvh - 106px);
+  }
+  .guide-search {
+    padding: 8px 10px;
+  }
+  #guide-search {
+    font-size: 16px;
+  }
+  .sub-page--developers .darticle section[id] {
+    scroll-margin-top: 124px;
+  }
+  #choose-an-endpoint thead {
+    display: none;
+  }
+  #choose-an-endpoint tr {
+    display: grid;
+    padding-block: 12px;
+    border-top: 1px solid var(--line);
+  }
+  #choose-an-endpoint td {
+    border: 0;
+    padding: 2px 0;
+  }
+  #choose-an-endpoint td:first-child {
+    font-weight: 500;
+  }
+}
+.guide-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font: var(--t-small);
+}

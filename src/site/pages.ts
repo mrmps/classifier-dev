@@ -22,6 +22,28 @@ const SIDE: { group: string; pages: [string, string][] }[] = [
 ];
 const CHEV = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
+const guideGroups: Record<string, string> = {
+  quickstart: "Get started",
+  "trace-classification": "Agent traces",
+  "classifier-long": "Documents and media",
+  authentication: "Manage access",
+  surfaces: "Reference",
+};
+
+function guideNav(list: Section[]): string {
+  const groups = new Map<string, string[]>();
+  let group = "Get started";
+  for (const section of list) {
+    group = guideGroups[section.id] ?? group;
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group)!.push(`<li><a href="#${section.id}">${esc(section.title)}</a></li>`);
+  }
+  groups.set("Resources", [`<li><a href="/openapi.json">OpenAPI schema</a></li><li><a href="/mcp-setup">MCP setup</a></li><li><a href="/developers.md">Markdown guide</a></li>`]);
+  return `<div class="guide-search"><input type="search" id="guide-search" placeholder="Search docs" aria-label="Search docs"></div>
+    ${Array.from(groups, ([title, links]) => `<div class="guide-group"><p class="dside__group">${title}</p><ul>${links.join("")}</ul></div>`).join("")}
+    <p id="guide-empty" role="status" hidden>No matching sections</p>`;
+}
+
 /** Pages are built from constants, so each (page, signed in) is rendered once per isolate. */
 const built = new Map<string, string>();
 const once = (key: string, make: () => string) => {
@@ -36,19 +58,26 @@ export const rowsPage = (o: Parameters<typeof renderRowsPage>[0]) => once(`rows|
 function renderDocPage(o: { path: string; heading: string; title: string; desc: string; doc: string; signedIn?: boolean }): string {
   const d = parse(o.doc);
   const lede = ledeHtml(d.lede);
-  const side = SIDE.map((g) => `<p class="dside__group">${esc(g.group)}</p><ul>${g.pages
+  const guide = o.path === "/developers";
+  const label = guide ? "Guide contents" : "Pages";
+  const side = guide ? guideNav(d.sections) : SIDE.map((g) => `<p class="dside__group">${esc(g.group)}</p><ul>${g.pages
     .map(([href, name]) => `<li><a href="${href}"${href === o.path ? ' aria-current="page"' : ""}>${esc(name)}</a></li>`).join("")}</ul>`).join("");
+  const shortcuts = guide ? `<nav class="guide-links" aria-label="Quick links">
+    <a class="inline" href="#choose-an-endpoint">Choose an endpoint</a>
+    <a class="inline" href="/app/keys">Get an API key</a>
+    <a class="inline" href="/openapi.json">OpenAPI</a>
+  </nav>` : "";
   const body = `<div class="rail docs">
-  <aside class="dside" aria-label="Pages">
-    <button type="button" class="dside__toggle" id="dside-toggle" aria-expanded="false" aria-controls="dside-list"><span id="dside-current">${esc(o.heading)}</span>${CHEV}</button>
-    <div class="dside__list" id="dside-list"><nav aria-label="Pages">${side}</nav></div>
+  <aside class="dside" aria-label="${label}">
+    <button type="button" class="dside__toggle" id="dside-toggle" aria-expanded="false" aria-controls="dside-list"><span id="dside-current">${guide ? label : esc(o.heading)}</span>${CHEV}</button>
+    <div class="dside__list" id="dside-list"><nav aria-label="${label}">${side}</nav></div>
   </aside>
   <div class="dmain">
-<article class="darticle" data-title="${esc(o.heading)}"><header><h1 class="t-title" tabindex="-1">${esc(o.heading)}</h1>${lede.text ? `<p class="t-lede">${lede.text}</p>` : ""}</header>${lede.rest}${sections(d.sections)}</article>
+<article class="darticle" data-title="${esc(o.heading)}"><header><h1 class="t-title" tabindex="-1">${esc(o.heading)}</h1>${lede.text ? `<p class="t-lede">${lede.text}</p>` : ""}${shortcuts}</header>${lede.rest}${sections(d.sections)}</article>
   </div>
-  <nav class="dtoc" id="dtoc" aria-label="On this page"></nav>
+  ${guide ? "" : '<nav class="dtoc" id="dtoc" aria-label="On this page"></nav>'}
 </div>`;
-  return sitePage({ title: o.title, desc: o.desc, path: o.path, kind: "doc", body, signedIn: o.signedIn });
+  return sitePage({ title: o.title, desc: o.desc, path: o.path, kind: guide ? "developers" : "doc", body, signedIn: o.signedIn });
 }
 
 // ---------------------------------------------------------------- rows layout (about, contact)
