@@ -16,12 +16,14 @@ import {
 export const WORKSPACE_COOKIE = "classifier_workspace";
 async function ensurePersonal(identityId: string, env: AppEnv) {
   const account = await env.APP_DB.prepare(
-    "SELECT id,name,email,created_at AS joinedAt FROM app_accounts WHERE id=?",
+    `SELECT a.id,a.name,a.email,a.created_at AS "joinedAt",
+      EXISTS(SELECT 1 FROM app_memberships WHERE identity_account_id=a.id AND workspace_id=a.id) AS ready
+     FROM app_accounts a WHERE a.id=?`,
   )
     .bind(identityId)
-    .first<{ id: string; name: string; email: string; joinedAt: string }>();
+    .first<{ id: string; name: string; email: string; joinedAt: string; ready: boolean }>();
   if (!account) throw new AppError(401, "Account not found.");
-  await env.APP_DB.batch([
+  if (!account.ready) await env.APP_DB.batch([
     env.APP_DB.prepare(
       "INSERT INTO app_workspaces(account_id,kind,mode,created_at) VALUES(?,'personal',?,?) ON CONFLICT DO NOTHING",
     ).bind(identityId, "hosted", now()),
@@ -29,7 +31,8 @@ async function ensurePersonal(identityId: string, env: AppEnv) {
       "INSERT INTO app_memberships(identity_account_id,workspace_id,role,joined_at) VALUES(?,?,'owner',?) ON CONFLICT DO NOTHING",
     ).bind(identityId, identityId, now()),
   ]);
-  return account;
+  const { id, name, email, joinedAt } = account;
+  return { id, name, email, joinedAt };
 }
 export function selectedWorkspace(request: Request): string | undefined {
   const value = request.headers
@@ -47,46 +50,53 @@ export async function resolveWorkspace(
   requested: string | undefined,
   env: AppEnv,
 ): Promise<WorkspaceSummary> {
-  await ensurePersonal(identityId, env);
-  if (requested && requested !== identityId) {
-    const workspace = await env.APP_DB.prepare(
-      "SELECT a.id,a.name,w.kind FROM app_workspaces w JOIN app_accounts a ON a.id=w.account_id WHERE a.id=? AND w.kind='organization'",
-    )
-      .bind(requested)
-      .first<Omit<WorkspaceSummary, "role">>();
-    if (!workspace || !requested.startsWith("workos:org_"))
-      throw new AppError(403, "You do not have access to this workspace.");
-    const access = await organizationAccess(identityId, requested, env);
-    return {
-      ...workspace,
-      name: access.membership.organizationName,
-      role: access.role,
-    };
-  }
-  const workspace = await env.APP_DB.prepare(
-    "SELECT a.id,a.name,w.kind,m.role FROM app_memberships m JOIN app_workspaces w ON w.account_id=m.workspace_id JOIN app_accounts a ON a.id=w.account_id WHERE m.identity_account_id=? AND m.workspace_id=?",
-  )
-    .bind(identityId, requested || identityId)
-    .first<WorkspaceSummary>();
-  if (!workspace)
-    throw new AppError(403, "You do not have access to this workspace.");
-  return workspace;
+  const identity = await ensurePersonal(identityId, env);
+  if (!requested || requested === identityId) return personalWorkspace(identity);
+  return (await resolveOrganization(identityId, requested, env)).active;
 }
+
+function personalWorkspace(identity: { id: string; name: string }): WorkspaceSummary {
+  return { id: identity.id, name: identity.name, kind: "personal", role: "owner" };
+}
+
+async function resolveOrganization(identityId: string, requested: string, env: AppEnv) {
+  if (!requested.startsWith("workos:org_"))
+    throw new AppError(403, "You do not have access to this workspace.");
+  const [workspace, access] = await Promise.all([
+    env.APP_DB.prepare(
+      "SELECT account_id FROM app_workspaces WHERE account_id=? AND kind='organization'",
+    ).bind(requested).first(),
+    organizationAccess(identityId, requested, env),
+  ]);
+  if (!workspace) throw new AppError(403, "You do not have access to this workspace.");
+  const active: WorkspaceSummary = {
+    id: requested,
+    name: access.membership.organizationName,
+    kind: "organization",
+    role: access.role,
+  };
+  return { active, access };
+}
+
 export async function getOrganizationContext(
   identityId: string,
   requested: string | undefined,
   env: AppEnv,
+  { includeTeam = true, fallbackToPersonal = false }: {
+    includeTeam?: boolean;
+    fallbackToPersonal?: boolean;
+  } = {},
 ): Promise<OrganizationContext> {
   const identity = await ensurePersonal(identityId, env);
-  const active = await resolveWorkspace(identityId, requested, env);
-  const personal: WorkspaceSummary = {
-    id: identity.id,
-    name: identity.name,
-    kind: "personal",
-    role: "owner",
-  };
-  const workspaces: WorkspaceSummary[] = [personal];
-  if (env.WORKOS_API_KEY) {
+  const personal = personalWorkspace(identity);
+  const selected = requested && requested !== identityId
+    ? resolveOrganization(identityId, requested, env).catch((error) => {
+        if (fallbackToPersonal && error instanceof AppError && error.status === 403) return null;
+        throw error;
+      })
+    : Promise.resolve(null);
+  const workspacesQuery = async () => {
+    if (!env.WORKOS_API_KEY) return [personal];
     const client = workos(env);
     const memberships = await (
       await client.userManagement.listOrganizationMemberships({
@@ -94,25 +104,21 @@ export async function getOrganizationContext(
         statuses: ["active"],
       })
     ).autoPagination();
-    for (const membership of memberships) {
+    if (!memberships.length) return [personal];
+    const { results } = await env.APP_DB.prepare(
+      "SELECT account_id FROM app_workspaces WHERE kind='organization' AND account_id=ANY(?::text[])",
+    ).bind(memberships.map((membership) => `workos:${membership.organizationId}`))
+      .all<{ account_id: string }>();
+    const registered = new Set(results.map((row) => row.account_id));
+    return [personal, ...memberships.flatMap((membership) => {
       const id = `workos:${membership.organizationId}`;
-      const exists = await env.APP_DB.prepare(
-        "SELECT account_id FROM app_workspaces WHERE account_id=? AND kind='organization'",
-      )
-        .bind(id)
-        .first();
-      if (!exists) continue;
-      const { data: roles } = await client.authorization.listOrganizationRoles(
-        membership.organizationId,
-      );
-      workspaces.push({
-        id,
-        name: membership.organizationName,
-        kind: "organization",
-        role: membershipRole(membership, roles),
-      });
-    }
-  }
+      return registered.has(id)
+        ? [{ id, name: membership.organizationName, kind: "organization" as const }]
+        : [];
+    })];
+  };
+  const [current, workspaces] = await Promise.all([selected, workspacesQuery()]);
+  const active = current?.active ?? personal;
   let members: OrganizationContext["members"] = [
     {
       accountId: identity.id,
@@ -123,12 +129,8 @@ export async function getOrganizationContext(
     },
   ];
   let invitations: OrganizationContext["invitations"] = [];
-  if (active.kind === "organization") {
-    const { client, id, roles } = await organizationAccess(
-      identityId,
-      active.id,
-      env,
-    );
+  if (includeTeam && current) {
+    const { client, id, roles } = current.access;
     const memberships = await (
       await client.userManagement.listOrganizationMemberships({
         organizationId: id,
@@ -416,11 +418,8 @@ export async function getDashboardOrganizationContext(
   requested: string | undefined,
   env: AppEnv,
 ) {
-  try {
-    return await getOrganizationContext(identityId, requested, env);
-  } catch (error) {
-    if (requested && error instanceof AppError && error.status === 403)
-      return getOrganizationContext(identityId, undefined, env);
-    throw error;
-  }
+  return getOrganizationContext(identityId, requested, env, {
+    includeTeam: false,
+    fallbackToPersonal: true,
+  });
 }

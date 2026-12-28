@@ -1,24 +1,18 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { OrganizationAction } from "../../server/organization-contracts";
 import { appEnvironment } from "../../server/environment";
-export const getOrganizationContext = createServerFn({ method: "GET" }).handler(
-  async () => {
+export const getTeam = createServerFn({ method: "GET" })
+  .validator((workspaceId: string) => workspaceId)
+  .handler(async ({ data: workspaceId }) => {
     const { env } = await import("cloudflare:workers");
-    const { getRequest, setResponseHeader, setCookie } =
-      await import("@tanstack/react-start/server");
+    const { getRequest, setResponseHeader } = await import("@tanstack/react-start/server");
     const { requireAccount } = await import("../../server/auth");
-    const { getOrganizationContext, selectedWorkspace } =
-      await import("../../server/organizations");
+    const { getOrganizationContext } = await import("../../server/organizations");
     const bindings = appEnvironment(env);
-    const request = getRequest();
     setResponseHeader("Cache-Control", "no-store");
-    return getOrganizationContext(
-      await requireAccount(request, bindings),
-      selectedWorkspace(request),
-      bindings,
-    );
-  },
-);
+    const identity = await requireAccount(getRequest(), bindings);
+    return getOrganizationContext(identity, workspaceId, bindings);
+  });
 export const organizationAction = createServerFn({ method: "POST" })
   .validator((data: OrganizationAction) => data)
   .handler(async ({ data }) => {

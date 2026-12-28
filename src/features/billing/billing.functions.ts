@@ -14,14 +14,14 @@ async function ownerBillingContext() {
   const { env } = await import("cloudflare:workers");
   const { getRequest, setResponseHeader } = await import("@tanstack/react-start/server");
   const { requireAccount, assertSameOrigin } = await import("../../server/auth");
-  const { getOrganizationContext, selectedWorkspace } = await import("../../server/organizations");
+  const { resolveWorkspace, selectedWorkspace } = await import("../../server/organizations");
   const { AppError } = await import("../../server/db");
   const request = getRequest(), bindings = appEnvironment(env);
   assertSameOrigin(request);
   setResponseHeader("Cache-Control", "no-store");
-  const context = await getOrganizationContext(await requireAccount(request, bindings), selectedWorkspace(request), bindings);
-  if (context.active.role !== "owner") throw new AppError(403, "Only the workspace owner can manage billing.");
-  return { bindings, accountId: context.active.id };
+  const workspace = await resolveWorkspace(await requireAccount(request, bindings), selectedWorkspace(request), bindings);
+  if (workspace.role !== "owner") throw new AppError(403, "Only the workspace owner can manage billing.");
+  return { bindings, accountId: workspace.id };
 }
 
 export const getBillingLink = createServerFn({ method: "POST" })
