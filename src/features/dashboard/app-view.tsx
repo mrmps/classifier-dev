@@ -1,6 +1,6 @@
 import { Activity } from "../usage/activity";
 import { ExamplePage } from "../examples/examples";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import type {
   AppSnapshot,
   AppAction,
@@ -30,6 +30,9 @@ import {
   NativeSettingsRow,
   SettingRow,
 } from "../../components/shared/settings-section-primitives";
+const Models = lazy(() => import("../playground/models"));
+const Playground = lazy(() => import("../playground/playground"));
+
 export function DashboardView({
   pathname,
   snapshot: initial,
@@ -153,6 +156,15 @@ export function DashboardView({
           />
         ) : pathname.startsWith("/app/examples") ? (
           <ExamplePage slug={pathname.split("/")[3]} navigate={navigate} />
+        ) : pathname === "/app/models" || pathname === "/app/playground" ? (
+          <Suspense fallback={<PageHeader
+            title={pathname === "/app/models" ? "Models" : "Playground"}
+            description="Loading…"
+          />}>
+            {pathname === "/app/models" ? <Models /> : (
+              <Playground snapshot={snapshot} onRun={() => void act({ type: "refresh" }).catch(() => {})} />
+            )}
+          </Suspense>
         ) : pathname === "/app/activity" ? (
           <Activity snapshot={snapshot} />
         ) : pathname === "/app/usage" ? (

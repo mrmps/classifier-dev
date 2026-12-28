@@ -18,9 +18,11 @@ import { Route as AppConnectionsRouteImport } from './routes/app.connections'
 import { Route as AppCreditsRouteImport } from './routes/app.credits'
 import { Route as AppExamplesRouteImport } from './routes/app.examples'
 import { Route as AppKeysRouteImport } from './routes/app.keys'
+import { Route as AppModelsRouteImport } from './routes/app.models'
 import { Route as AppOnboardingRouteImport } from './routes/app.onboarding'
 import { Route as AppOrganizationRouteImport } from './routes/app.organization'
 import { Route as AppPlansRouteImport } from './routes/app.plans'
+import { Route as AppPlaygroundRouteImport } from './routes/app.playground'
 import { Route as AppSettingsRouteImport } from './routes/app.settings'
 import { Route as AppTeamRouteImport } from './routes/app.team'
 import { Route as AppUsageRouteImport } from './routes/app.usage'
@@ -76,6 +78,11 @@ const AppKeysRoute = AppKeysRouteImport.update({
   path: '/keys',
   getParentRoute: () => AppRoute,
 } as any)
+const AppModelsRoute = AppModelsRouteImport.update({
+  id: '/models',
+  path: '/models',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppOnboardingRoute = AppOnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
@@ -89,6 +96,11 @@ const AppOrganizationRoute = AppOrganizationRouteImport.update({
 const AppPlansRoute = AppPlansRouteImport.update({
   id: '/plans',
   path: '/plans',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPlaygroundRoute = AppPlaygroundRouteImport.update({
+  id: '/playground',
+  path: '/playground',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
@@ -146,9 +158,11 @@ export interface FileRoutesByFullPath {
   '/app/credits': typeof AppCreditsRoute
   '/app/examples': typeof AppExamplesRouteWithChildren
   '/app/keys': typeof AppKeysRoute
+  '/app/models': typeof AppModelsRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/organization': typeof AppOrganizationRoute
   '/app/plans': typeof AppPlansRoute
+  '/app/playground': typeof AppPlaygroundRoute
   '/app/settings': typeof AppSettingsRoute
   '/app/team': typeof AppTeamRoute
   '/app/usage': typeof AppUsageRoute
@@ -168,9 +182,11 @@ export interface FileRoutesByTo {
   '/app/credits': typeof AppCreditsRoute
   '/app/examples': typeof AppExamplesRouteWithChildren
   '/app/keys': typeof AppKeysRoute
+  '/app/models': typeof AppModelsRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/organization': typeof AppOrganizationRoute
   '/app/plans': typeof AppPlansRoute
+  '/app/playground': typeof AppPlaygroundRoute
   '/app/settings': typeof AppSettingsRoute
   '/app/team': typeof AppTeamRoute
   '/app/usage': typeof AppUsageRoute
@@ -192,9 +208,11 @@ export interface FileRoutesById {
   '/app/credits': typeof AppCreditsRoute
   '/app/examples': typeof AppExamplesRouteWithChildren
   '/app/keys': typeof AppKeysRoute
+  '/app/models': typeof AppModelsRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/organization': typeof AppOrganizationRoute
   '/app/plans': typeof AppPlansRoute
+  '/app/playground': typeof AppPlaygroundRoute
   '/app/settings': typeof AppSettingsRoute
   '/app/team': typeof AppTeamRoute
   '/app/usage': typeof AppUsageRoute
@@ -217,9 +235,11 @@ export interface FileRouteTypes {
     | '/app/credits'
     | '/app/examples'
     | '/app/keys'
+    | '/app/models'
     | '/app/onboarding'
     | '/app/organization'
     | '/app/plans'
+    | '/app/playground'
     | '/app/settings'
     | '/app/team'
     | '/app/usage'
@@ -239,9 +259,11 @@ export interface FileRouteTypes {
     | '/app/credits'
     | '/app/examples'
     | '/app/keys'
+    | '/app/models'
     | '/app/onboarding'
     | '/app/organization'
     | '/app/plans'
+    | '/app/playground'
     | '/app/settings'
     | '/app/team'
     | '/app/usage'
@@ -262,9 +284,11 @@ export interface FileRouteTypes {
     | '/app/credits'
     | '/app/examples'
     | '/app/keys'
+    | '/app/models'
     | '/app/onboarding'
     | '/app/organization'
     | '/app/plans'
+    | '/app/playground'
     | '/app/settings'
     | '/app/team'
     | '/app/usage'
@@ -351,6 +375,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppKeysRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/models': {
+      id: '/app/models'
+      path: '/models'
+      fullPath: '/app/models'
+      preLoaderRoute: typeof AppModelsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/onboarding': {
       id: '/app/onboarding'
       path: '/onboarding'
@@ -370,6 +401,13 @@ declare module '@tanstack/react-router' {
       path: '/plans'
       fullPath: '/app/plans'
       preLoaderRoute: typeof AppPlansRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/playground': {
+      id: '/app/playground'
+      path: '/playground'
+      fullPath: '/app/playground'
+      preLoaderRoute: typeof AppPlaygroundRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/settings': {
@@ -469,9 +507,11 @@ interface AppRouteChildren {
   AppCreditsRoute: typeof AppCreditsRoute
   AppExamplesRoute: typeof AppExamplesRouteWithChildren
   AppKeysRoute: typeof AppKeysRoute
+  AppModelsRoute: typeof AppModelsRoute
   AppOnboardingRoute: typeof AppOnboardingRoute
   AppOrganizationRoute: typeof AppOrganizationRoute
   AppPlansRoute: typeof AppPlansRoute
+  AppPlaygroundRoute: typeof AppPlaygroundRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppTeamRoute: typeof AppTeamRoute
   AppUsageRoute: typeof AppUsageRoute
@@ -485,9 +525,11 @@ const AppRouteChildren: AppRouteChildren = {
   AppCreditsRoute: AppCreditsRoute,
   AppExamplesRoute: AppExamplesRouteWithChildren,
   AppKeysRoute: AppKeysRoute,
+  AppModelsRoute: AppModelsRoute,
   AppOnboardingRoute: AppOnboardingRoute,
   AppOrganizationRoute: AppOrganizationRoute,
   AppPlansRoute: AppPlansRoute,
+  AppPlaygroundRoute: AppPlaygroundRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppTeamRoute: AppTeamRoute,
   AppUsageRoute: AppUsageRoute,
