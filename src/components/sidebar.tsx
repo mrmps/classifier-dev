@@ -7,6 +7,8 @@ import {
   Code,
   TrendingUp,
   CreditCard,
+  Copy,
+  Layers,
   BookOpen,
   Building,
   Users,
@@ -40,9 +42,16 @@ const navigationGroups = [
       ["/app/models", "Models", LayoutGrid],
       ["/app/playground", "Playground", Code],
       ["/app/agents", "Agents & MCP", Agent],
+      ["/app/keys", "API keys", KeyIcon],
+    ],
+  },
+  {
+    label: "Workloads",
+    links: [
       ["/app/usage", "Usage", TrendingUp],
       ["/app/activity", "Activity", Code],
-      ["/app/keys", "API keys", KeyIcon],
+      ["/app/batches", "Batches", Layers],
+      ["/app/files", "Files", Copy],
     ],
   },
   {

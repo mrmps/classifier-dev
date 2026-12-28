@@ -158,3 +158,11 @@ new_sqlite_classes = ["FreeBudget"]
 [[migrations]]
 tag = "v6-long-context-jobs"
 new_sqlite_classes = ["LongContextJob"]
+
+[[durable_objects.bindings]]
+name = "DASHBOARD_BATCHES"
+class_name = "DashboardBatches"
+
+[[migrations]]
+tag = "v7-dashboard-batches"
+new_sqlite_classes = ["DashboardBatches"]

@@ -14,9 +14,11 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppActivityRouteImport } from './routes/app.activity'
 import { Route as AppAgentsRouteImport } from './routes/app.agents'
+import { Route as AppBatchesRouteImport } from './routes/app.batches'
 import { Route as AppConnectionsRouteImport } from './routes/app.connections'
 import { Route as AppCreditsRouteImport } from './routes/app.credits'
 import { Route as AppExamplesRouteImport } from './routes/app.examples'
+import { Route as AppFilesRouteImport } from './routes/app.files'
 import { Route as AppKeysRouteImport } from './routes/app.keys'
 import { Route as AppModelsRouteImport } from './routes/app.models'
 import { Route as AppOnboardingRouteImport } from './routes/app.onboarding'
@@ -58,6 +60,11 @@ const AppAgentsRoute = AppAgentsRouteImport.update({
   path: '/agents',
   getParentRoute: () => AppRoute,
 } as any)
+const AppBatchesRoute = AppBatchesRouteImport.update({
+  id: '/batches',
+  path: '/batches',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppConnectionsRoute = AppConnectionsRouteImport.update({
   id: '/connections',
   path: '/connections',
@@ -71,6 +78,11 @@ const AppCreditsRoute = AppCreditsRouteImport.update({
 const AppExamplesRoute = AppExamplesRouteImport.update({
   id: '/examples',
   path: '/examples',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFilesRoute = AppFilesRouteImport.update({
+  id: '/files',
+  path: '/files',
   getParentRoute: () => AppRoute,
 } as any)
 const AppKeysRoute = AppKeysRouteImport.update({
@@ -154,9 +166,11 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/app/activity': typeof AppActivityRoute
   '/app/agents': typeof AppAgentsRouteWithChildren
+  '/app/batches': typeof AppBatchesRoute
   '/app/connections': typeof AppConnectionsRoute
   '/app/credits': typeof AppCreditsRoute
   '/app/examples': typeof AppExamplesRouteWithChildren
+  '/app/files': typeof AppFilesRoute
   '/app/keys': typeof AppKeysRoute
   '/app/models': typeof AppModelsRoute
   '/app/onboarding': typeof AppOnboardingRoute
@@ -178,9 +192,11 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/app/activity': typeof AppActivityRoute
   '/app/agents': typeof AppAgentsRouteWithChildren
+  '/app/batches': typeof AppBatchesRoute
   '/app/connections': typeof AppConnectionsRoute
   '/app/credits': typeof AppCreditsRoute
   '/app/examples': typeof AppExamplesRouteWithChildren
+  '/app/files': typeof AppFilesRoute
   '/app/keys': typeof AppKeysRoute
   '/app/models': typeof AppModelsRoute
   '/app/onboarding': typeof AppOnboardingRoute
@@ -204,9 +220,11 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/app/activity': typeof AppActivityRoute
   '/app/agents': typeof AppAgentsRouteWithChildren
+  '/app/batches': typeof AppBatchesRoute
   '/app/connections': typeof AppConnectionsRoute
   '/app/credits': typeof AppCreditsRoute
   '/app/examples': typeof AppExamplesRouteWithChildren
+  '/app/files': typeof AppFilesRoute
   '/app/keys': typeof AppKeysRoute
   '/app/models': typeof AppModelsRoute
   '/app/onboarding': typeof AppOnboardingRoute
@@ -231,9 +249,11 @@ export interface FileRouteTypes {
     | '/login'
     | '/app/activity'
     | '/app/agents'
+    | '/app/batches'
     | '/app/connections'
     | '/app/credits'
     | '/app/examples'
+    | '/app/files'
     | '/app/keys'
     | '/app/models'
     | '/app/onboarding'
@@ -255,9 +275,11 @@ export interface FileRouteTypes {
     | '/login'
     | '/app/activity'
     | '/app/agents'
+    | '/app/batches'
     | '/app/connections'
     | '/app/credits'
     | '/app/examples'
+    | '/app/files'
     | '/app/keys'
     | '/app/models'
     | '/app/onboarding'
@@ -280,9 +302,11 @@ export interface FileRouteTypes {
     | '/login'
     | '/app/activity'
     | '/app/agents'
+    | '/app/batches'
     | '/app/connections'
     | '/app/credits'
     | '/app/examples'
+    | '/app/files'
     | '/app/keys'
     | '/app/models'
     | '/app/onboarding'
@@ -347,6 +371,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAgentsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/batches': {
+      id: '/app/batches'
+      path: '/batches'
+      fullPath: '/app/batches'
+      preLoaderRoute: typeof AppBatchesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/connections': {
       id: '/app/connections'
       path: '/connections'
@@ -366,6 +397,13 @@ declare module '@tanstack/react-router' {
       path: '/examples'
       fullPath: '/app/examples'
       preLoaderRoute: typeof AppExamplesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/files': {
+      id: '/app/files'
+      path: '/files'
+      fullPath: '/app/files'
+      preLoaderRoute: typeof AppFilesRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/keys': {
@@ -503,9 +541,11 @@ const AppExamplesRouteWithChildren = AppExamplesRoute._addFileChildren(
 interface AppRouteChildren {
   AppActivityRoute: typeof AppActivityRoute
   AppAgentsRoute: typeof AppAgentsRouteWithChildren
+  AppBatchesRoute: typeof AppBatchesRoute
   AppConnectionsRoute: typeof AppConnectionsRoute
   AppCreditsRoute: typeof AppCreditsRoute
   AppExamplesRoute: typeof AppExamplesRouteWithChildren
+  AppFilesRoute: typeof AppFilesRoute
   AppKeysRoute: typeof AppKeysRoute
   AppModelsRoute: typeof AppModelsRoute
   AppOnboardingRoute: typeof AppOnboardingRoute
@@ -521,9 +561,11 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppActivityRoute: AppActivityRoute,
   AppAgentsRoute: AppAgentsRouteWithChildren,
+  AppBatchesRoute: AppBatchesRoute,
   AppConnectionsRoute: AppConnectionsRoute,
   AppCreditsRoute: AppCreditsRoute,
   AppExamplesRoute: AppExamplesRouteWithChildren,
+  AppFilesRoute: AppFilesRoute,
   AppKeysRoute: AppKeysRoute,
   AppModelsRoute: AppModelsRoute,
   AppOnboardingRoute: AppOnboardingRoute,

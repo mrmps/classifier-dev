@@ -17,6 +17,7 @@ import {
 } from "./server/public-navigation-auth";
 export { RateLimiter, QuotaCoordinator, FreeBudget } from "./index";
 export { LongContextJob } from "./long-context-job";
+export { DashboardBatches } from "./server/dashboard-batches";
 
 const start = createStartHandler(defaultStreamHandler);
 export default {

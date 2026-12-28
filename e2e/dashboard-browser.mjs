@@ -44,12 +44,12 @@ const mf = new Miniflare(convertV4MiniflareOptions({
   host: "127.0.0.1", port: 0, workers: [{
     name: "dashboard-fixture", modules, modulesRoot: serverRoot,
     compatibilityDate: "2026-08-01", compatibilityFlags: ["nodejs_compat"],
-    durableObjects: { LIMITER: { className: "RateLimiter", useSQLite: true } },
+    durableObjects: { LIMITER: { className: "RateLimiter", useSQLite: true }, DASHBOARD_BATCHES: { className: "DashboardBatches", useSQLite: true } },
     kvNamespaces: ["STATS"],
     assets: { directory: resolve(root, "client"), routerConfig: { has_user_worker: true }, run_worker_first: ["/app", "/app/*", "/_server/*", "/login", "/auth/*"] },
     bindings: {
       DATABASE_URL: "postgres://fixture:fixture@fixture.neon.tech/fixture",
-      WORKOS_API_KEY: "sk_test_fixture", WORKOS_CLIENT_ID: "client_fixture",
+      PRIVACY_SALT: "dashboard-batch-fixture", WORKOS_API_KEY: "sk_test_fixture", WORKOS_CLIENT_ID: "client_fixture",
       WORKOS_REDIRECT_URI: "http://localhost/api/auth/callback", WORKOS_COOKIE_PASSWORD: password,
       API_KEY_ENCRYPTION_KEY: "public-browser-fixture-encryption-key",
       APP_ACCOUNTS_ENABLED: "true", SPENDING_ENABLED: "true", TYPESAFE_API_KEY: "provider-fixture", AI_GATEWAY_DISABLED: "true", BILLING_SIGNING_KEY: "billing-fixture",
@@ -107,6 +107,7 @@ const mf = new Miniflare(convertV4MiniflareOptions({
       }
       if (url.hostname === "api.typesafe.ai") {
         const body = await request.json();
+        if (JSON.stringify(body.state).includes("fixture slow request")) await delay(1800);
         const answers = Object.fromEntries(Object.entries(body.questions ?? {}).map(([id, question]) => {
           const labels = Object.keys(question.criteria ?? {});
           return [id, { type: "choice", choice: labels[0], confidence: 1,
@@ -166,7 +167,8 @@ try {
   await browser("open", origin + "/app/keys");
   await ready("API keys");
   await screenshot("api-keys-mobile");
-  if (process.env.DASHBOARD_CHECK_FEATURES === "playground") {
+  const feature = process.env.DASHBOARD_CHECK_FEATURES;
+  if (feature === "batches" || feature === "playground") {
     await browser("set", "viewport", "1440", "960");
     await browser("open", origin + "/app/keys");
     await ready("API keys");
@@ -174,6 +176,8 @@ try {
     await browser("find", "label", "Key name", "fill", "Playground fixture");
     await browser("click", '[role="dialog"] button[type="submit"]');
     await browser("wait", "--text", "Keep this key private.");
+  }
+  if (feature === "playground") {
     await browser("open", origin + "/app/models");
     await ready("Models");
     await browser("wait", "--text", "Media decisions");
@@ -195,11 +199,74 @@ try {
     const { rows: [usage] } = await pg.query("SELECT COUNT(*) AS count FROM app_usage WHERE account_id=$1", [identityId]);
     assert.equal(Number(usage.count), 2);
     await screenshot("classification");
-    await browser("click", '[aria-label="Result format"] button:last-child');
+    await browser("click", '[aria-label="Result format"] button:nth-of-type(2)');
     assert.match(await browser("get", "text", '[aria-label="Result"]'), /"label": "bug"/);
     await browser("set", "viewport", "390", "844");
     await screenshot("playground-mobile");
     metrics.push({ feature: "model catalog, typed decision and classification", requests: 2 });
+  }
+  if (feature === "batches") {
+    const jsonl = resolve(artifact, "batch-example.jsonl");
+    const records = [
+      { custom_id: "support", method: "POST", url: "/v1/classify", body: { input: "A test error", labels: ["bug", "praise"] } },
+      { custom_id: "decision", method: "POST", url: "/v1/systemone", body: { state: "A test error",
+          questions: { route: { type: "choice", instructions: "Route the request", criteria: { bug: null, praise: null } } } } },
+      { custom_id: "bad", method: "POST", url: "/v1/classify", body: { input: 123, labels: ["one", "two"] } },
+    ];
+    await writeFile(jsonl, records.map((record) => JSON.stringify(record)).join("\n") + "\n");
+    await browser("open", origin + "/app/files");
+    await ready("Files");
+    await browser("wait", "--text", "Download example");
+    await browser("upload", 'input[type="file"]', jsonl);
+    await browser("find", "role", "button", "click", "--name", "Upload file");
+    await browser("wait", "--text", "File uploaded.");
+    await screenshot("files");
+    await browser("find", "role", "button", "click", "--name", "View batches");
+    await ready("Batches");
+    await browser("wait", "--fn", "[...document.querySelectorAll('button')].some(button => button.textContent === 'Start batch' && !button.disabled)");
+    await browser("find", "role", "button", "click", "--name", "Start batch");
+    await browser("wait", "--text", "Batch submitted.");
+    await browser("open", origin + "/app/keys");
+    await ready("API keys");
+    await browser("open", origin + "/app/batches");
+    await ready("Batches");
+    await browser("wait", "--text", "Download results");
+    await screenshot("batches");
+    const outputPath = resolve(artifact, "batch-results.jsonl");
+    await browser("download", 'tbody tr:first-of-type button', outputPath);
+    const results = (await readFile(outputPath, "utf8")).trim().split("\n").map((line) => JSON.parse(line));
+    assert.deepEqual(results.map((result) => result.custom_id), ["support", "decision", "bad"]);
+    assert.deepEqual(results.map((result) => result.status), [200, 200, 400]);
+    await browser("find", "role", "button", "click", "--name", "Manage files");
+    await ready("Files");
+    await browser("find", "role", "button", "click", "--name", "Delete", "--exact");
+    await browser("find", "role", "button", "click", "--name", "Delete file");
+    await browser("wait", "--text", "No files uploaded.");
+    await browser("wait", "--fn", "!document.querySelector('[role=alertdialog]')");
+    const slowFile = resolve(artifact, "cancel-example.jsonl");
+    await writeFile(slowFile, [0, 1, 2, 3].map((index) => JSON.stringify({
+      custom_id: `slow-${index}`, method: "POST", url: "/v1/classify",
+      body: { input: "fixture slow request", labels: ["bug", "praise"] },
+    })).join("\n") + "\n");
+    await browser("upload", 'input[type="file"]', slowFile);
+    await browser("find", "role", "button", "click", "--name", "Upload file");
+    await browser("wait", "--text", "File uploaded.");
+    await browser("find", "role", "button", "click", "--name", "View batches");
+    await ready("Batches");
+    await browser("wait", "--fn", "[...document.querySelectorAll('button')].some(button => button.textContent === 'Start batch' && !button.disabled)");
+    await browser("find", "role", "button", "click", "--name", "Start batch");
+    await browser("wait", "--text", "Cancel batch");
+    await browser("find", "role", "button", "click", "--name", "Cancel batch", "--exact");
+    await browser("click", '[role="alertdialog"] button:last-of-type');
+    await browser("wait", "--fn", "document.querySelector('tbody tr:first-of-type')?.textContent.includes('canceled')");
+    const canceled = await browser("get", "text", "tbody tr:first-of-type");
+    assert.match(canceled, /[01] \/ 4/);
+    await screenshot("batch-canceled");
+    await browser("find", "role", "button", "click", "--name", "Manage files");
+    await ready("Files");
+    await browser("set", "viewport", "390", "844");
+    await screenshot("files-mobile");
+    metrics.push({ feature: "JSONL upload, mixed batch in a Durable Object alarm, download, delete", statuses: results.map((result) => result.status) });
   }
   await writeFile(resolve(artifact, "performance.json"), JSON.stringify({ fixture: { databaseMs: 35, workosMs: 65, analyticsMs: 110 }, metrics }, null, 2));
   console.log(JSON.stringify(metrics));

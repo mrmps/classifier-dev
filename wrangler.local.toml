@@ -76,3 +76,11 @@ class_name = "FreeBudget"
 [[migrations]]
 tag = "v5-free-spending"
 new_sqlite_classes = ["FreeBudget"]
+
+[[durable_objects.bindings]]
+name = "DASHBOARD_BATCHES"
+class_name = "DashboardBatches"
+
+[[migrations]]
+tag = "v7-dashboard-batches"
+new_sqlite_classes = ["DashboardBatches"]
