@@ -63,8 +63,6 @@ export function Usage({ snapshot }: { snapshot: AppSnapshot }) {
     ...params,
     group_by: dimension === "key" ? "key" : "tier",
   });
-  const loading = summary.loading || series.loading || groups.loading;
-  const error = summary.error || series.error || groups.error;
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("key");
     if (id && snapshot.keys.some((key) => key.id === id)) setKeyId(id);
@@ -76,7 +74,7 @@ export function Usage({ snapshot }: { snapshot: AppSnapshot }) {
   const tokens = tokenTotal(totals);
   const chart = (series.data?.data ?? []).map((row) => ({
     day: analyticsTimestamp(row.bucket),
-    spend: measurement(row, "retailCostUsd") ?? 0,
+    spend: measurement(row, "retailCostUsd"),
     tokens: tokenTotal(analyticsTotals(row)),
     requests: measurement(row, "requests") ?? 0,
   }));
@@ -86,6 +84,7 @@ export function Usage({ snapshot }: { snapshot: AppSnapshot }) {
       snapshot.keys.find((key) => key.id === row.dimension)?.name ??
       String(row.dimension),
     ...analyticsTotals(row),
+    costKnown: measurement(row, "retailCostUsd") !== null,
   }));
   const keyNames = new Map(
     snapshot.usageAggregates.map((row) => [row.keyId, row.keyName]),
@@ -240,7 +239,7 @@ export function Usage({ snapshot }: { snapshot: AppSnapshot }) {
             size="icon"
             aria-label="Export usage CSV"
             onClick={exportUsage}
-            disabled={loading || !!error || !costKnown}
+            disabled={series.loading || !!series.error || !costKnown}
           >
             <Download />
           </Button>
@@ -253,185 +252,190 @@ export function Usage({ snapshot }: { snapshot: AppSnapshot }) {
         {summary.data &&
           ` Queried ${new Date(summary.data.meta.queriedAt).toLocaleTimeString("en-US", { timeZone: "UTC" })} UTC.`}
       </p>
-      {error ? (
-        <div role="alert" className="rounded-xl border border-border p-5">
-          <p>{error}</p>
-          <Button
-            variant="outline"
-            className="mt-3"
-            onClick={() => {
-              summary.retry();
-              series.retry();
-              groups.retry();
-            }}
-          >
-            Retry analytics
-          </Button>
-        </div>
-      ) : loading ? (
-        <p role="status">Loading usage…</p>
-      ) : (
-        <>
-          <div className="overflow-hidden rounded-xl border border-border bg-background">
-            <dl className="grid grid-cols-3 gap-4 px-4 pt-5 sm:gap-8 sm:px-5">
-              <div className="flex flex-col gap-2">
-                <dt className="text-sm text-muted-foreground">Spend</dt>
-                <dd className="text-xl font-medium tracking-tight tabular-nums sm:text-3xl">
-                  {costKnown ? formatCreditsUsd(totals.credits) : "Unavailable"}
-                </dd>
-                <p className="text-xs text-muted-foreground">
-                  Estimated, not your billing balance
-                </p>
-              </div>
-              <div className="flex flex-col gap-2">
-                <dt className="text-sm text-muted-foreground">Tokens</dt>
-                <dd className="text-xl font-medium tracking-tight tabular-nums sm:text-3xl">
-                  {tokens === null ? "—" : count(tokens)}
-                </dd>
-                <p className="text-xs text-muted-foreground">
-                  {tokens === null
-                    ? "Missing for some requests"
-                    : "Input + output"}
-                </p>
-              </div>
-              <div className="flex flex-col gap-2">
-                <dt className="text-sm text-muted-foreground">Requests</dt>
-                <dd className="text-xl font-medium tracking-tight tabular-nums sm:text-3xl">
-                  {count(totals.requests)}
-                </dd>
-                <p className="text-xs text-muted-foreground">
-                  {count(totals.items)} items submitted
-                </p>
-              </div>
-            </dl>
-            <section
-              className="flex min-w-0 flex-col gap-5 px-4 pt-6 pb-5 sm:px-5"
-              aria-label="Usage over time"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <ToggleGroup
-                  value={[metric]}
-                  onValueChange={(values) => {
-                    const value = values[0];
-                    if (
-                      value === "spend" ||
-                      value === "tokens" ||
-                      value === "requests"
-                    )
-                      setMetric(value);
-                  }}
-                  aria-label="Chart metric"
-                >
-                  <ToggleGroupItem value="spend">Spend</ToggleGroupItem>
-                  <ToggleGroupItem value="tokens">Tokens</ToggleGroupItem>
-                  <ToggleGroupItem value="requests">Requests</ToggleGroupItem>
-                </ToggleGroup>
-                <p className="text-xs text-muted-foreground">
-                  {granularity === "hourly" ? "Hourly" : "Daily"} totals · UTC
-                </p>
-              </div>
-              {metric === "spend" && !costKnown ? (
-                <p className="py-8 text-sm text-muted-foreground">
-                  Spend is unavailable for some requests. View request counts
-                  instead.
-                </p>
-              ) : metric === "tokens" && tokens === null ? (
-                <Empty>
-                  <EmptyHeader>
-                    <EmptyTitle>Token counts aren’t available</EmptyTitle>
-                    <EmptyDescription>
-                      One or more matching requests did not report token counts,
-                      so a complete total is unavailable. Spend and request
-                      totals are still available.
-                    </EmptyDescription>
-                  </EmptyHeader>
-                </Empty>
-              ) : totals.requests > 0 ? (
-                <UsageChart
-                  data={chart}
-                  metric={metric}
-                  granularity={granularity}
-                />
-              ) : (
-                <Empty>
-                  <EmptyHeader>
-                    <EmptyTitle>No usage in this range</EmptyTitle>
-                    <EmptyDescription>
-                      Run a classification or choose another date range, key, or
-                      type.
-                    </EmptyDescription>
-                  </EmptyHeader>
-                </Empty>
-              )}
-              <p className="text-xs text-muted-foreground">
-                {range.start} – {range.end} · UTC · Includes successful and
-                failed requests. Today is still in progress. Activity can take
-                time to appear.
-              </p>
-            </section>
+      <div className="overflow-hidden rounded-xl border border-border bg-background">
+        {summary.error ? (
+          <div role="alert" className="space-y-2 p-5">
+            <p>{summary.error}</p>
+            <Button variant="outline" onClick={summary.retry}>Retry summary</Button>
           </div>
-          <section
-            className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-background"
-            aria-labelledby="usage-breakdown"
-          >
-            <div className="flex min-h-16 flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
-              <h2 id="usage-breakdown" className="font-medium">
-                Breakdown · top 50
-              </h2>
-              <ToggleGroup
-                value={[dimension]}
-                onValueChange={(values) => {
-                  const value = values[0];
-                  if (value === "key" || value === "type") setDimension(value);
-                }}
-                aria-label="Usage breakdown grouping"
-              >
-                <ToggleGroupItem value="key">By API key</ToggleGroupItem>
-                <ToggleGroupItem value="type">By tier</ToggleGroupItem>
-              </ToggleGroup>
-            </div>
-            <Table className="min-w-[560px] table-fixed [&_th]:px-4 [&_th]:sm:px-5 [&_td]:px-4 [&_td]:sm:px-5 [&_td]:h-14 [&_td]:py-3">
-              <TableHeader>
-                <TableRow className="bg-muted/20">
-                  <TableHead>
-                    {dimension === "key" ? "API key" : "Type"}
-                  </TableHead>
-                  <TableHead className="w-32 text-right">Spend</TableHead>
-                  <TableHead className="w-36 text-right">Tokens</TableHead>
-                  <TableHead className="w-28 text-right">Requests</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {breakdown.map((row) => (
-                  <TableRow key={row.id} className="hover:bg-muted/20">
-                    <TableCell>
-                      <span className="block truncate" title={row.name}>
-                        {row.name}
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {costKnown
-                        ? formatCreditsUsd(row.credits)
-                        : "Unavailable"}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {count(tokenTotal(row))}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {count(row.requests)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-            {!breakdown.length && (
-              <p className="px-4 py-6 text-sm text-muted-foreground sm:px-5">
-                No activity matches these filters.
+        ) : summary.loading ? (
+          <p role="status" className="p-5 text-sm text-muted-foreground">Loading usage…</p>
+        ) : (
+          <dl className="grid grid-cols-3 gap-4 px-4 pt-5 sm:gap-8 sm:px-5">
+            <div className="flex flex-col gap-2">
+              <dt className="text-sm text-muted-foreground">Spend</dt>
+              <dd className="text-xl font-medium tracking-tight tabular-nums sm:text-3xl">
+                {costKnown ? formatCreditsUsd(totals.credits) : "Unavailable"}
+              </dd>
+              <p className="text-xs text-muted-foreground">
+                Estimated, not your billing balance
               </p>
-            )}
-          </section>
-        </>
-      )}
+            </div>
+            <div className="flex flex-col gap-2">
+              <dt className="text-sm text-muted-foreground">Tokens</dt>
+              <dd className="text-xl font-medium tracking-tight tabular-nums sm:text-3xl">
+                {tokens === null ? "—" : count(tokens)}
+              </dd>
+              <p className="text-xs text-muted-foreground">
+                {tokens === null
+                  ? "Missing for some requests"
+                  : "Input + output"}
+              </p>
+            </div>
+            <div className="flex flex-col gap-2">
+              <dt className="text-sm text-muted-foreground">Requests</dt>
+              <dd className="text-xl font-medium tracking-tight tabular-nums sm:text-3xl">
+                {count(totals.requests)}
+              </dd>
+              <p className="text-xs text-muted-foreground">
+                {count(totals.items)} items submitted
+              </p>
+            </div>
+          </dl>
+        )}
+        <section
+          className="flex min-w-0 flex-col gap-5 px-4 pt-6 pb-5 sm:px-5"
+          aria-label="Usage over time"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <ToggleGroup
+              value={[metric]}
+              onValueChange={(values) => {
+                const value = values[0];
+                if (
+                  value === "spend" ||
+                  value === "tokens" ||
+                  value === "requests"
+                )
+                  setMetric(value);
+              }}
+              aria-label="Chart metric"
+            >
+              <ToggleGroupItem value="spend">Spend</ToggleGroupItem>
+              <ToggleGroupItem value="tokens">Tokens</ToggleGroupItem>
+              <ToggleGroupItem value="requests">Requests</ToggleGroupItem>
+            </ToggleGroup>
+            <p className="text-xs text-muted-foreground">
+              {granularity === "hourly" ? "Hourly" : "Daily"} totals · UTC
+            </p>
+          </div>
+          {series.error ? (
+            <div role="alert" className="space-y-2">
+              <p>{series.error}</p>
+              <Button variant="outline" onClick={series.retry}>Retry chart</Button>
+            </div>
+          ) : series.loading ? (
+            <p role="status" className="py-8 text-sm text-muted-foreground">Loading chart…</p>
+          ) : metric === "spend" && chart.some((point) => point.spend === null) ? (
+            <p className="py-8 text-sm text-muted-foreground">
+              Spend is unavailable for some requests. View request counts
+              instead.
+            </p>
+          ) : metric === "tokens" && chart.some((point) => point.tokens === null) ? (
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>Token counts aren’t available</EmptyTitle>
+                <EmptyDescription>
+                  One or more matching requests did not report token counts,
+                  so a complete total is unavailable. Spend and request
+                  totals are still available.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          ) : chart.some((point) => point.requests > 0) ? (
+            <UsageChart
+              data={chart.map((point) => ({ ...point, spend: point.spend ?? 0 }))}
+              metric={metric}
+              granularity={granularity}
+            />
+          ) : (
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>No usage in this range</EmptyTitle>
+                <EmptyDescription>
+                  Run a classification or choose another date range, key, or
+                  type.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          )}
+          <p className="text-xs text-muted-foreground">
+            {range.start} – {range.end} · UTC · Includes successful and
+            failed requests. Today is still in progress. Activity can take
+            time to appear.
+          </p>
+        </section>
+      </div>
+      <section
+        className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-background"
+        aria-labelledby="usage-breakdown"
+      >
+        <div className="flex min-h-16 flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
+          <h2 id="usage-breakdown" className="font-medium">
+            Breakdown · top 50
+          </h2>
+          <ToggleGroup
+            value={[dimension]}
+            onValueChange={(values) => {
+              const value = values[0];
+              if (value === "key" || value === "type") setDimension(value);
+            }}
+            aria-label="Usage breakdown grouping"
+          >
+            <ToggleGroupItem value="key">By API key</ToggleGroupItem>
+            <ToggleGroupItem value="type">By tier</ToggleGroupItem>
+          </ToggleGroup>
+        </div>
+        {groups.error ? (
+          <div role="alert" className="space-y-2 p-5">
+            <p>{groups.error}</p>
+            <Button variant="outline" onClick={groups.retry}>Retry breakdown</Button>
+          </div>
+        ) : groups.loading ? (
+          <p role="status" className="p-5 text-sm text-muted-foreground">Loading breakdown…</p>
+        ) : (
+          <Table className="min-w-[560px] table-fixed [&_th]:px-4 [&_th]:sm:px-5 [&_td]:px-4 [&_td]:sm:px-5 [&_td]:h-14 [&_td]:py-3">
+            <TableHeader>
+              <TableRow className="bg-muted/20">
+                <TableHead>
+                  {dimension === "key" ? "API key" : "Type"}
+                </TableHead>
+                <TableHead className="w-32 text-right">Spend</TableHead>
+                <TableHead className="w-36 text-right">Tokens</TableHead>
+                <TableHead className="w-28 text-right">Requests</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {breakdown.map((row) => (
+                <TableRow key={row.id} className="hover:bg-muted/20">
+                  <TableCell>
+                    <span className="block truncate" title={row.name}>
+                      {row.name}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {row.costKnown
+                      ? formatCreditsUsd(row.credits)
+                      : "Unavailable"}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {count(tokenTotal(row))}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {count(row.requests)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+        {groups.data && !breakdown.length && (
+          <p className="px-4 py-6 text-sm text-muted-foreground sm:px-5">
+            No activity matches these filters.
+          </p>
+        )}
+      </section>
+
       <Button
         variant="outline"
         className="self-start"

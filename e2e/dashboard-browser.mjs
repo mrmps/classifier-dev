@@ -96,6 +96,8 @@ const mf = new Miniflare(convertV4MiniflareOptions({
         calls.analytics++;
         await delay(110);
         const sql = await request.text();
+        if (process.env.DASHBOARD_CHECK_FEATURES?.startsWith("usage-") && sql.includes("GROUP BY dimension"))
+          await delay(1_500);
         const metrics = {
           requests: 1250, items: 1410, inputTokens: 407223, outputTokens: 0,
           retailCostUsd: 0.0171, latencyMs: 113, errors: 3, sampleInterval: 1,
@@ -149,6 +151,16 @@ try {
       const timing = await browser("eval", "Math.round(performance.getEntriesByType('navigation')[0].responseStart)");
       const scripts = await browser("eval", "performance.getEntriesByType('resource').filter(entry => entry.initiatorType === 'script' || entry.name.endsWith('.js')).reduce((sum, entry) => sum + entry.encodedBodySize, 0)");
       samples.push({ ttfbMs: Number(timing.trim()), scriptBytes: Number(scripts.trim()), ...calls });
+    }
+    if (name === "usage" && process.env.DASHBOARD_CHECK_FEATURES === "usage-progressive") {
+      await browser("wait", "--text", "Loading breakdown…");
+      await browser("wait", "--fn", "document.querySelector('.recharts-surface')?.clientHeight > 0");
+      assert.match(await browser("get", "text", "main"), /Loading breakdown…/);
+      await screenshot("usage-progressive");
+    }
+    if (name === "usage" && process.env.DASHBOARD_CHECK_FEATURES === "usage-baseline") {
+      await browser("wait", "--text", "Loading usage…");
+      await screenshot("usage-progressive");
     }
     if (name === "usage") await browser("wait", "--fn", "document.querySelector('button[aria-label=\"Export usage CSV\"]')?.matches(':enabled')");
     if (name === "home") await browser("wait", "--fn", "document.body.innerText.includes('$0.0171')");
