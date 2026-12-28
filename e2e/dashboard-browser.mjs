@@ -103,11 +103,15 @@ const mf = new Miniflare(convertV4MiniflareOptions({
         return WorkerResponse.json({ data: [sql.includes("GROUP BY bucket")
           ? { ...metrics, bucket: at }
           : sql.includes("GROUP BY dimension")
-            ? { ...metrics, dimension: "fixture-key" } : metrics] });
+            ? { ...metrics, dimension: sql.includes(" AS dimension") && sql.includes("IF(double8<100") ? "100to499"
+                : sql.includes("blob10 AS dimension") ? "429" : sql.includes("blob7 AS dimension") ? "jev-1.13.0" : "fixture-key" }
+            : sql.includes("ORDER BY timestamp DESC")
+              ? { ...metrics, timestamp: at, requestId: "fixture-request", keyId: "fixture-key",
+                  source: "API", tier: "fast", status: "error", httpStatus: "429", model: "jev-1.13.0" } : metrics] });
       }
       if (url.hostname === "api.typesafe.ai") {
         const body = await request.json();
-        if (JSON.stringify(body.state).includes("fixture slow request")) await delay(1800);
+        if (JSON.stringify(body.state ?? "").includes("fixture slow request")) await delay(1800);
         const answers = Object.fromEntries(Object.entries(body.questions ?? {}).map(([id, question]) => {
           const labels = Object.keys(question.criteria ?? {});
           return [id, { type: "choice", choice: labels[0], confidence: 1,
@@ -167,6 +171,29 @@ try {
   await browser("open", origin + "/app/keys");
   await ready("API keys");
   await screenshot("api-keys-mobile");
+  if (["requests", "activity-baseline"].includes(process.env.DASHBOARD_CHECK_FEATURES)) {
+    await browser("set", "viewport", "1440", "960");
+    await browser("open", origin + "/app/activity");
+    await ready("Activity");
+    await browser("wait", "--text", "Example API key");
+    await screenshot("activity");
+    if (process.env.DASHBOARD_CHECK_FEATURES === "requests") {
+      await browser("find", "role", "button", "click", "--name", "View request fixture-request");
+      await browser("wait", "--text", "429");
+      await browser("wait", "--text", "113 ms");
+      await screenshot("request-details");
+      await browser("press", "Escape");
+      await browser("wait", "--fn", "!document.querySelector('[role=dialog]')");
+      await browser("find", "role", "tab", "click", "--name", "Diagnostics");
+      await browser("wait", "--text", "100–499 ms");
+      await browser("wait", "--text", "429");
+      await browser("wait", "--text", "jev-1.13.0");
+      await screenshot("diagnostics");
+      await browser("set", "viewport", "390", "844");
+      await screenshot("diagnostics-mobile");
+      metrics.push({ feature: "activity details and latency, model, HTTP status breakdowns" });
+    }
+  }
   const feature = process.env.DASHBOARD_CHECK_FEATURES;
   if (feature === "batches" || feature === "playground") {
     await browser("set", "viewport", "1440", "960");
@@ -274,7 +301,7 @@ try {
     await ready("Files");
     await browser("set", "viewport", "390", "844");
     await screenshot("files-mobile");
-    metrics.push({ feature: "JSONL upload, mixed batch in a Durable Object alarm, download, delete", statuses: results.map((result) => result.status) });
+    metrics.push({ feature: "JSONL upload, mixed batch in a Durable Object alarm, download, delete and cancellation", statuses: results.map((result) => result.status) });
   }
   await writeFile(resolve(artifact, "performance.json"), JSON.stringify({ fixture: { databaseMs: 35, workosMs: 65, analyticsMs: 110 }, metrics }, null, 2));
   console.log(JSON.stringify(metrics));
