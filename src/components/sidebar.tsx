@@ -37,6 +37,8 @@ const navigationGroups = [
   {
     label: "Build",
     links: [
+      ["/app/models", "Models", LayoutGrid],
+      ["/app/playground", "Playground", Code],
       ["/app/agents", "Agents & MCP", Agent],
       ["/app/usage", "Usage", TrendingUp],
       ["/app/activity", "Activity", Code],

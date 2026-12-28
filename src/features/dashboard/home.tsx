@@ -46,6 +46,7 @@ export function Home({
       <HomeSetupPrompt />
       <PageHeader
         title="Home"
+        action={<Button variant="outline" onClick={() => navigate("/app/playground")}>Open Playground</Button>}
         description={
           used
             ? "Your workspace usage and recent activity."
