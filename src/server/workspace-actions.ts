@@ -1,11 +1,12 @@
 import type { AppAction } from "./contracts";
 import type { AppEnv } from "./db";
-import { performAction } from "./agents";
+import { applyAccountAction } from "./agents";
 import { getSnapshot } from "./accounts";
 import { ensureDefaultKey } from "./api-keys";
 import {
   assertWorkspaceMutation,
   getOrganizationContext,
+  resolveWorkspace,
 } from "./organizations";
 
 /** Identity comes exclusively from requireAccount, never from the action payload. */
@@ -15,27 +16,14 @@ export async function performWorkspaceAction(
   action: AppAction,
   env: AppEnv,
 ) {
-  const organizations = await getOrganizationContext(
-    identity,
-    workspaceId,
-    env,
-  );
+  const workspace = await resolveWorkspace(identity, workspaceId, env);
   if (action?.type !== "set-name")
-    assertWorkspaceMutation(organizations.active.role, action?.type);
-  const target =
-    action?.type === "set-name" ? identity : organizations.active.id;
-  if (action?.type === "refresh") await ensureDefaultKey(target, env);
-  const result = await performAction(target, action, env);
-  const context = await getOrganizationContext(
-    identity,
-    organizations.active.id,
-    env,
-  );
-  return {
-    ...result,
-    snapshot: {
-      ...(await getSnapshot(context.active.id, env)),
-      organizations: context,
-    },
-  };
+    assertWorkspaceMutation(workspace.role, action?.type);
+  const target = action?.type === "set-name" ? identity : workspace.id;
+  const result = await applyAccountAction(target, action, env);
+  const [organizations, snapshot] = await Promise.all([
+    getOrganizationContext(identity, workspace.id, env, { includeTeam: false }),
+    getSnapshot(workspace.id, env, action.type === "refresh" ? ensureDefaultKey(target, env) : undefined),
+  ]);
+  return { ...result, snapshot: { ...snapshot, organizations } };
 }

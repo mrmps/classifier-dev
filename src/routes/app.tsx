@@ -12,6 +12,7 @@ import {
 } from "../features/dashboard/dashboard.functions";
 
 export const Route = createFileRoute("/app")({
+  staleTime: 30_000,
   loader: ({ location }) => getDashboard({ data: { returnTo: location.href } }),
   component: AccountApp,
   errorComponent: ({ error }) => (

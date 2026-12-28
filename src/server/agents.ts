@@ -7,6 +7,10 @@ export async function performAction(
   action: AppAction,
   env: AppEnv,
 ): Promise<ActionResult> {
+  return { ...(await applyAccountAction(accountId, action, env)), snapshot: await getSnapshot(accountId, env) };
+}
+
+export async function applyAccountAction(accountId: string, action: AppAction, env: AppEnv) {
   action = validateAppAction(action);
   if (env.APP_ACCOUNTS_ENABLED !== "true")
     throw new AppError(503, "Account management is not enabled yet.");
@@ -71,10 +75,7 @@ export async function performAction(
       .run();
   } else if (action.type !== "refresh")
     throw new AppError(400, "Unknown account action.");
-  return {
-    snapshot: await getSnapshot(accountId, env),
-    ...(secret ? { secret, agentId } : {}),
-  };
+  return secret ? { secret, agentId } : {};
 }
 
 /** Validate untrusted RPC payloads before any database operation. */

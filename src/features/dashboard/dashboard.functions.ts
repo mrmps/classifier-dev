@@ -23,25 +23,25 @@ export const getDashboard = createServerFn({ method: "GET" })
       const { getDashboardOrganizationContext, selectedWorkspace } =
         await import("../../server/organizations");
       const request = getRequest();
-      const organizations = await getDashboardOrganizationContext(
-        await requireAccount(request, bindings),
-        selectedWorkspace(request),
-        bindings,
-      );
+      const selection = selectedWorkspace(request);
+      const [organizations, imageUrl] = await Promise.all([
+        requireAccount(request, bindings).then((identity) =>
+          getDashboardOrganizationContext(identity, selection, bindings)),
+        viewerImageUrl(),
+      ]);
       if (
-        selectedWorkspace(request) &&
-        selectedWorkspace(request) !== organizations.active.id
+        selection && selection !== organizations.active.id
       )
         setCookie("classifier_workspace", "", {
           httpOnly: true, sameSite: "lax", path: "/", maxAge: 0,
           secure: new URL(request.url).protocol === "https:",
         });
       const { ensureDefaultKey } = await import("../../server/api-keys");
-      await ensureDefaultKey(organizations.active.id, bindings);
       return {
-        ...(await getSnapshot(organizations.active.id, bindings)),
+        ...(await getSnapshot(organizations.active.id, bindings,
+          ensureDefaultKey(organizations.active.id, bindings))),
         organizations,
-        viewerImageUrl: await viewerImageUrl(),
+        viewerImageUrl: imageUrl,
       };
     } catch (error) {
       const { AppError } = await import("../../server/db");

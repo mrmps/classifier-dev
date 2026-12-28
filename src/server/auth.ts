@@ -68,11 +68,27 @@ export async function requireAccount(
   if (!user) throw new AppError(401, "Sign in to continue.");
   if (!user.emailVerified)
     throw new AppError(403, "Verify your email before opening your account.");
-  const accountId = await provisionHostedAccount(user, env);
-  if (env.APP_ACCOUNTS_ENABLED === "true") {
-    const { linkPersonalBilling } = await import("./billing-identity");
-    await linkPersonalBilling(user, env);
-    await syncComplimentaryPro(env, user.email, accountId);
+  const accountId = `workos:${user.id}`;
+  const accountsEnabled = env.APP_ACCOUNTS_ENABLED === "true";
+  const account = await env.APP_DB.prepare(
+    `SELECT a.signup_granted_at, c.identity_verified_at,
+       EXISTS(SELECT 1 FROM app_complimentary_pro WHERE email=?) AS complimentary
+     FROM app_accounts a LEFT JOIN app_autumn_customers c ON c.account_id=a.id
+     WHERE a.id=?`,
+  ).bind(user.email.trim().toLowerCase(), accountId).first<{
+    signup_granted_at: string | null;
+    identity_verified_at: string | null;
+    complimentary: boolean;
+  }>();
+  if (!account || (accountsEnabled && !account.signup_granted_at))
+    await provisionHostedAccount(user, env);
+  if (accountsEnabled) {
+    if (!env.BILLING_SIGNING_KEY || !env.AUTUMN_SECRET_KEY || !env.AUTUMN_PRO_PLAN_ID || !account?.identity_verified_at) {
+      const { linkPersonalBilling } = await import("./billing-identity");
+      await linkPersonalBilling(user, env);
+    }
+    if (!account || account.complimentary)
+      await syncComplimentaryPro(env, user.email, accountId);
   }
   return accountId;
 }

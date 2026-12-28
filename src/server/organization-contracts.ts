@@ -9,7 +9,7 @@ export interface WorkspaceSummary {
 export interface OrganizationContext {
   identity: { id: string; name: string; email: string };
   active: WorkspaceSummary;
-  workspaces: WorkspaceSummary[];
+  workspaces: Array<Pick<WorkspaceSummary, "id" | "name" | "kind">>;
   members: Array<{
     accountId: string;
     name: string;

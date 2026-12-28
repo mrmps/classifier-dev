@@ -6,9 +6,26 @@ export async function billingSnapshot(
   accountId: string,
   env: AppEnv,
 ): Promise<BillingSnapshot> {
-  const row = await env.APP_DB.prepare("SELECT * FROM app_accounts WHERE id=?")
-    .bind(accountId)
-    .first<{
+  const timestamp = new Date().toISOString();
+  const [row, { results }] = await Promise.all([
+    env.APP_DB.prepare(
+      `SELECT a.balance,a.paid_balance,a.billing_plan,a.scheduled_plan,a.cancel_at_period_end,
+         a.auto_top_up_enabled,a.auto_top_up_amount_cents,a.auto_top_up_threshold_cents,
+         a.auto_top_up_cap_cents,c.payment_method,
+         COALESCE((SELECT SUM(amount_cents) FROM app_auto_topup_attempts
+           WHERE account_id=a.id AND month=? AND status IN ('pending','charged')),0) AS month_used,
+         attempt.status AS attempt_status,attempt.reason AS attempt_reason,attempt.created_at AS attempt_at,
+         comp.ends_at AS complimentary_until
+       FROM app_accounts a
+       LEFT JOIN app_autumn_customers c ON c.account_id=a.id
+       LEFT JOIN LATERAL (
+         SELECT status,reason,created_at FROM app_auto_topup_attempts
+         WHERE account_id=a.id ORDER BY created_at DESC LIMIT 1
+       ) attempt ON TRUE
+       LEFT JOIN app_complimentary_pro comp ON a.billing_plan='pro'
+         AND comp.account_id=a.id AND comp.starts_at<=? AND comp.ends_at>?
+       WHERE a.id=?`,
+    ).bind(timestamp.slice(0, 7), timestamp, timestamp, accountId).first<{
       balance: number;
       paid_balance: number;
       billing_plan: BillingPlanId;
@@ -18,35 +35,24 @@ export async function billingSnapshot(
       auto_top_up_amount_cents: number;
       auto_top_up_threshold_cents: number;
       auto_top_up_cap_cents: number;
-    }>();
-  if (!row) throw new AppError(404, "Account not found.");
-  const paymentMethodRow = await env.APP_DB.prepare(
-    "SELECT payment_method FROM app_autumn_customers WHERE account_id=?",
-  ).bind(accountId).first<{ payment_method: BillingSnapshot["paymentMethod"] }>();
-  const month = new Date().toISOString().slice(0, 7);
-  const autoTopUpMonth = await env.APP_DB.prepare(
-    "SELECT COALESCE(SUM(amount_cents),0) AS used FROM app_auto_topup_attempts WHERE account_id=? AND month=? AND status IN ('pending','charged')",
-  ).bind(accountId, month).first<{ used: number }>();
-  const lastAttempt = await env.APP_DB.prepare(
-    "SELECT status,reason,created_at FROM app_auto_topup_attempts WHERE account_id=? ORDER BY created_at DESC LIMIT 1",
-  ).bind(accountId).first<{ status: string; reason: string | null; created_at: string }>();
-  const lastFailure = lastAttempt?.status === "failed" ? lastAttempt : null;
-  const complimentary = row.billing_plan === "pro"
-    ? await env.APP_DB.prepare("SELECT ends_at FROM app_complimentary_pro WHERE account_id=? AND starts_at<=? AND ends_at>?")
-      .bind(accountId, new Date().toISOString(), new Date().toISOString()).first<{ ends_at: string }>()
-    : null;
-
-  const { results } = await env.APP_DB.prepare(
-    "SELECT id,kind,amount_cents,credits,created_at FROM app_transactions WHERE account_id=? ORDER BY created_at DESC LIMIT 100",
-  )
-    .bind(accountId)
-    .all<{
+      payment_method: BillingSnapshot["paymentMethod"];
+      month_used: number;
+      attempt_status: string | null;
+      attempt_reason: string | null;
+      attempt_at: string | null;
+      complimentary_until: string | null;
+    }>(),
+    env.APP_DB.prepare(
+      "SELECT id,kind,amount_cents,credits,created_at FROM app_transactions WHERE account_id=? ORDER BY created_at DESC LIMIT 100",
+    ).bind(accountId).all<{
       id: string;
       kind: BillingSnapshot["transactions"][number]["kind"];
       amount_cents: number;
       credits: number;
       created_at: string;
-    }>();
+    }>(),
+  ]);
+  if (!row) throw new AppError(404, "Account not found.");
 
   return {
     availableCredits: row.balance,
@@ -55,7 +61,7 @@ export async function billingSnapshot(
     plan: row.billing_plan,
     scheduledPlan: row.scheduled_plan,
     cancelAtPeriodEnd: !!row.cancel_at_period_end,
-    complimentaryUntil: complimentary?.ends_at ?? null,
+    complimentaryUntil: row.complimentary_until,
     mode:
       env.APP_ACCOUNTS_ENABLED === "true" &&
       env.AUTUMN_SECRET_KEY &&
@@ -66,15 +72,15 @@ export async function billingSnapshot(
       env.APP_ACCOUNTS_ENABLED === "true" &&
       !!env.AUTUMN_SECRET_KEY &&
       !!env.AUTUMN_TOPUP_PLAN_ID,
-    paymentMethod: paymentMethodRow?.payment_method ?? null,
+    paymentMethod: row.payment_method,
     autoTopUp: {
       enabled: !!row.auto_top_up_enabled,
       amountCents: row.auto_top_up_amount_cents,
       thresholdCents: row.auto_top_up_threshold_cents,
       capCents: row.auto_top_up_cap_cents,
-      monthUsedCents: autoTopUpMonth?.used ?? 0,
-      lastFailure: lastFailure
-        ? { reason: lastFailure.reason ?? "unknown", at: lastFailure.created_at }
+      monthUsedCents: row.month_used,
+      lastFailure: row.attempt_status === "failed" && row.attempt_at
+        ? { reason: row.attempt_reason ?? "unknown", at: row.attempt_at }
         : null,
     },
     transactions: results.map((transaction) => ({

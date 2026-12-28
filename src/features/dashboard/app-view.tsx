@@ -21,9 +21,10 @@ import { Credits } from "../billing/credits";
 import { Plans } from "../billing/plans";
 import { Team } from "../organizations/team";
 import { OrganizationSettings } from "../organizations/organization-settings";
-import { organizationAction } from "../organizations/organizations.functions";
+import { getTeam, organizationAction } from "../organizations/organizations.functions";
 import type { OrganizationAction } from "../../server/organization-contracts";
 import { BILLING_PLANS } from "../../lib/billing";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   NativeSettingsSection,
   NativeSettingsRow,
@@ -161,7 +162,7 @@ export function DashboardView({
         ) : pathname === "/app/plans" ? (
           <Plans snapshot={snapshot} navigate={navigate} />
         ) : pathname === "/app/team" && snapshot.organizations ? (
-          <Team
+          <TeamPage
             context={snapshot.organizations}
             seatLimit={BILLING_PLANS[snapshot.billing.plan].seatLimit}
             onAction={actOnOrganization}
@@ -194,6 +195,36 @@ export function DashboardView({
     </>
   );
 }
+function TeamPage(props: Parameters<typeof Team>[0]) {
+  const id = props.context.active.id;
+  const isOrganization = props.context.active.kind === "organization";
+  const queryClient = useQueryClient();
+  const queryKey = ["workspace-team", id];
+  const team = useQuery({
+    queryKey,
+    queryFn: () => getTeam({ data: id }),
+    enabled: isOrganization,
+    staleTime: 0,
+  });
+  if (isOrganization && team.isError) return (
+    <>
+      <PageHeader title="Members" description="Manage access to this workspace." />
+      <p role="alert">Could not load workspace members.</p>
+      <Button onClick={() => void team.refetch()}>Try again</Button>
+    </>
+  );
+  if (isOrganization && !team.data) return (
+    <>
+      <PageHeader title="Members" description="Manage access to this workspace." />
+      <p role="status">Loading members…</p>
+    </>
+  );
+  return <Team {...props} context={team.data ?? props.context} onAction={async (action) => {
+    await props.onAction(action);
+    await queryClient.invalidateQueries({ queryKey });
+  }} />;
+}
+
 function Settings({
   snapshot,
   act,
