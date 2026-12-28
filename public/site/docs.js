@@ -13,23 +13,25 @@ const search = $("#guide-search");
 if (search) {
   const items = $$(".guide-group a").map((link) => ({
     link,
-    name: link.textContent.toLowerCase(),
+    title: link.textContent.toLowerCase(),
+    group: $(".dside__group", link.closest(".guide-group")).textContent.toLowerCase(),
     text: link.hash ? $(link.hash).textContent.toLowerCase() : "",
   }));
   const filter = () => {
-    const query = search.value.trim().toLowerCase();
-    let first, titleMatch;
+    const terms = search.value.trim().toLowerCase().split(/\s+/);
+    let first, titleMatch, groupMatch;
     for (const item of items) {
-      const match = item.name.includes(query);
-      item.link.parentElement.hidden = !match && !item.text.includes(query);
-      if (match) titleMatch ??= item.link;
+      const inHeading = (term) => item.title.includes(term) || item.group.includes(term);
+      item.link.parentElement.hidden = !terms.every((term) => inHeading(term) || item.text.includes(term));
+      if (terms.every((term) => item.title.includes(term))) titleMatch ??= item.link;
+      if (terms.every(inHeading)) groupMatch ??= item.link;
       if (!item.link.parentElement.hidden) first ??= item.link;
     }
     for (const group of $$(".guide-group")) {
       group.hidden = !group.querySelector("li:not([hidden])");
     }
     $("#guide-empty").hidden = !!first;
-    return titleMatch || first;
+    return titleMatch || groupMatch || first;
   };
   search.addEventListener("input", filter);
   search.addEventListener("keydown", (event) => {
@@ -41,6 +43,12 @@ if (search) {
     search.value = "";
     filter();
   });
+  const closeOutside = (event) => {
+    if (toggle.getAttribute("aria-expanded") === "true" && !event.target.closest(".dside"))
+      toggle.setAttribute("aria-expanded", "false");
+  };
+  document.addEventListener("click", closeOutside);
+  document.addEventListener("focusin", closeOutside);
   $(".dside").addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || search.value) return;
     toggle.setAttribute("aria-expanded", "false");
@@ -63,10 +71,19 @@ if (toc || search) {
     ) ?? (search ? sections[0] : undefined);
     if (active === current) return;
     current = active;
-    if (search) $("#dside-current").textContent = "Docs · " + $("h2", active).textContent;
     links.forEach((link) =>
       link.setAttribute("aria-current", String(link.hash === "#" + active?.id)),
     );
+    if (search) {
+      $("#dside-current").textContent = "Docs · " + $("h2", active).textContent;
+      const sidebar = $(".dside");
+      const link = $('.guide-group a[aria-current="true"]');
+      if (!toggle.offsetHeight && !search.value && link && !sidebar.matches(":focus-within")) {
+        const rect = link.getBoundingClientRect();
+        if (rect.top < search.getBoundingClientRect().bottom || rect.bottom > innerHeight)
+          sidebar.scrollTop += rect.top - innerHeight / 2;
+      }
+    }
   };
   updateToc();
   addEventListener("scroll", updateToc, { passive: true });
