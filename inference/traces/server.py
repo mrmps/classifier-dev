@@ -496,37 +496,53 @@ async def run(request: Request):
         fail(401, "Use a workspace key.")
     if slots.locked():
         fail(429, "Trace service busy.")
-    async with slots:
+    await slots.acquire()
+    preparation = None
+    try:
         buf = bytearray()
         async for chunk in request.stream():
             if len(buf) + len(chunk) > MAX_BYTES:
                 fail(413, "Trace exceeds 100 MB.")
             buf.extend(chunk)
 
-        async def connected(work):
-            task = asyncio.create_task(work)
-            try:
-                while not task.done():
-                    await asyncio.wait({task}, timeout=1)
-                    if await request.is_disconnected():
-                        fail(499, "Client disconnected.")
-                return task.result()
-            finally:
-                task.cancel()
+        async def connected(task):
+            while not task.done():
+                await asyncio.wait({task}, timeout=1)
+                if await request.is_disconnected():
+                    fail(499, "Client disconnected.")
+            return task.result()
 
         cancelled = Event()
+        preparation = asyncio.get_running_loop().run_in_executor(
+            None, lambda: prepare(json.loads(buf), cancelled)
+        )
         try:
             async with asyncio.timeout(120):
-                prepared = await connected(asyncio.to_thread(lambda: prepare(json.loads(buf), cancelled)))
+                prepared = await connected(preparation)
         except TimeoutError:
             fail(408, "Trace preparation timed out.")
         except (ValueError, RecursionError, UnicodeError, OverflowError):
             fail(400, "Malformed trace or attachment.")
-        finally:
-            cancelled.set()
         buf.clear()
         async with httpx.AsyncClient(
             headers={"authorization": auth}, timeout=60, trust_env=False
         ) as client:
-            result = await connected(classify(client, prepared))
-            return JSONResponse(result, headers={"Cache-Control": "private, no-store"})
+            task = asyncio.create_task(classify(client, prepared))
+            try:
+                result = await connected(task)
+                return JSONResponse(result, headers={"Cache-Control": "private, no-store"})
+            finally:
+                task.cancel()
+    finally:
+        if preparation is None or preparation.done():
+            slots.release()
+        else:
+            # A disconnect or timeout cannot stop a running parser thread.
+            cancelled.set()
+
+            def release(done):
+                slots.release()
+                if not done.cancelled():
+                    done.exception()
+
+            preparation.add_done_callback(release)
