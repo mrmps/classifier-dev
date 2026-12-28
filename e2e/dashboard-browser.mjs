@@ -31,10 +31,14 @@ await pg.query(`INSERT INTO app_agents(id,account_id,name,client,status,last_use
   [identityId, at, createHash("sha256").update(key).digest("hex")]);
 
 const { privateKey, publicKey } = await generateKeyPair("RS256");
-const jwt = await new SignJWT({ sid: "dashboard-fixture" }).setProtectedHeader({ alg: "RS256", kid: "fixture" })
+const jwt = await new SignJWT({ sid: "session_current" }).setProtectedHeader({ alg: "RS256", kid: "fixture" })
   .setSubject(user.id).setExpirationTime("1h").sign(privateKey);
 const cookie = await sessionEncryption.sealData({ accessToken: jwt, refreshToken: "fixture", user }, { password });
 const jwk = { ...await exportJWK(publicKey), kid: "fixture", alg: "RS256" };
+let otherSession = true;
+let organizationEnabled = false;
+let orgName = "Fixture organization";
+let domainPortalRequested = false;
 let calls = { database: 0, workos: 0, analytics: 0 };
 const serverRoot = resolve(root, "server");
 const modules = (await readdir(serverRoot, { recursive: true })).filter((name) => /\.(js|wasm)$/.test(name))
@@ -89,8 +93,46 @@ const mf = new Miniflare(convertV4MiniflareOptions({
         calls.workos++;
         await delay(65);
         if (url.pathname.includes("/jwks/")) return WorkerResponse.json({ keys: [jwk] });
+        const list = (data) => WorkerResponse.json({ object: "list", data, list_metadata: { before: null, after: null } });
         if (url.pathname.endsWith("/organization_memberships"))
-          return WorkerResponse.json({ object: "list", data: [], list_metadata: { before: null, after: null } });
+          return list(organizationEnabled ? [{
+            object: "organization_membership", id: "om_fixture", organization_id: "org_fixture",
+            organization_name: orgName, user_id: user.id, status: "active", role: { slug: "owner" },
+            created_at: at, updated_at: at, custom_attributes: {},
+          }] : []);
+        if (url.pathname.endsWith("/roles")) return list([{
+          object: "role", slug: "owner", name: "Owner", type: "EnvironmentRole", permissions: ["classifier:workspace:own"],
+        }]);
+        if (url.pathname === "/organizations/org_fixture") {
+          if (request.method !== "GET") orgName = (await request.json()).name;
+          return WorkerResponse.json({ object: "organization", id: "org_fixture", name: orgName,
+            domains: [{ object: "organization_domain", id: "domain_fixture", domain: "example.invalid", state: "verified" }],
+            created_at: at, updated_at: at });
+        }
+        if (url.pathname === "/portal/generate_link") {
+          const body = await request.json();
+          assert.equal(body.organization, "org_fixture");
+          assert.equal(body.intent, "domain_verification");
+          assert.equal(new URL(body.return_url).pathname, "/app/organization");
+          domainPortalRequested = true;
+          return WorkerResponse.json({ link: "https://portal.example.invalid/" });
+        }
+        if (url.pathname === `/user_management/users/${user.id}`)
+          return WorkerResponse.json({ object: "user", id: user.id, email: user.email, email_verified: true,
+            first_name: user.firstName, last_name: user.lastName, created_at: at, updated_at: at });
+        if (url.pathname === "/user_management/invitations") return list([]);
+        if (url.pathname.endsWith(`/users/${user.id}/sessions`)) {
+          const session = { object: "session", user_id: user.id, ip_address: null, user_agent: null,
+            auth_method: "email_code", status: "active", expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+            started_at: at, created_at: at, updated_at: at, ended_at: null };
+          return list([{ ...session, id: "session_current" }, ...(otherSession ? [{ ...session, id: "session_other" }] : [])]);
+        }
+        if (url.pathname === "/user_management/sessions/revoke") {
+          const body = await request.json();
+          assert.deepEqual(body, { session_id: "session_other" });
+          otherSession = false;
+          return WorkerResponse.json({});
+        }
       }
       if (url.hostname === "api.cloudflare.com") {
         calls.analytics++;
@@ -157,6 +199,39 @@ try {
   await browser("open", origin + "/app/keys");
   await ready("API keys");
   await screenshot("api-keys-mobile");
+  if (process.env.DASHBOARD_CHECK_FEATURES === "security") {
+    await browser("set", "viewport", "1440", "960");
+    await browser("open", origin + "/app/settings");
+    await ready("Settings");
+    await browser("wait", "--text", "Current session");
+    await screenshot("account-security");
+    await browser("find", "role", "button", "click", "--name", "Sign out session", "--exact");
+    await browser("click", '[role="alertdialog"] button:last-of-type');
+    await browser("wait", "--text", "Session signed out.");
+    assert.equal(otherSession, false);
+    await browser("wait", "--text", "Current session");
+    await browser("set", "viewport", "390", "844");
+    await screenshot("account-security-mobile");
+    organizationEnabled = true;
+    await pg.query(`INSERT INTO app_accounts(id,email,name,balance,reset_at,created_at,period_start,default_key_provisioned)
+      VALUES('workos:org_fixture',$1,$2,0,$3,$3,$3,true)`, [user.email, orgName, at]);
+    await pg.query("INSERT INTO app_workspaces(account_id,kind,mode,created_at) VALUES('workos:org_fixture','organization','hosted',$1)", [at]);
+    await browser("cookies", "set", "classifier_workspace", "workos%3Aorg_fixture");
+    await browser("set", "viewport", "1440", "960");
+    await browser("open", origin + "/app/organization");
+    await ready("Organization");
+    await browser("wait", "--text", "example.invalid");
+    await screenshot("organization-domains");
+    await browser("find", "label", "Workspace name", "fill", "Renamed fixture organization");
+    await browser("find", "role", "button", "click", "--name", "Save", "--exact");
+    await browser("wait", "--text", "Organization name saved.");
+    assert.equal(orgName, "Renamed fixture organization");
+    await browser("network", "route", "https://portal.example.invalid/**", "--body", "Fixture for the WorkOS portal");
+    await browser("find", "role", "button", "click", "--name", "Manage domains in WorkOS");
+    await browser("wait", "--url", "https://portal.example.invalid/");
+    assert.equal(domainPortalRequested, true);
+    metrics.push({ feature: "active sessions and owner-bound remote sign-out" });
+  }
   await writeFile(resolve(artifact, "performance.json"), JSON.stringify({ fixture: { databaseMs: 35, workosMs: 65, analyticsMs: 110 }, metrics }, null, 2));
   console.log(JSON.stringify(metrics));
 } finally {
