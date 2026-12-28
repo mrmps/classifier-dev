@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { AppSnapshot } from "@/server/contracts";
+import { Redact } from "./redact";
 import { runPlayground } from "./playground.functions";
 
 const example = {
@@ -57,6 +58,7 @@ export default function Playground({ snapshot, onRun }: { snapshot: AppSnapshot;
   const search = new URLSearchParams(useLocation({ select: (location) => location.searchStr }));
   const preset = search.get("preset");
   const [mode, setMode] = useState<Mode>(search.get("mode") === "systemone" ? "systemone" : "classify");
+  const [redacting, setRedacting] = useState(false);
   const [editor, setEditor] = useState("form");
   const [text, setText] = useState(example.text);
   const [instructions, setInstructions] = useState(example.instructions);
@@ -141,16 +143,18 @@ export default function Playground({ snapshot, onRun }: { snapshot: AppSnapshot;
       <PageHeader title="Playground" description="Run a classification or a typed decision against your workspace API." action={
         <Button variant="outline" render={<a href="/chat" />}>Open classifier chat</Button>
       } />
-      <Tabs value={mode} onValueChange={(value) => {
+      <Tabs value={redacting ? "redact" : mode} onValueChange={(value) => {
+        setRedacting(value === "redact");
         if (value !== "classify" && value !== "systemone") return;
         setMode(value); setEditor("form"); setResult(undefined); setError("");
       }}>
         <TabsList aria-label="API endpoint">
           <TabsTrigger value="classify" disabled={busy}>Classification</TabsTrigger>
           <TabsTrigger value="systemone" disabled={busy}>Typed decision</TabsTrigger>
+          <TabsTrigger value="redact" disabled={busy}>Redact</TabsTrigger>
         </TabsList>
       </Tabs>
-      <div className="grid min-w-0 items-start gap-5 xl:grid-cols-2">
+      {redacting ? <Redact /> : <div className="grid min-w-0 items-start gap-5 xl:grid-cols-2">
         <form onSubmit={run} className="flex min-w-0 flex-col gap-5 rounded-xl border border-border p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-medium">Request</h2>
@@ -256,7 +260,7 @@ export default function Playground({ snapshot, onRun }: { snapshot: AppSnapshot;
             <div><CopyButton value={pretty} label="Copy response" /></div>
           </>}
         </section>
-      </div>
+      </div>}
     </div>
   );
 }
