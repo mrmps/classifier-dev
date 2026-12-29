@@ -1,8 +1,8 @@
 import run from "./trace-benchmark.json";
 
 export const traceMethods = {
-  single: ["Classifier Long", "/v1/systemone"],
-  full: ["Full trace API", "/v1/traces"],
+  single: ["Classifier Auto", "/v1/systemone"],
+  full: ["Attachment route", "/v1/traces"],
   raven: ["Raven-1", "LangChain"],
 } as const;
 
@@ -27,7 +27,7 @@ function table(sample: typeof run.all) {
 
 export const traceIntro = `We asked each method to identify the task and its outcome in ${run.all.n}
 redacted SellTraces sessions. Both labels matched the AI review on
-${accuracy(run.all.single.both, run.all.n)} of sessions for Classifier Long and ${accuracy(run.all.raven.both, run.all.n)} for Raven-1.`;
+${accuracy(run.all.single.both, run.all.n)} of sessions for Classifier Auto and ${accuracy(run.all.raven.both, run.all.n)} for Raven-1.`;
 
 export const traceBenchmark = `Detailed results
 
@@ -56,8 +56,8 @@ We counted exact matches to the first reviewer's labels.
   completed, partial, failed, unclear
 
 Raven-1 received the messages with roles mapped to its format. Classifier
-Long selected passages from the whole trace. This benchmark used the
-earlier full trace API, which combined decisions across windows.
+Long selected passages from the whole trace. The attachment route used
+in this benchmark combined decisions across windows.
 
 We ran each method with two client workers under varying load. Times
 include retries. The median and 95th percentile measure time per session. Cost is

@@ -2,7 +2,7 @@
 
 Requires Go 1.24 or newer.
 
-    go get github.com/mrmps/classifier-dev/sdk/go@v0.3.0
+    go get github.com/mrmps/classifier-dev/sdk/go@v0.4.0
 
 ```go
 import classifier "github.com/mrmps/classifier-dev/sdk/go"
@@ -35,31 +35,34 @@ successful response shapes return errors. HTTP errors are `*classifier.Error` wi
 `Status` and, on 429, `RetryAfter`. A request that never got an answer returns the
 `net/http` error as is. Docs: https://classifier.dev/developers
 
-## Choose a model
+## Classify an agent trace
 
-Omit `Model` for `classifier-auto`. Only Fast text is free without a key.
-Use `classifier-fast` for text, `classifier-smart` to review uncertain text
-decisions, `classifier-long` for a single long input and `classifier-omni` for
-images, audio, video or PDFs. Smart, Long and Omni require a funded workspace.
+`classifier-auto` selects the route. For traces, send an ordered list of
+messages and up to ten questions. Each answer covers the full session.
+Traces require a funded key and disable training data sharing.
 
 ```go
-models, err := c.Models(ctx)
-if err != nil {
-    log.Fatal(err)
+client := &classifier.Client{APIKey: os.Getenv("CLASSIFY_API_KEY")}
+messages := []map[string]any{
+    {"role": "user", "content": "Run the tests."},
+    {"role": "assistant", "content": "All 18 tests passed."},
 }
-for _, model := range models {
-    fmt.Println(model.ID, model.Version, model.Access, model.Pricing)
-}
-response, err := c.Classify(ctx, classifier.Request{
-    Input: "The app crashes on startup", Labels: []string{"bug", "praise"},
-    Model: "classifier-fast-v1",
+result, err := client.Trace(ctx, messages, map[string]classifier.TraceQuestion{
+    "outcome": {
+        Type: "choice", Instructions: "Did the agent finish the task?",
+        Criteria: map[string]any{"done": nil, "partial": nil, "failed": nil},
+    },
 })
 if err != nil {
     log.Fatal(err)
 }
-fmt.Println(response.Results[0].Label, response.Classifier.Resolved)
+answer := result.Answers["outcome"]
+fmt.Println(answer.Choice, answer.Evidence)
 ```
 
+## Routing details
+
+`client.Models(ctx)` lists supported inputs, access and pricing.
 Use `Input` for one text or inline media data URL and `Inputs` for a text
 batch. Set `Model` to a catalog entry's `Version` to pin it. To pin a provider
 on `Request` or `DirectoryRequest`, set `ProviderModel` to `d1.3` for eligible

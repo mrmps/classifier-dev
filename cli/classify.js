@@ -5,7 +5,7 @@
 // tab-separated and greppable, or NDJSON with --json. Errors go to stderr with
 // exit 1; nothing else ever does.
 
-import { waitDocument } from "./client.js";
+import { trace, waitDocument } from "./client.js";
 import { classifyDirectory, classifyFile, classifySegments, listModels } from "./media.js";
 import { createReadStream, readFileSync, writeFileSync, mkdirSync, statSync, realpathSync } from "node:fs";
 import { randomUUID } from "node:crypto";
@@ -24,15 +24,17 @@ const TIMEOUT_MS = (Number(process.env.CLASSIFY_TIMEOUT) || 180) * 1000;
 const HELP = `classify ${PKG.version} — sort text or media into your own labels, with a confidence you can act on.
 
 USAGE
-  classify models [--json]              list available models, inputs and prices
   classify <labels> "<text>"           one text, prints the label
   classify <labels> --dir media/      classify images, audio and video recursively
   classify <labels> --file photo.jpg  classify a single media file
+  classify <labels> --trace run.jsonl  classify one ordered agent session
   classify <labels> --document file.txt  one whole document, uploads and waits
   classify <labels> < items.txt        one line per input, in order
   cat items.jsonl | classify <labels> --field title
 
-  <labels> is comma-separated, 2 to 100: "spam,not spam" or bug,feature,praise
+  classify models [--json]             inspect supported inputs and prices
+
+  <labels> is comma-separated, 2 to 100 (32 for traces): "spam,not spam" or bug,feature,praise
 
 OUTPUT
   Default, one line per input:   label<TAB>confidence<TAB>text
@@ -47,8 +49,8 @@ OPTIONS
   -m, --multi                every label that applies (comma-joined), plus a score per label
   -k, --max <n>              at most n labels (implies --multi)
   -s, --smart                re-ask uncertain answers with a reasoning model (paid API key required)
-      --model <id>           classifier-auto (default), classifier-fast, classifier-smart,
-                             classifier-omni or classifier-long. Append -v1 to pin a version.
+      --trace <path>         ordered JSON messages or JSONL, - for stdin. Paid, no sharing.
+      --model <id>           optional override for classifier-auto (see classify models)
       --provider-model <id>  pin d1.3 or gemini-decision-2 for media, jev-1.13.0 for Fast
       --model laya           opt into the automatically routed Laya trial
       --model chunklaya     opt into the legacy long-document model
@@ -139,6 +141,7 @@ function parseArgs(argv) {
     else if (a === "--recursive") o.recursive = true;
     else if (a === "--segment-seconds") o.segmentSeconds = Number(next());
     else if (a === "--concurrency") o.concurrency = Number(next());
+    else if (a === "--trace") o.trace = next();
     else if (a === "--document") o.document = next();
     else if (a === "--model") {
       const model = next();
@@ -551,13 +554,35 @@ export async function main(argv) {
   const o = parseArgs(argv);
   if (o.help) { process.stdout.write(HELP); return 0; }
   if (o.version) { process.stdout.write(`${PKG.version}\n`); return 0; }
-  if (o.labels?.length === 1 && o.labels[0] === "models" && o.text === null) {
+  if (o.labels?.length === 1 && o.labels[0] === "models" && o.text === null && o.trace === undefined) {
     const models = await listModels(o);
     process.stdout.write((o.json ? JSON.stringify(models) : models.map(m => [m.id, m.version, m.inputs.join(","), m.access, m.pricing, m.description].join("\t")).join("\n")) + "\n");
     return 0;
   }
   if (!o.labels) { process.stdout.write(HELP); return 2; }
   if (o.labels.length < 2) fail("give at least two labels, comma-separated: classify spam,\"not spam\" ...");
+  if (o.trace !== undefined) {
+    if (o.text !== null || o.document !== null || o.file !== undefined || o.dir !== undefined ||
+        o.model !== "jev" || (o.classifier && o.classifier !== "classifier-auto") || o.providerModel ||
+        o.smart || o.multi || o.count || o.review !== null || o.shareData || o.recursive ||
+        o.id !== null || o.field !== "text" || o.segmentSeconds !== undefined || o.concurrency !== undefined)
+      fail("Use --trace with labels, optional instructions and --json. Traces use classifier-auto with sharing off.");
+    if (!o.apiKey) fail("--trace requires a funded workspace key (CLASSIFY_API_KEY).");
+    if (o.labels.length > 32 || new Set(o.labels).size !== o.labels.length) fail("Use 2 to 32 distinct trace labels.");
+    const raw = (o.trace === "-" ? await readStdin() : readFileSync(o.trace, "utf8")).trim();
+    let messages;
+    try {
+      messages = raw.startsWith("[") ? JSON.parse(raw) : raw.split(/\r?\n/).filter(line => line.trim()).map(line => JSON.parse(line));
+    } catch {
+      fail("Provide a JSON array or one JSON message per line for --trace.");
+    }
+    const result = await trace(messages, {
+      label: { type: "choice", instructions: o.instructions || "Which label best describes this agent session?",
+        criteria: Object.fromEntries(o.labels.map(label => [label, null])) },
+    }, o);
+    process.stdout.write((o.json ? JSON.stringify(result) : result.answers.label.choice) + "\n");
+    return 0;
+  }
   if (o.recursive && !o.dir) fail("--recursive requires --dir.");
   if (o.dir !== undefined || o.file !== undefined) return media(o);
   if (o.providerModel && (o.providerModel !== "jev-1.13.0" || o.smart || o.document || o.family === "classifier-long"))

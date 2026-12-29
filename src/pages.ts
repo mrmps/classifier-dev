@@ -305,7 +305,8 @@ CHOOSE AN ENDPOINT
   What you have                        Send it to            Guide
   -------------------------------------------------------------------------------
   One text or a batch                  POST /v1/classify     https://classifier.dev/developers#examples
-  Agent history with files or images   POST /v1/traces       https://classifier.dev/developers#trace-classification
+  Agent messages and tool output       POST /v1/systemone    https://classifier.dev/developers#trace-classification
+  Agent history with files or images   POST /v1/traces       https://classifier.dev/developers#traces-with-files
   Text or JSON needing cited answers   POST /v1/systemone    https://classifier.dev/developers#classifier-long
   A long text document                 POST /v1/classify     https://classifier.dev/developers#long-context
   A public web page                    POST /v1/classify     https://classifier.dev/developers#scrape-and-classify-a-url
@@ -397,7 +398,7 @@ LONG CONTEXT
   For a single decision over a long UTF-8 text file, upload the file once.
   Large document jobs support up to ${LONG_CONTEXT_JOB_MAX_TOKENS.toLocaleString("en-US")} tokens and 100 MB per request.
   Use a funded workspace key. For a PDF or an Office file that also contains
-  visual evidence, use https://classifier.dev/developers#trace-classification.
+  visual evidence, use https://classifier.dev/developers#traces-with-files.
 
     curl 'https://classifier.dev/v1/classify?labels=renewing,not-renewing,unclear' \\
       -H "Authorization: Bearer $CLASSIFIER_API_KEY" \\
@@ -538,9 +539,9 @@ KEYS AND LIMITS
   Standard text                 $${INPUT_PRICE_PER_MILLION.toFixed(3)} per million input tokens
   Smart review                  Add $${ESCALATION_PRICE_PER_THOUSAND.toFixed(2)} per 1,000 escalations
   Long document                 $${(LONG_CONTEXT_PRICING.inputNanodollars / 1000).toFixed(3)} per million original tokens
-  Classifier Long               $${CLASSIFIER_LONG_PRICE_USD} per successful request
+  Agent trace with questions    $${CLASSIFIER_LONG_PRICE_USD} per successful request
   Media                         $${LIQUID_RETAIL.toFixed(6)} for Liquid and $${GEMINI_RETAIL.toFixed(6)} for Gemini per million input tokens
-  Agent trace                   Sum of successful text and media calls
+  Trace with attachments        Sum of successful text and media calls
   Public URL                    $${SCRAPE_PRICE} per billed scrape plus classification
 
   With \`"tier": "smart"\`, uncertain single-label decisions can go to a
@@ -750,9 +751,9 @@ you want usage credits, named API keys, shared billing and usage by connection.
 Every plan includes Fast classification through REST, MCP and the CLI.
 Smart requires paid workspace balance or an active paid subscription.
 
-Classifier Long costs $${CLASSIFIER_LONG_PRICE_USD} per successful request for up to
-${CLASSIFIER_LONG_MAX_QUESTIONS} questions on one trace or document. Requires a funded workspace.
-See https://classifier.dev/docs#classifier-long for the System One example.
+Trace classification costs $${CLASSIFIER_LONG_PRICE_USD} per successful request for up to
+${CLASSIFIER_LONG_MAX_QUESTIONS} questions on one session. Requires a funded workspace.
+See https://classifier.dev/developers#trace-classification for the trace example.
 
 URL scraping costs $${(SCRAPE_PRICE * 1000).toFixed(2)}/1,000 provider-billed requests plus normal
 classification. Markdown and HTML are included on request at no extra cost.

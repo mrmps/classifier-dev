@@ -1,6 +1,7 @@
+import results from "./public-results.json";
 import { accuracy, traceBenchmark, traceKeys, traceMethods, traceScores } from "./trace-benchmark";
 
-type Measurement = {
+export type Measurement = {
   name: string;
   correct: number;
   medianMs: number;
@@ -21,12 +22,50 @@ type Study = {
   rows: Measurement[];
 };
 
+export const codingMethod = "We predicted whether a patch would pass independent tests using the complete message history. We withheld grading metadata and balanced outcomes, so scores reflect this sample. We called Auto’s trace backend directly as classifier-long with state and sharing disabled. Jev received the same array and Gemini received compact JSON. Three workers rotated call order without retries. Accuracy includes failures as misses. Latency and cost cover successful requests only. Direct costs use $0.042 per million input tokens for Jev and $0.10 for Gemini. We omit rates and accuracy when only one request succeeded.";
+
+export const codingRuns = [
+  {
+    label: "mini-SWE-agent",
+    n: 88,
+    note: "88 SWE-bench Verified sessions from 10 repositories. We paired all 44 resolved runs with 44 unresolved runs selected by issue ID hash. Four Classifier requests returned HTTP 503. On the 84 sessions all three answered, both Classifier and Jev scored 73 correct and Gemini scored 62.",
+    source: "https://huggingface.co/datasets/tarsur385/qwen3-30b-a3b-instruct-2507-swebench-verified-mini-swe-agent/tree/58389eb5426db5a3ae6159faa37498072b4735ff",
+    csv: "/site/data/mini-traces-20261228.csv",
+    rows: [
+      { name: "Classifier Auto", correct: 73, answered: 84, medianMs: 361.56, p95Ms: 574.22, usdPer1000: 1.0 },
+      { name: "TypeSafe Jev 1.16", correct: 76, answered: 88, medianMs: 149.58, p95Ms: 442.29, usdPer1000: 0.340774 },
+      { name: "Gemini Decision 2", correct: 64, answered: 88, medianMs: 332.94, p95Ms: 790.89, usdPer1000: 0.858934 },
+    ],
+  },
+  {
+    label: "OpenHands",
+    n: 50,
+    note: "50 SWE-rebench sessions from 47 repositories. We selected 25 resolved and 25 unresolved issues in the 125–165 kB band by trajectory ID hash. Gemini counted 26,699 to 56,598 input tokens. Jev exceeded its token limit on 49 sessions. A single answer cannot support a meaningful comparison.",
+    source: "https://huggingface.co/datasets/nebius/SWE-rebench-openhands-trajectories/tree/35455389ab51bf5e2306bfd436ef72d0f98bf882",
+    csv: "/site/data/large-traces-20261228.csv",
+    rows: [
+      { name: "Classifier Auto", correct: 31, answered: 50, medianMs: 668.1, p95Ms: 1383.89, usdPer1000: 1.0 },
+      { name: "TypeSafe Jev 1.16", correct: 1, answered: 1, medianMs: 348.13, p95Ms: 348.13, usdPer1000: 1.103928 },
+      { name: "Gemini Decision 2", correct: 30, answered: 50, medianMs: 842.38, p95Ms: 1619.0, usdPer1000: 4.203898 },
+    ],
+  },
+];
+
+export const codingColumns = ["Service", "Answered", "Accuracy", "Median", "Cost / 1k"];
+export function codingRows(run: typeof codingRuns[number]) {
+  return run.rows.map(r => [
+    r.name, `${r.answered}/${run.n}`,
+    ...(r.answered > 1 ? [accuracy(r.correct, run.n), ms(r.medianMs), cost(r.usdPer1000)] : ["—", "—", "—"]),
+  ]);
+}
+
 const traces = {
-  id: "agent-traces", label: "Long traces",
+  codingRuns, codingMethod,
+  id: "agent-traces", label: "Agent traces",
   question: "What did the agent work on, and did it finish?",
-  sample: "434 redacted agent sessions. Both the task and the outcome must match an independent AI review.",
-  finding: "Classifier Long matched both labels on 43 more sessions than Raven, with a median response time of 426 ms. Raven matched more outcomes when scored separately.",
-  method: "Each method chose from 15 tasks and 4 outcomes. Long selects passages. The full trace API combines answers across windows. Two workers timed each session including retries. Prices use commercial rates. Raven was free through OpenRouter during this run. The sample mixes session lengths and does not establish performance at a specific token count.",
+  sample: "434 redacted sessions. Task measures agreement with an independent AI reviewer on what the user asked for. Outcome measures agreement on whether the agent finished.",
+  finding: "Classifier Auto matched the reviewer on 60 more tasks. Raven matched 11 more outcomes. Auto returned the median result in 426 ms.",
+  method: "Each method chose from 15 tasks and 4 outcomes. We tested the trace route directly as classifier-long. It selects passages. The separate attachment route in this benchmark combined answers across windows. Two workers timed each session including retries. Prices use commercial rates. Raven was free through OpenRouter during this run. The sample mixes session lengths and does not establish performance at a specific token count.",
   n: traceScores.n,
   rows: traceKeys.map(key => {
     const r = traceScores[key];
@@ -38,13 +77,13 @@ export const textStudy: Study = {
   id: "text-classification", label: "Text",
   question: "Which news desk should receive this story?",
   sample: "1,720 AG News test stories, evenly split across world, sports, business and science & technology.",
-  finding: "Fast cost 48% less per story than Gemini Decision 2 and returned the median batch in 179 ms versus 326 ms. Gemini classified 44 more stories correctly.",
-  method: "We sampled 430 AG News test stories per topic without replacement (seed 20261228). Fast used Jev 1.13 and agreed with direct Jev on 1,709 stories. Each service got the same stories in the same batches of 1, 4, 5, 9 and 24. We scored individual stories against the dataset labels. Latency is per request, cost per 1,000 stories. Classifier reported usage and direct Jev used the same 257,049 tokens at $0.042 per million. Gemini Decision 2 ran afterward with JSON text and 208,417 tokens at $0.10 per million. All 600 requests succeeded.",
+  finding: "Auto cost 48% less per story than Gemini Decision 2. Median request time was 179 ms versus 326 ms. Gemini classified 44 more stories correctly.",
+  method: "We sampled 430 AG News test stories per topic without replacement (seed 20261228). Auto used Jev 1.13 and agreed with direct Jev on 1,709 stories. Each service got the same stories in the same batches of 1, 4, 5, 9 and 24. We scored individual stories against the dataset labels. Latency is per request, cost per 1,000 stories. Classifier reported usage and direct Jev used the same 257,049 tokens at $0.042 per million. Gemini Decision 2 ran afterward with JSON text and 208,417 tokens at $0.10 per million. All 600 requests succeeded.",
   source: "https://huggingface.co/datasets/fancyzhx/ag_news/tree/eb185aade064a813bc0b7f42de02595523103ca4",
   n: 1720,
   rows: [
-    { name: "Classifier Fast", correct: 1538, medianMs: 178.6, p95Ms: 366.4, usdPer1000: 0.006276778, failed: 0 },
-    { name: "Jev 1.13 direct", sameBackend: true, correct: 1543, medianMs: 70.5, p95Ms: 118.8, usdPer1000: 0.006276778, failed: 0 },
+    { name: "Classifier Auto", correct: 1538, medianMs: 178.6, p95Ms: 366.4, usdPer1000: 0.006276778, failed: 0 },
+    { name: "TypeSafe Jev 1.13", sameBackend: true, correct: 1543, medianMs: 70.5, p95Ms: 118.8, usdPer1000: 0.006276778, failed: 0 },
     { name: "Gemini Decision 2", correct: 1582, medianMs: 325.7, p95Ms: 836.8, usdPer1000: 0.01211727, failed: 0 },
   ],
 };
@@ -53,8 +92,8 @@ export const speed = {
   id: "speed", label: "Speed",
   question: "How much does batching help?",
   sample: "40 requests per batch size per API on AG News. Three requests in flight at a time.",
-  finding: "Batching 24 stories raised Fast throughput from 16 to 285 stories per second. Median request time increased by 16 ms.",
-  method: "Fast used Jev 1.13. One client ran shuffled blocks without warmups or retries. Gemini ran after Fast and direct Jev. Median and p95 measure the full request. Throughput divides completed stories by elapsed wall time for each block. Network location and service load affect both.",
+  finding: "Batching 24 stories raised Auto throughput from 16 to 285 stories per second. Median request time increased by 16 ms.",
+  method: "Auto used Jev 1.13. One client ran shuffled blocks without warmups or retries. Gemini ran after Fast and direct Jev. Median and p95 measure the full request. Throughput divides completed stories by elapsed wall time for each block. Network location and service load affect both.",
   rows: [
     { batch: 1, api: "Fast", medianMs: 169.5, p95Ms: 266.4, itemsPerSecond: 15.94 },
     { batch: 1, api: "Jev direct", medianMs: 63.9, p95Ms: 106.8, itemsPerSecond: 39.87 },
@@ -114,7 +153,7 @@ const images: Study = {
   rows: [
     { name: "Classifier Auto", correct: 202, medianMs: 444, p95Ms: 777, usdPer1000: 0.008054, failed: 0 },
     { name: "Gemini Decision 2", correct: 201, medianMs: 866, p95Ms: 2191, usdPer1000: 0.121581, failed: 0 },
-    { name: "Jev 1.16 direct", correct: 200, medianMs: 1212, p95Ms: 2933, usdPer1000: 0.037425, failed: 0 },
+    { name: "TypeSafe Jev 1.16", correct: 200, medianMs: 1212, p95Ms: 2933, usdPer1000: 0.037425, failed: 0 },
   ],
 };
 
@@ -130,10 +169,59 @@ export const measurements = (id: string) => {
   return key === "agent-traces" ? "" : `/site/data/${key}-20261228.csv`;
 };
 
+const codingText = codingRuns.map(run => [
+  run.label, run.note, [codingColumns, ...codingRows(run)].map(row => "    " + row.join(" | ")).join("\n"),
+  run.source, "https://classifier.dev" + run.csv,
+].join("\n\n")).join("\n\n");
+
+const textMethod = "We shuffled each split with seed 20261228 and sent the same batches of 16 texts to each API, with 8 in the last SST-2 batch. Auto routed to Jev 1.13. Direct Jev received structured items and Gemini received JSON text. Three requests ran concurrently. Timing is per batch. We report cost per 1,000 texts. The CSV repeats batch charges for each item. Count each batch once.";
+
+export const publicRuns = [
+  {
+    ...results.verified, id: "verified", workload: "agent-traces",
+    description: "Each service read the agent’s messages and tool output, then predicted whether the patch passed independent tests. Accuracy measures those predictions, not the agent’s solve rate.",
+    method: "We used all 163 graded mini-SWE-agent runs in this public collection across ten repositories. This covers a subset of the 500 Verified tasks. We withheld the independent grades and kept the agent’s own test output in the message history. Auto used the trace API. Jev received the same array and Gemini received compact JSON. Each direct service reused 88 earlier results matched by message hash, issue, grade and question. Concurrency varied between two and three. All requests succeeded. Predicting failure every time would score 73.0%.",
+  },
+  {
+    ...results.ag_news, id: "ag-news", workload: "text-classification",
+    description: "Classify all 7,600 test stories as world, sports, business or science and technology.",
+    method: textMethod,
+  },
+  {
+    ...results.sst2, id: "sst-2", workload: "text-classification",
+    description: "Identify positive or negative sentiment in all 872 validation examples from the Stanford Sentiment Treebank. The GLUE test labels are private.",
+    method: textMethod,
+  },
+  {
+    ...results.mmstar, id: "mmstar", workload: "images",
+    description: "Answer all 1,500 multiple-choice questions across six visual reasoning categories, including science, math and fine-grained perception.",
+    method: "We used identical JPEGs up to 512 pixels per side, preserving aspect ratio. We scored exact matches on A–D choices. Some questions share an image. Auto used Liquid d1.3 with up to three requests in flight, including 100 matched responses from an earlier run. Direct Gemini ran separately on December 27 with up to 28 requests in flight. These timings reflect different loads.",
+  },
+];
+
+export function publicTable(run: typeof publicRuns[number]) {
+  return [["Service", "Accuracy", "Median", "p95", "Cost / 1k"], ...run.rows.map(r =>
+    [r.name, accuracy(r.correct, run.n), ms(r.medianMs), ms(r.p95Ms), cost(r.usdPer1000)])];
+}
+
+export const traceOutcomes = [
+  ["Service", "Passed", "Failed", "Accuracy"],
+  ...results.verified.rows.map(r => [r.name, r.passed + "/44", r.failedPatches + "/119", accuracy(r.correct, results.verified.n)]),
+];
+
+function publicText(id: string) {
+  return publicRuns.filter(r => r.workload === id).flatMap(run => [
+    run.label + " · " + run.n.toLocaleString("en-US") + " examples", run.description,
+    ...(run.id === "verified" ? ["Correct predictions by actual test outcome", traceOutcomes.map(row => "    " + row.join(" | ")).join("\n")] : []),
+    publicTable(run).map(row => "    " + row.join(" | ")).join("\n"), run.method, run.source, "Measurements: https://classifier.dev" + run.csv,
+  ]);
+}
+
 export const studyText = studies.map(s => {
   const table = "n" in s
     ? [["API", s === traces ? "Agreement" : "Accuracy", "Correct", "Median", "p95", "USD/1k", "Failed"],
       ...s.rows.map(r => [r.name, accuracy(r.correct, s.n), String(r.correct), ms(r.medianMs), ms(r.p95Ms), cost(r.usdPer1000), String(r.failed)])]
     : [speedColumns, ...speedRows];
-  return [s.label.toUpperCase(), s.question, s.sample, table.map(row => "    " + row.join(" | ")).join("\n"), s.finding, s.method, ...("source" in s && s.source ? [s.source] : []), s === traces ? traceBenchmark : "Measurements: https://classifier.dev" + measurements(s.id)].join("\n\n");
+  const primary = publicText(s.id);
+  return [s.label.toUpperCase(), ...primary, ...(primary.length ? ["Earlier comparison"] : []), s.question, s.sample, table.map(row => "    " + row.join(" | ")).join("\n"), s.finding, s.method, ...("source" in s && s.source ? [s.source] : []), s === traces ? [traceBenchmark, codingMethod, codingText].join("\n\n") : "Measurements: https://classifier.dev" + measurements(s.id)].join("\n\n");
 }).join("\n\n");

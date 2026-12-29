@@ -17,7 +17,7 @@ export const SPENDING_LIMITS = `SPENDING LIMITS
   Anonymous proxy traffic requires a funded key. Unfunded workspace keys
   share the free limits. Funded work uses its workspace balance, outside
   the shared free budget, with a default $10 maximum request allowance.
-  Synchronous bodies allow 1 MB by default and 16 MiB for classifier-long.
+  Synchronous bodies allow 1 MB by default and 16 MiB for agent traces and classifier-long.
   Whole-document jobs allow 100 MB (see TEN-MILLION-TOKEN JOBS).
   A supplied Idempotency-Key prevents re-execution. Synchronous repeated
   keys receive 409, not a cached response;
@@ -103,10 +103,72 @@ export const MEDIA_DIRECTORY = `CLASSIFY A DIRECTORY
 
 export const CLASSIFIER_LONG_DOC = `TRACE CLASSIFICATION
 
-  Send a session to \`POST /v1/traces\`. Put the raw log in \`trace\` and ask up
-  to eight questions in one model call. Pass a Codex or Claude Code JSONL
-  file as a string, including inline screenshots. Keep the connection open
-  until you receive the result.
+  Send an ordered array of messages in \`trace\` and named \`questions\` to
+  POST /v1/systemone. Ask what the agent did, whether it finished and
+  which tool output supports the answer. Omit model to use classifier-auto.
+  A funded workspace pays $${CLASSIFIER_LONG_PRICE_USD} per successful session for up to
+  ${CLASSIFIER_LONG_MAX_QUESTIONS} questions in one request. The entire JSON body can be 16 MiB.
+  Get a key at https://classifier.dev/app/keys.
+
+    curl https://classifier.dev/v1/systemone \\
+      -H "Authorization: Bearer $CLASSIFIER_API_KEY" \\
+      -H "Content-Type: application/json" \\
+      -d '{
+        "model": "classifier-auto",
+        "trace": [
+          {"role":"user","content":"Fix the login test and rerun it."},
+          {"role":"assistant","content":"Patched auth. Running tests."},
+          {"role":"tool","content":"All 12 tests passed."}
+        ],
+        "questions": {
+          "reran": {"type": "noul", "instructions": "Were tests rerun?"},
+          "outcome": {
+            "type": "choice", "instructions": "What was the final result?",
+            "criteria": {"passed": null, "failed": null}
+          },
+          "checks": {
+            "type": "score", "instructions": "How complete was testing?",
+            "criteria": ["no tests", "partial run", "all tests passed"]
+          }
+        }
+      }'
+
+  Send each event with a role and content or tool_calls. Keep tool output
+  in chronological order. Do not include state or media with trace.
+  To label a long document instead, send input and labels to /v1/classify.
+  Use the CLI with a JSON array or one message per JSONL line.
+
+    classify done,partial,failed --trace trace.jsonl -i "Did the agent finish?" --json
+
+  Each question needs a name of up to 128 characters and text instructions.
+  Use up to 4,096 characters per question including its rubric. If the packed
+  request exceeds 48,000 cl100k tokens including evidence prompts, the API
+  returns 400 without charge. Send fewer or shorter questions. Read the result
+  under answers using the name you supplied.
+
+    answers.reran.noul      Probability of yes, from 0 to 1
+    answers.outcome.choice  One of 2 to 32 labels with text or null descriptions
+    answers.checks.score    Decimal between 0 and the last criterion index
+                            for 2 to 10 ordered text descriptions
+
+  Each answer also includes evidence, up to three excerpts with text, start,
+  end and a relevance score. Offsets count Unicode code points in the text
+  or compact JSON array, including start and excluding end. Check the excerpts before relying on
+  a decision. Evidence can be empty or miss relevant parts of the state.
+
+  The selector scans the full trace and sends selected passages and questions
+  to TypeSafe. Classifier.dev never saves these requests for training, even
+  with share_data enabled. Usage and billing metadata are recorded.
+  usage.input_tokens counts packed input, including evidence questions.
+  x-billed-input-tokens is zero because the price is per request. The
+  x-usage-cost-usd header reports the charge.
+
+TRACES WITH FILES
+
+  Use \`POST /v1/traces\` for raw session logs, screenshots or separate files.
+  Put the log in \`trace\` and ask up to eight choice questions in one model
+  call. You can pass a Codex or Claude Code JSONL file as a string,
+  including inline screenshots. Keep the connection open until the reply.
 
   Set CLASSIFIER_API_KEY to a key from https://classifier.dev/app/keys
   for a workspace with a paid balance or active subscription. This command
@@ -231,85 +293,34 @@ TRACE LIMITS AND COST
 
 CLASSIFIER LONG
 
-  Ask up to ${CLASSIFIER_LONG_MAX_QUESTIONS} questions about one agent trace or document. Send up to
-  16 MiB of UTF-8 JSON to POST /v1/systemone with model "classifier-long".
-  Each successful request costs $${CLASSIFIER_LONG_PRICE_USD} for all questions combined.
-  Set CLASSIFIER_API_KEY to a key from https://classifier.dev/app/keys.
-  Your workspace needs paid balance or an active subscription. Signup
-  credit alone does not qualify.
+  For advanced use, pin classifier-long with state and questions on
+  POST /v1/systemone to request excerpts from text or structured JSON.
+  This uses the same question types, 16 MiB limit and flat fee as traces.
+  For ordinary document labels use /v1/classify with classifier-auto.
+  The TypeSafe SDK accepts state. Use classifier.dev clients for trace.
 
-    curl https://classifier.dev/v1/systemone \\
-      -H "Authorization: Bearer $CLASSIFIER_API_KEY" \\
-      -H "Content-Type: application/json" \\
-      -d '{
-        "model": "classifier-long",
-        "state": "Tests failed. Patched auth. Reran tests. All passed.",
-        "questions": {
-          "reran": {"type": "noul", "instructions": "Were tests rerun?"},
-          "outcome": {
-            "type": "choice", "instructions": "What was the final result?",
-            "criteria": {"passed": null, "failed": null}
-          },
-          "checks": {
-            "type": "score", "instructions": "How complete was testing?",
-            "criteria": ["no tests", "partial run", "all tests passed"]
-          }
-        }
-      }'
-
-  Replace state with nonempty text, a JSON object or an array. For a large
-  request, save the entire JSON body to request.json and replace -d and its
-  argument with --data-binary @request.json. The same model works with the
-  TypeSafe SDK's systemOne call.
-
-  Each question needs a name of up to 128 characters and text instructions.
-  Use up to 4,096 characters per question including its rubric. If the packed
-  request exceeds 48,000 cl100k tokens including evidence prompts, the API
-  returns 400 without charge. Send fewer or shorter questions. Read the result
-  under answers using the name you supplied.
-
-    answers.reran.noul      Probability of yes, from 0 to 1
-    answers.outcome.choice  One of 2 to 32 labels with text or null descriptions
-    answers.checks.score    Decimal between 0 and the last criterion index
-                            for 2 to 10 ordered text descriptions
-
-  Each answer also includes evidence, up to three excerpts with text, start,
-  end and a relevance score. Offsets count Unicode code points in the text
-  or compact JSON state, including start and excluding end. Send a string
-  to preserve exact source offsets. Check the excerpts before relying on
-  a decision. Evidence can be empty or miss relevant parts of the state.
-
-  The selector scans the full state and sends selected passages and questions
-  to TypeSafe. Classifier.dev never saves these requests for training, even
-  with share_data enabled. Usage and billing metadata are recorded.
-  usage.input_tokens counts packed input, including evidence questions.
-  x-billed-input-tokens is zero because the price is per request. The
-  x-usage-cost-usd header reports the charge.
 `;
 
-export const MODEL_GUIDE = `CHOOSE A MODEL
+export const MODEL_GUIDE = `CLASSIFIER AUTO
 
-  Omit model to use classifier-auto. Fast text works without a key. All
-  other routes require paid credits or an active paid plan. Auto never
-  adds a Smart review unless you request Smart.
+  Omit model or send classifier-auto. Choose the input and the decision
+  you need. Only standard Fast text is free for agents. Media, traces,
+  long documents and optional Smart reviews require a funded workspace.
 
     POST /v1/classify
-    {"model":"classifier-auto","input":"I was charged twice","labels":["billing","support"],"share_data":false}
+    {"input":"I was charged twice","labels":["billing","support"],"share_data":false}
 
-  classifier-fast   Text, batches and dimensions. Up to 32,000 characters per input.
-  classifier-smart  Text with reasoning review for uncertain decisions.
-  classifier-omni   One inline media data URL and labels, or typed media questions.
-  classifier-long   One text input and labels, or typed questions with source evidence.
+  Text or files     Send input and labels. For media use one base64 data URL.
+  Documents         Send the document as input. Auto prices long documents
+                    by original tokens and queues large uploads.
+  Agent traces      Send trace and questions to POST /v1/systemone.
+                    Auto considers the session as a whole and returns
+                    named decisions with supporting excerpts when available.
 
-  To classify a file, set input to a base64 data URL such as
-  data:image/jpeg;base64,... and send a funded workspace key. Send one
-  file per call. The CLI and SDKs handle entire directories.
-
-  POST /v1/systemone accepts Auto, Fast, Omni and Long with state and
-  questions. Use /v1/classify for Smart. Text over 32,000 characters on
-  /v1/classify keeps the existing document pricing and streaming limits
-  under Auto. Explicit classifier-long uses the evidence service and a
-  flat per-request price. Use /v1/systemone for requests over 1 MB.
+  Responses include the resolved route and provider for auditing.
+  For manual routing, classifier-fast selects text, classifier-smart adds
+  review of uncertain text, classifier-omni handles media and classifier-long
+  selects evidence for typed questions. Smart review is opt-in.
 
   GET /v1/models returns classifiers alongside the original TypeSafe models.
   Use an ID like classifier-omni-v1 to pin the routing contract. Add
@@ -1110,7 +1121,7 @@ TRAINING-DATA RETENTION AND OPT-OUT
 
 PRIVACY
 
-  Classifier Long requests are excluded from training. For standard text
+  Trace and Classifier Long requests are excluded from training. For standard text
   requests, set share_data: false to opt out of training. Text goes to
   the model provider for classification. Per-request analytics record a
   keyed fingerprint of the label set, plus the tier, model, latency, status and

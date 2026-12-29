@@ -27,7 +27,7 @@ from typing import Any, BinaryIO, Dict, Iterator, List, Optional, Sequence, Unio
 from . import _media
 
 __all__ = ["classify", "classify_directory", "FileResult", "Client", "Result", "Response", "ClassifierError"]
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 DEFAULT_BASE_URL = "https://classifier.dev"
 
@@ -103,6 +103,26 @@ class Client:
         if not isinstance(rows, list) or not all(isinstance(row, dict) and isinstance(row.get("id"), str) for row in rows):
             raise ClassifierError("Invalid model catalog", "bad_response", 200)
         return rows
+
+    def trace(
+        self, messages: Sequence[Dict[str, Any]], questions: Dict[str, Dict[str, Any]]
+    ) -> Dict[str, Any]:
+        """Ask named questions about one ordered agent session. Sharing is off."""
+        if not self.api_key:
+            raise ValueError("Traces require Client(api_key=...)")
+        if not messages or isinstance(messages, (str, bytes, dict)):
+            raise ValueError("Supply a nonempty sequence of trace messages")
+        payload = self._request("/v1/systemone", {
+            "model": "classifier-auto", "trace": list(messages), "questions": questions, "share_data": False,
+        })
+        answers = payload.get("answers")
+        for key, question in questions.items():
+            answer = answers.get(key) if isinstance(answers, dict) else None
+            if (not isinstance(answer, dict) or answer.get("type") != question["type"]
+                    or not isinstance(answer.get("evidence"), list)
+                    or (question["type"] == "choice" and answer.get("choice") not in question["criteria"])):
+                raise ClassifierError("Invalid trace answer", "bad_response", 200)
+        return payload
 
     def classify(
         self,
@@ -202,8 +222,9 @@ class Client:
         )
 
     def _request(self, endpoint: str, body: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-        encoded = json.dumps(body).encode() if body is not None else None
-        if endpoint == "/v1/systemone" and encoded and len(encoded) > 1_000_000:
+        is_trace = endpoint == "/v1/systemone" and body is not None and "trace" in body
+        encoded = json.dumps(body, ensure_ascii=not is_trace).encode() if body is not None else None
+        if endpoint == "/v1/systemone" and encoded and not is_trace and len(encoded) > 1_000_000:
             raise ClassifierError("File and question exceed 1 MB", "payload_too_large", 0)
         headers = {"content-type": "application/json", "user-agent": f"classifier-dev-python/{__version__}"}
         req = urllib.request.Request(f"{self.base_url}{endpoint}", data=encoded, headers=headers)

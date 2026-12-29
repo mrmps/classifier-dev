@@ -1,85 +1,73 @@
-import { textStudy, ms } from "../benchmarks";
 import { CLASSIFIERS, DEFAULT_MODEL } from "../lib/models";
-import { accuracy, seconds, traceScores } from "../trace-benchmark";
+import { CLASSIFIER_LONG_PRICE_USD, GEMINI_RETAIL, INPUT_PRICE_PER_MILLION, LIQUID_RETAIL, LONG_CONTEXT_PRICING } from "../lib/classification-pricing";
 import { esc } from "../ui";
-import benchmark from "../vs-jev.json";
 import { COPY } from "./doc";
 import { sitePage } from "./shell";
 
-const intro = "Start with classifier-auto. It routes ordinary text to Fast, media to Omni and long documents to Long. Choose Smart to review uncertain labels. Only Fast text is free for agents.";
-const examples = {
-  "classifier-auto": { input: "My invoice was charged twice.", labels: ["billing", "support"] },
-  "classifier-fast": { inputs: ["Sign-in failed.", "I need a receipt."], labels: ["access", "billing"] },
-  "classifier-smart": { input: "I upgraded but my account still says Free.", labels: ["billing", "technical"] },
-  "classifier-omni": { input: "data:image/jpeg;base64,...", labels: ["receipt", "photo"] },
-  "classifier-long": { input: "Build failed. Retried after fixing the import. All tests passed.", labels: ["resolved", "open"] },
-};
+const intro = "Send your data and the decision you need. Omit model to use classifier-auto. Only standard Fast text is free for agents. Use a funded workspace key for other inputs.";
+const examples = [
+  {
+    id: "text", title: "Text", guide: "quickstart",
+    description: "Classify each message independently. Send up to 1,000 inputs at a time.",
+    pricing: `Free within public limits. Funded workspaces pay $${INPUT_PRICE_PER_MILLION} per million input tokens.`,
+    body: { inputs: ["Sign-in failed.", "I need a receipt."], labels: ["access", "billing"], share_data: false },
+  },
+  {
+    id: "media", title: "Images, audio, video and PDFs", guide: "images-audio-and-video",
+    description: "Send a file as a data URL. Replace the dots below with base64 data, or use the CLI to classify a directory.",
+    pricing: `$${LIQUID_RETAIL.toFixed(6)} or $${GEMINI_RETAIL.toFixed(6)} per million input tokens, depending on the provider.`,
+    body: { input: "data:image/jpeg;base64,...", labels: ["receipt", "photo"] },
+  },
+  {
+    id: "document", title: "Documents", guide: "long-context",
+    description: "Give one label to an entire document of up to 10 million tokens. Large uploads return a job URL.",
+    pricing: `Text over 32,000 characters costs $${LONG_CONTEXT_PRICING.inputNanodollars / 1000} per million original tokens. Shorter inputs use text pricing.`,
+    body: { input: "This agreement renews automatically each year.", labels: ["auto-renewal", "manual renewal"], share_data: false },
+  },
+  {
+    id: "trace", title: "Agent traces", guide: "trace-classification",
+    description: "Keep the conversation and tool results in order. Ask about the whole session and inspect supporting excerpts when available.",
+    pricing: `$${CLASSIFIER_LONG_PRICE_USD} per successful request for up to 10 questions and 16 MiB of JSON.`,
+    body: { trace: [{ role: "user", content: "Run the tests." }, { role: "tool", content: "12 passed." }],
+      questions: { verified: { type: "noul", instructions: "Did the tests pass?" } } },
+  },
+].map(item => ({ ...item, path: item.id === "trace" ? "/v1/systemone" : "/v1/classify",
+  sample: JSON.stringify(item.body, null, 2) }));
 
-function measurement(id: string) {
-  if (id === "classifier-long") {
-    const { n, single } = traceScores;
-    return `Both labels matched AI review on ${accuracy(single.both, n)} of ${n} agent sessions. Median time was ${seconds(single.median)} per session.`;
-  }
-  if (id === "classifier-fast") {
-    const fast = textStudy.rows[0];
-    return `${accuracy(fast.correct, textStudy.n)} accuracy on 1,720 AG News stories. Median request time was ${ms(fast.medianMs)} across batches of 1 to 24 stories.`;
-  }
-  if (id === "classifier-smart") {
-    const { n, rows } = benchmark.summary.ag_news;
-    const row = rows.smart;
-    return `${(row.acc * 100).toFixed(2)}% accuracy on AG News, ${row.ms_item.toFixed(1)} ms per item averaged over a batch of ${n} (${benchmark.measured}).`;
-  }
-  return "";
-}
-
-const models = CLASSIFIERS.map(model => ({
-  ...model,
-  sample: JSON.stringify({ model: model.id, ...examples[model.id] }, null, 2),
-  score: measurement(model.id),
-  note: model.id === "classifier-omni" ? "Replace the dots with your file’s base64 data." : "",
-}));
-
+const overrides = CLASSIFIERS.filter(m => m.id !== DEFAULT_MODEL);
+const advanced = "Only set model when you need a particular route. Smart review is opt-in. GET /v1/models lists versions and provider pins.";
 export const MODELS = [
   "classifier.dev models", intro,
-  "POST https://classifier.dev/v1/classify with JSON. Only Fast text is free for agents. Send a funded workspace key for paid models.",
-  "Use a version ID to pin the routing policy. For supported models, provider_model selects the underlying model.",
-  "GET https://classifier.dev/v1/models for the catalog. See https://classifier.dev/benchmark for evaluation details.",
-  ...models.map(m => [m.id.toUpperCase(), "", m.description, m.inputs.join(", "), m.pricing, m.access, m.limits,
-    `Version ${m.version}`, m.providers.length && `Provider pins ${m.providers.join(", ")}`, m.score, m.note, "\n    " + m.sample.replaceAll("\n", "\n    ")].filter(Boolean).join("\n")),
+  ...examples.map(m => [m.title.toUpperCase(), "", m.description, m.pricing, "", "    POST " + m.path,
+    "    " + m.sample.replaceAll("\n", "\n    ")].join("\n")),
+  "ADVANCED SETTINGS", advanced, ...overrides.map(m => [m.id, m.description, m.pricing, m.limits].join(" ")),
 ].join("\n\n");
 
 export function modelsPage(signedIn: boolean) {
-  const rows = models.map(m => `<section class="cells prow" id="${m.id}">
+  const rows = examples.map(m => `<section class="cells prow" id="${m.id}">
     <div class="cell prow__head">
-      <h2 class="prow__title">${m.id}</h2>
+      <h2 class="prow__title">${m.title}</h2>
       <p class="cell__body">${esc(m.description)}</p>
-      <a href="/app/playground?preset=${m.id}" class="btn btn--sm ${m.id === DEFAULT_MODEL ? "btn--accent" : "btn--soft"}">Try in Playground</a>
+      <a href="/app/playground?preset=${m.id}" class="btn btn--sm btn--soft">Try in Playground</a>
     </div>
     <div class="cell prow__body">
-      <p><strong>${esc(m.pricing)}</strong><br>${esc(m.access)} · ${esc(m.limits)}</p>
-      <p>${esc(m.inputs.map(t => t === "pdf" || t === "json" ? t.toUpperCase() : t[0].toUpperCase() + t.slice(1)).join(" · "))}</p>
-      <p>Version <code>${m.version}</code>${m.providers.length ? "<br>Provider pins " + m.providers.map(p => `<code>${esc(p)}</code>`).join(", ") : ""}</p>
-      ${m.score ? `<p><a href="/benchmark${m.id === "classifier-long" ? "#agent-traces" : m.id === "classifier-fast" ? "#text-classification" : "#against-the-model-it-runs-on"}">${esc(m.score)}</a></p>` : ""}
-      <details><summary>Example request</summary>
-        <p><code>POST /v1/classify</code></p>
-        ${m.note ? `<p>${esc(m.note)}</p>` : ""}
-        <div class="codeblock"><pre tabindex="0"><code class="language-json">${esc(m.sample)}</code></pre>${COPY}</div>
-      </details>
+      <p><code>POST ${m.path}</code></p>
+      <div class="codeblock"><pre tabindex="0"><code class="language-json">${esc(m.sample)}</code></pre>${COPY}</div>
+      <p>${esc(m.pricing)} <a class="inline" href="/developers#${m.guide}">API guide</a></p>
     </div>
   </section>`).join("");
   return sitePage({
-    title: "Models, classifier.dev", desc: intro, kind: "models", path: "/models", signedIn,
-    body: `<section class="sec pg-head"><div class="rail"><div class="pg-head__copy">
-      <h1 class="t-title pg-head__title">Models</h1>
+    title: "Classifier Auto, classifier.dev", desc: intro, kind: "models", path: "/models", signedIn,
+    body: `<section class="sec pg-head" id="classifier-auto"><div class="rail"><div class="pg-head__copy">
+      <h1 class="t-title pg-head__title">Classifier Auto</h1>
       <p class="pg-head__lede">${intro}</p>
-      <div class="prow__acts"><a class="btn btn--soft btn--sm" href="/developers">API guide</a>
-      <a class="btn btn--soft btn--sm" href="/benchmark">Benchmarks</a>
-      <a class="btn btn--soft btn--sm" href="/v1/models">JSON catalog</a></div>
+      <div class="prow__acts"><a class="btn btn--accent btn--sm" href="/app/playground">Try in Playground</a>
+      <a class="btn btn--soft btn--sm" href="/benchmark">Benchmarks</a></div>
     </div></div></section>
     <div class="sec prows"><div class="rail">${rows}
-      <div class="cells prow"><div class="cell prow__head"><h2 class="prow__title">Choosing a version</h2></div>
-      <div class="cell prow__body"><p>Send the model ID in <code>model</code> on <code>POST /v1/classify</code>. Use its version ID to pin the routing policy. To select a specific provider model, set <code>provider_model</code> to a supported pin.</p>
-      <p>Only Fast text is free for agents. Paid routes require a workspace key with paid credits or an active paid plan.</p></div></div>
+      <details class="cell"><summary>Advanced model settings</summary><p class="cell__body">${advanced}</p>
+      ${overrides.map(m => `<p class="cell__body" id="${m.id}"><code>${m.id}</code> ${esc(m.description)} ${esc(m.pricing)}</p>`).join("")}
+      <a class="inline" href="/v1/models">JSON catalog</a></details>
     </div></div>`,
   });
 }

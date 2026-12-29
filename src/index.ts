@@ -1,4 +1,4 @@
-import { studies } from "./benchmarks";
+import { publicRuns, studies } from "./benchmarks";
 import { classifierLongEnabled, classifierLongResponse, isClassifierLong, CLASSIFIER_LONG, type ClassifierLongEnv } from "./classifier-long";
 import { CLASSIFIERS, DEFAULT_MODEL } from "./lib/models";
 import { receiveCheck } from "./uptime";
@@ -360,7 +360,7 @@ function notFound(req: Request, origin: string) {
 const PAGE_DOCS: Record<string, { doc: string; title: string; desc: string }> = {
   developers: { doc: DEVELOPERS, title: "developers", desc: "Try a first request without a key, choose an endpoint for text, agent traces or media, and learn how to verify results and manage costs." },
   "mcp-setup": { doc: MCP_SETUP, title: "MCP setup", desc: "Install classifier.dev tools and skills in your AI agent, step by step." },
-  models: { doc: MODELS, title: "models", desc: "Compare model IDs, input limits, pricing and benchmarks." },
+  models: { doc: MODELS, title: "models", desc: "Use classifier-auto for text, media, documents and agent traces. See examples, limits and pricing." },
   pricing: { doc: PRICING, title: "pricing", desc: "Start free, then add a workspace plan for usage credits, API keys and billing." },
   about: { doc: ABOUT, title: "about", desc: "What classifier.dev is, why it exists, what it runs on, and who runs it." },
   contact: { doc: CONTACT, title: "contact", desc: "How to reach a person: issues, a call, email." },
@@ -2073,7 +2073,7 @@ const worker = {
 
     if (req.method === "GET" && (path === "benchmark" || path === "benchmark.md")) {
       if (url.searchParams.get("format") === "json" || (/\bapplication\/json\b/.test(accept) && !wantsHtml)) {
-        return json({ ...VS_JEV, studies }, 200, { vary: "accept", ...CACHE_HOUR });
+        return json({ ...VS_JEV, publicRuns, studies }, 200, { vary: "accept", ...CACHE_HOUR });
       }
       if (path === "benchmark.md" || wantsMarkdown) {
         return markdown(toMarkdown(BENCHMARK, { title: "classifier.dev benchmark", canonical: `${origin}/benchmark`, description: "Measured accuracy, calibration, cost and latency." }));

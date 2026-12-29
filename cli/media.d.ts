@@ -37,6 +37,27 @@ export interface Classification {
   usage: Record<string, unknown>;
   pricing?: Record<string, unknown>;
 }
+export type TraceQuestion = { instructions: string } & (
+  | { type: "choice"; criteria: Record<string, string | null> }
+  | { type: "score"; criteria: string[] }
+  | { type: "noul" }
+);
+export type TraceAnswer = { evidence: { text: string; start: number; end: number; score: number }[] } & (
+  | { type: "choice"; choice: string; confidence: number; probabilities: Record<string, number> }
+  | { type: "score"; score: number; confidence: number; probabilities: Record<string, number>; legend: Record<string, string> }
+  | { type: "noul"; noul: number }
+);
+export interface TraceResponse {
+  model: string;
+  answers: Record<string, TraceAnswer>;
+  usage: { input_tokens: number; output_tokens: number };
+  classifier?: ClassifierInfo;
+}
+export type TraceMessage = { role: string; [key: string]: unknown } & (
+  | { content: string | readonly unknown[] }
+  | { tool_calls: readonly unknown[] }
+);
+export function trace(messages: readonly TraceMessage[], questions: Record<string, TraceQuestion>, options?: ClientOptions): Promise<TraceResponse>;
 export function listModels(options?: ClientOptions): Promise<ModelCard[]>;
 export function classify(input: string, labels: readonly string[], options?: ClassifyOptions): Promise<Classification>;
 

@@ -93,7 +93,7 @@ export const HOME_TEMPLATE = String.raw`<!doctype html>
     <div class="hero__head">
       <a class="announce" href="/developers" data-load><span class="announce__tag">New</span><span>Classify images, audio, video and PDFs</span></a>
       <h1 class="t-hero hero__title" id="hero-title" data-words>Fast, zero-&#8288;shot, multimodal classification</h1>
-      <p class="t-lede hero__lede" data-load>Name your labels, send text, images, audio or video, and get one of your labels back with a confidence. Fast text classification is free for agents without a key or account.</p>
+      <p class="t-lede hero__lede" data-load>Send text, files, documents or agent traces. Classifier Auto picks the model and returns your labels with confidence scores. Fast text classification is free for agents without a key or account.</p>
       <div class="hero__ctas" data-load>
         <div class="split-btn split-btn--ink" data-split>
           <button type="button" class="split-btn__main" data-copy-prompt>
@@ -187,7 +187,7 @@ export const HOME_TEMPLATE = String.raw`<!doctype html>
     <div class="sec-head">
       <div class="sec-head__copy">
         <h2 class="t-title" id="bench-title" data-words>Benchmarks</h2>
-        <p class="t-body">Selected results with median latency and estimated cost per million items.</p>
+        <p class="t-body">We scored each service against public labels and independent test results. Costs are estimates per million items.</p>
       </div>
       <a class="btn btn--soft btn--sm" href="/benchmark"><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg>Full benchmark</a>
     </div>
@@ -453,7 +453,7 @@ classify bug,feature,praise --no-share-data &lt; feedback.txt</pre><button class
       <div class="api__side">
         <span class="side-ico"><svg class="i" aria-hidden="true"><use href="#i-braces"/></svg></span>
         <h3 class="cell__title">Call the API yourself</h3>
-        <p class="cell__body">Plain HTTP. No key for free use, and up to <data value="max.inputs">1,000</data> inputs per request. Add share_data: false to keep your text out of training.</p>
+        <p class="cell__body">Use classifier-auto by default. No key for Fast text, and up to <data value="max.inputs">1,000</data> inputs per request. Add share_data: false to keep your text out of training.</p>
         <a class="btn btn--sm btn--tint" href="/developers"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>API reference<svg class="i i-go" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
       </div>
       <div class="api__main">
@@ -571,29 +571,32 @@ print(res.json()["results"])</pre>
     <div class="api" id="classifier-long" data-rise>
       <div class="api__side">
         <span class="side-ico"><svg class="i" aria-hidden="true"><use href="#i-file-json"/></svg></span>
-        <h3 class="cell__title">Classifier Long</h3>
-        <p class="cell__body">Ask up to <data value="classifier-long.questions">10</data> questions about one agent trace or document. Get labels, probabilities or scores with source excerpts when available.</p>
+        <h3 class="cell__title">Agent traces</h3>
+        <p class="cell__body">Ask up to <data value="classifier-long.questions">10</data> questions about one session. Send messages and tool results in order to see what the agent did, whether it finished and which excerpts support the answer.</p>
         <p class="cell__body"><data value="rate.classifier-long">$0.001</data> per successful request, up to <data value="classifier-long.mib">16</data> MiB of JSON. Use a workspace key with a paid plan or top-up.</p>
-        <a class="btn btn--sm btn--tint" href="/docs#classifier-long"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Classifier Long docs<svg class="i i-go" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+        <a class="btn btn--sm btn--tint" href="/developers#trace-classification"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Agent trace docs<svg class="i i-go" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
       </div>
       <div class="api__main">
         <div class="code-win">
           <div class="code-win__bar">
-            <div class="tabs tabs--code" role="tablist" aria-label="Classifier Long language" data-tabs="long-lang">
+            <div class="tabs tabs--code" role="tablist" aria-label="Agent trace language" data-tabs="long-lang">
               <button role="tab" id="llt-curl" aria-controls="llp-curl" aria-selected="true"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>curl</button>
               <button role="tab" id="llt-js" aria-controls="llp-js" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#si-javascript"/></svg>JavaScript</button>
               <button role="tab" id="llt-py" aria-controls="llp-py" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#si-python"/></svg>Python</button>
               <span class="tabs__glider" aria-hidden="true"></span>
             </div>
-            <button class="copy copy--code" data-copy-active="long-lang" aria-label="Copy Classifier Long code"><span class="swap-ico" aria-hidden="true"><svg class="i i-copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="i i-check" aria-hidden="true"><use href="#i-check"/></svg></span><span class="swap"><span>Copy</span><span>Copied</span></span></button>
+            <button class="copy copy--code" data-copy-active="long-lang" aria-label="Copy agent trace code"><span class="swap-ico" aria-hidden="true"><svg class="i i-copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="i i-check" aria-hidden="true"><use href="#i-check"/></svg></span><span class="swap"><span>Copy</span><span>Copied</span></span></button>
           </div>
           <div class="tab-panels code-win__panels">
             <pre role="tabpanel" tabindex="0" style="white-space:pre-wrap;overflow-wrap:anywhere" id="llp-curl" aria-labelledby="llt-curl">curl https://classifier.dev/v1/systemone \
   -H "Authorization: Bearer $CLASSIFIER_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "classifier-long",
-    "state": "All 12 tests passed.",
+    "model": "classifier-auto",
+    "trace": [
+      {"role":"user","content":"Run the tests."},
+      {"role":"tool","content":"All 12 tests passed."}
+    ],
     "questions": {
       "verified": {
         "type": "noul",
@@ -610,8 +613,8 @@ const res = await fetch("https://classifier.dev/v1/systemone", {
     "content-type": "application/json"
   },
   body: JSON.stringify({
-    model: "classifier-long",
-    state: await readFile("trace.jsonl", "utf8"),
+    model: "classifier-auto",
+    trace: JSON.parse(await readFile("trace.json", "utf8")),
     questions: {
       verified: { type: "noul", instructions: "Did the tests pass?" }
     }
@@ -619,15 +622,16 @@ const res = await fetch("https://classifier.dev/v1/systemone", {
 });
 if (!res.ok) throw new Error(await res.text());
 console.log((await res.json()).answers.verified);</pre>
-            <pre role="tabpanel" tabindex="0" style="white-space:pre-wrap;overflow-wrap:anywhere" id="llp-py" aria-labelledby="llt-py" hidden>import os
+            <pre role="tabpanel" tabindex="0" style="white-space:pre-wrap;overflow-wrap:anywhere" id="llp-py" aria-labelledby="llt-py" hidden>import json
+import os
 from pathlib import Path
 import requests
 
 res = requests.post("https://classifier.dev/v1/systemone",
     headers={"Authorization": "Bearer " + os.environ["CLASSIFIER_API_KEY"]},
     json={
-        "model": "classifier-long",
-        "state": Path("trace.jsonl").read_text(encoding="utf-8"),
+        "model": "classifier-auto",
+        "trace": json.loads(Path("trace.json").read_text(encoding="utf-8")),
         "questions": {
             "verified": {
                 "type": "noul",
@@ -656,9 +660,9 @@ print(res.json()["answers"]["verified"])</pre>
     </div>
     <div class="faq__list" data-rise>
       <div class="qa is-open"><h3><button class="qa__q" aria-expanded="true" aria-controls="qa1" id="qq1"><span>Do I need an API key?</span><i class="qa__icon" aria-hidden="true"></i></button></h3>
-        <div class="qa__a" id="qa1" role="region" aria-labelledby="qq1"><div><p>No. Free use works without a key or an account and is limited per IP: <data value="free.fast.rpm">3,000</data> classifications a minute and <data value="free.fast.daily">20,000</data> a day in Fast mode. Smart, media, URL scraping and Classifier Long require a workspace key with paid credits or an active paid subscription. Signup credit alone does not qualify. Create a workspace when you want shared usage, billing and API keys for your team or agents.</p></div></div></div>
+        <div class="qa__a" id="qa1" role="region" aria-labelledby="qq1"><div><p>No. Free use works without a key or an account and is limited per IP: <data value="free.fast.rpm">3,000</data> classifications a minute and <data value="free.fast.daily">20,000</data> a day in Fast mode. Smart, media, URL scraping, traces and long documents require a workspace key with paid credits or an active paid subscription. Signup credit alone does not qualify. Create a workspace when you want shared usage, billing and API keys for your team or agents.</p></div></div></div>
       <div class="qa"><h3><button class="qa__q" aria-expanded="false" aria-controls="qa2" id="qq2"><span>What happens to the text I send?</span><i class="qa__icon" aria-hidden="true"></i></button></h3>
-        <div class="qa__a" id="qa2" role="region" aria-labelledby="qq2"><div><p>By default, request text, labels, instructions and results are kept for model training and operator review until they're deleted. Send share_data: false with each request to opt out; the playground on this page always does. Media and Classifier Long requests are never kept for training, and caller IPs are never stored.</p></div></div></div>
+        <div class="qa__a" id="qa2" role="region" aria-labelledby="qq2"><div><p>By default, request text, labels, instructions and results are kept for model training and operator review until they're deleted. Send share_data: false with each request to opt out; the playground on this page always does. Media and agent trace requests are never kept for training, and caller IPs are never stored.</p></div></div></div>
       <div class="qa"><h3><button class="qa__q" aria-expanded="false" aria-controls="qa3" id="qq3"><span>Can it come up with the labels for me?</span><i class="qa__icon" aria-hidden="true"></i></button></h3>
         <div class="qa__a" id="qa3" role="region" aria-labelledby="qq3"><div><p>No. You always supply the labels; it picks the best fit and says how sure it is. Finding categories you haven't named is clustering, a different job. Add "none of these" when some items might fit nothing.</p></div></div></div>
       <div class="qa"><h3><button class="qa__q" aria-expanded="false" aria-controls="qa4" id="qq4"><span>What's the difference between Fast and Smart?</span><i class="qa__icon" aria-hidden="true"></i></button></h3>

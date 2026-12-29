@@ -1,38 +1,32 @@
 # classifier.dev
 
-Zero-shot text classification. Plain text in, a label and a calibrated
-confidence out. Fast works without a key or signup and accepts up to 1,000
-texts per request.
+Use `classifier-auto` (the default) to label text, media and documents or
+ask questions about an agent session. Only standard Fast text is free for
+agents. For paid work, set `CLASSIFY_API_KEY` to a funded workspace key.
 
-    curl https://classifier.dev/spam,not+spam/Win+a+free+iPhone
-    spam
+    npm install -g classifier-dev
+    classify billing,support "I was charged twice"
+    classify cat,dog --file photo.jpg
+    classify renewal,cancellation --document contract.txt
+    classify done,partial,failed --trace run.jsonl -i "Did the agent finish?" --json
 
-    curl "https://classifier.dev/?labels=spam,not+spam&text=Win+a+free+iPhone"   # same call, query form
-    spam
+## Agent traces
 
-## Classifier Long
-
-Ask up to 10 questions about one trace or document in a single
-[System One request](https://classifier.dev/docs#classifier-long). Use a
-[funded workspace key](https://classifier.dev/app/keys). The entire JSON
-request can be up to 16 MiB and costs $0.001 on success.
+Send one ordered conversation, including tool output. Ask up to ten
+questions for $0.001 per successful request (16 MiB JSON maximum).
+For documents, use `input` and `labels` on `/v1/classify` instead.
+[API guide](https://classifier.dev/developers#trace-classification) ·
+[Benchmarks](https://classifier.dev/benchmark#agent-traces)
 
 ```js
-import { readFile } from "node:fs/promises";
-import { TypeSafeClient, noul, choice, score } from "@typesafe-ai/sdk";
+import { trace } from "classifier-dev";
 
-const client = new TypeSafeClient({
-  apiKey: process.env.CLASSIFIER_API_KEY,
-  baseURL: "https://classifier.dev",
-});
-const { answers } = await client.systemOne({
-  model: "classifier-long",
-  state: await readFile("trace.jsonl", "utf8"),
-  questions: {
-    reran: noul("Were tests rerun?"),
-    outcome: choice("What was the final result?", { passed: null, failed: null }),
-    checks: score("How complete was testing?", ["no tests", "partial run", "all tests passed"]),
-  },
+const { answers } = await trace([
+  { role: "user", content: "Fix the build." },
+  { role: "tool", content: "Build succeeded after retry." },
+], {
+  outcome: { type: "choice", instructions: "What was the final result?",
+    criteria: { passed: null, failed: null } },
 });
 console.log(answers.outcome.choice, answers.outcome.evidence);
 ```
@@ -40,7 +34,9 @@ console.log(answers.outcome.choice, answers.outcome.evidence);
 The selector scans the state and sends selected passages and questions to
 TypeSafe. Each answer can cite up to three excerpts. Check the passages
 before relying on the answer. An empty evidence array means no passage was
-selected. Classifier Long requests are excluded from training.
+selected. Trace requests are excluded from training.
+
+### Self-hosting the evidence service
 
 To host the backend, install `inference/long/requirements.txt` and run
 `python -m uvicorn server:app` from `inference/long` with `TYPESAFE_API_KEY`
