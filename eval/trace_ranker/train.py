@@ -29,6 +29,18 @@ def digest(text):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
+def normalize(rows):
+    return [
+        dict(
+            position=j,
+            role=m["role"],
+            content=m["content"] or "",
+            **({"tool_calls": m["tool_calls"]} if m["tool_calls"] else {}),
+        )
+        for j, m in enumerate(rows)
+    ]
+
+
 def examples(path):
     rows = [
         json.loads(s) for s in Path(__file__).with_name("training.jsonl").read_text().splitlines()
@@ -42,15 +54,7 @@ def examples(path):
             key = digest(tid)[:16]
             if key not in wanted:
                 continue
-            messages = [
-                dict(
-                    position=j,
-                    role=m["role"],
-                    content=m["content"] or "",
-                    **({"tool_calls": m["tool_calls"]} if m["tool_calls"] else {}),
-                )
-                for j, m in enumerate(b["trajectory"][i].as_py())
-            ]
+            messages = normalize(b["trajectory"][i].as_py())
             selected[key] = (wire({"messages": messages}), b["model_patch"][i].as_py() or "")
             wanted.remove(key)
         if not wanted:
