@@ -65,7 +65,7 @@ const traces = {
   question: "What did the agent work on, and did it finish?",
   sample: "434 redacted sessions. Task measures agreement with an independent AI reviewer on what the user asked for. Outcome measures agreement on whether the agent finished.",
   finding: "Classifier Auto matched the reviewer on 60 more tasks. Raven matched 11 more outcomes. Auto returned the median result in 426 ms.",
-  method: "Each method chose from 15 tasks and 4 outcomes. We tested the trace route directly as classifier-long. It selects passages. The separate attachment route combines answers across windows. Two workers timed each session including retries. Prices use commercial rates. Raven was free through OpenRouter during this run. The sample mixes session lengths and does not establish performance at a specific token count.",
+  method: "Each method chose from 15 tasks and 4 outcomes. We tested the trace route directly as classifier-long. It selects passages. The separate attachment route in this benchmark combined answers across windows. Two workers timed each session including retries. Prices use commercial rates. Raven was free through OpenRouter during this run. The sample mixes session lengths and does not establish performance at a specific token count.",
   n: traceScores.n,
   rows: traceKeys.map(key => {
     const r = traceScores[key];

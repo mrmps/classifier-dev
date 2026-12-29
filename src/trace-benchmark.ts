@@ -56,8 +56,8 @@ We counted exact matches to the first reviewer's labels.
   completed, partial, failed, unclear
 
 Raven-1 received the messages with roles mapped to its format. Classifier
-Long selects passages from the whole trace. The attachment route processes
-windows and combines the answers.
+Long selected passages from the whole trace. The attachment route used
+in this benchmark combined decisions across windows.
 
 We ran each method with two client workers under varying load. Times
 include retries. The median and 95th percentile measure time per session. Cost is

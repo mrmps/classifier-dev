@@ -10,6 +10,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -19,14 +20,23 @@ import httpx
 import pypdfium2 as pdf
 
 
-def raven(case, extract):
+def wire(value):
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+
+def raven(case, extract, positions=False):
     messages = []
     for m in case["trace"]["messages"]:
         role = {"assistant": "ai", "user": "human"}.get(m["role"], m["role"])
         content = m["content"]
-        messages.append(
-            {"role": role, "content": content if isinstance(content, str) else json.dumps(content)}
-        )
+        if not isinstance(content, str):
+            content = wire(content)
+        if positions:
+            content = f"position {m['position']}\n" + content
+        for field in ("contentBlocks", "tool_calls"):
+            if m.get(field):
+                content += "\n" + wire(m[field])
+        messages.append({"role": role, "content": content})
     for f in case["attachments"]:
         kind = f["mime_type"]
         raw = base64.b64decode(f["data"])
@@ -56,7 +66,37 @@ def raven(case, extract):
     return messages
 
 
-def predict(method, case, endpoint):
+def location_hits(case, answers):
+    """Score direct support within the reference message, never the derived index."""
+    trace = wire(case["trace"])
+    offsets = {}
+    cursor = 0
+    for message in case["trace"]["messages"]:
+        row = wire(message)
+        start = trace.index(row, cursor)
+        cursor = start + len(row)
+        offsets[message["position"]] = (start, cursor)
+    hits = {}
+    for k, gold in case["gold"].items():
+        if k != "lookup" and not k.startswith(("role", "arg")):
+            continue
+        left, right = offsets[case["proof"][k][0]]
+        hits[k] = False
+        for ref in answers[k]["evidence"]:
+            if ref["source"] != "trace":
+                continue
+            a, b = ref["start"], ref["end"]
+            if not (0 <= a < b <= len(trace)) or trace[a:b] != ref["text"]:
+                raise ValueError("Invalid trace offsets")
+            overlap = trace[max(left, a):min(right, b)]
+            if answers[k]["choice"] == gold and re.search(
+                r"(?<!\w)" + re.escape(gold) + r"(?!\w)", overlap, re.IGNORECASE
+            ):
+                hits[k] = True
+    return hits
+
+
+def predict(method, case, endpoint, positions):
     qs = case["questions"]
     data = {"questions": qs}
     if method == "compact":
@@ -66,7 +106,11 @@ def predict(method, case, endpoint):
     elif method.startswith("raven"):
         url = "https://openrouter.ai/api/v1/decisions"
         key = os.environ["OPENROUTER_API_KEY"]
-        data.update(model="langchain/raven-1", state=raven(case, method == "raven_text"))
+        data.update(
+            model="langchain/raven-1",
+            state=raven(case, method == "raven_text", positions),
+            provider={"data_collection": "deny", "only": ["langchain"]},
+        )
     else:
         url = endpoint
         key = os.environ["CLASSIFIER_AGENT_KEY"]
@@ -85,6 +129,8 @@ def predict(method, case, endpoint):
     record = {"status": status, "seconds": round(time.monotonic() - start, 2)}
     if status == 200:
         result = r.json()
+        if method == "full" and positions:
+            record["located"] = location_hits(case, result["answers"])
         record.update(
             model=result["model"],
             usage=result["usage"],
@@ -94,7 +140,7 @@ def predict(method, case, endpoint):
                     "choice": a.get("choice"),
                     "confidence": a.get("confidence"),
                     "evidence": [
-                        {t: v for t, v in e.items() if t in ("source", "start", "end", "part", "kind")}
+                        {t: v for t, v in e.items() if t in ("source", "start", "end", "part", "kind", "match")}
                         for e in a.get("evidence", [])
                     ],
                 }
@@ -111,6 +157,7 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--endpoint", default="https://classifier.dev/v1/traces")
     parser.add_argument("--methods", nargs="+", default=["compact", "raven", "raven_text", "full"])
+    parser.add_argument("--positions", action="store_true", help="Retain message positions in Raven's content")
     args = parser.parse_args()
     if args.endpoint != "https://classifier.dev/v1/traces" and not args.endpoint.startswith(
         "http://127.0.0.1:"
@@ -122,12 +169,14 @@ def main():
     cases = json.loads(raw)
     if any(set(x["questions"]) != set(x["gold"]) for x in cases):
         parser.error("Missing labels")
-    report = {"sha256": args.digest, "runs": {}}
+    if "compact" in args.methods and any("compact" not in x for x in cases):
+        parser.error("These cases have no compact input. Use --methods full raven")
+    report = {"sha256": args.digest, "positions": args.positions, "runs": {}}
     with ThreadPoolExecutor(max_workers=4) as pool:
 
         def evaluate(method):
             for case in cases:
-                r = predict(method, case, args.endpoint)
+                r = predict(method, case, args.endpoint, args.positions)
                 print(method, case["id"], r["status"], r["seconds"], flush=True)
                 report["runs"].setdefault(case["id"], {})[method] = r
 
@@ -153,6 +202,13 @@ def main():
             "/",
             len(report["rows"]),
         )
+    if args.positions and "full" in args.methods:
+        hits = [
+            report["runs"][row["case"]]["full"].get("located", {}).get(row["field"], False)
+            for row in report["rows"]
+            if row["field"] == "lookup" or row["field"].startswith(("role", "arg"))
+        ]
+        print("Correct with a direct source", sum(hits), "/", len(hits))
     args.out.write_text(json.dumps(report, indent=2))
 
 
