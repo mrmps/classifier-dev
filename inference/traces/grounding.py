@@ -2,6 +2,7 @@
 
 import heapq
 import math
+import os
 import re
 from collections import Counter, deque
 
@@ -150,6 +151,17 @@ def select(clean, sources, questions, index, names, panels):
                 break
             take(i, 0, WIDTH)
             take(i, len(text) - WIDTH, len(text))
+        if os.getenv("TRACE_RANKER") == "learned" and recent["tool_call"]:
+            from ranker import rank
+
+            floor = max(remaining // 4, WIDTH)
+            for a, b, neighbor in rank(clean, len(sources[0][2]), questions):
+                if remaining <= floor:
+                    break
+                take(0, a, b)
+                if neighbor:
+                    take(0, *neighbor)
+
         for i, start in ranked(sources, questions):
             if remaining < WIDTH:
                 break

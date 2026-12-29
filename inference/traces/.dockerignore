@@ -5,3 +5,5 @@
 !media.py
 !events.py
 !grounding.py
+!ranker.py
+!ranker.json
