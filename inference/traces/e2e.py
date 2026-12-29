@@ -169,6 +169,30 @@ def run(client):
     assert doc[quote["start"] : quote["end"]] == "MIDDLE_WITNESS"
     assert reply["coverage"]["selection"]["selected_chars"] < len(doc)
     native_evidence(send)
+    if os.getenv("TRACE_RANKER") == "learned":
+        # Many later reads name the same file. Only the first edit is a witness.
+        rows = []
+        for i in range(150):
+            args = {"command": "view", "path": "cart.ts"}
+            if i == 40:
+                args.update(command="insert", content="MIDDLE_WITNESS")
+            rows.extend(
+                [
+                    {
+                        "role": "assistant",
+                        "tool_calls": [
+                            {"function": {"name": "edit", "arguments": json.dumps(args)}}
+                        ],
+                    },
+                    {"role": "tool", "content": f"read {i} " + "cart.ts " * 160},
+                ]
+            )
+        query = {"change": {**q["seen"], "instructions": "What was the earliest edit to cart.ts?"}}
+        result = send(rows, questions=query)
+        assert result["coverage"]["selection"]["selected_chars"] <= 30000
+        evidence = result["answers"]["change"]["evidence"]
+        raw = json.dumps(rows, separators=(",", ":"))
+        assert any(raw[e["start"] : e["end"]] == "MIDDLE_WITNESS" for e in evidence)
     messages = [
         {
             "position": 10 * i,
