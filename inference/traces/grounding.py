@@ -5,7 +5,7 @@ import math
 import re
 from collections import Counter, deque
 
-from events import iter_events, wire
+from events import iter_events, located_records, wire
 
 # Raw excerpt budget. The action index and attachment names are added separately.
 BUDGET = 30000
@@ -149,3 +149,63 @@ def citations(evidence, state, spans):
                     }
                 )
     return refs[:3]
+
+
+# The action index is lossy. For questions that address a particular record or
+# file, retain a pointer to the original so a literal answer can be verified.
+ADDRESS = re.compile(
+    r"\b(?:message|record|event|step|position|index)\s*(?:position|index|number|id)?\s*[:#=]?\s*(\d{1,10})\b",
+    re.IGNORECASE,
+)
+
+
+def references(clean, sources, questions, names):
+    targets = {}
+    for key, q in questions.items():
+        prompt = q["instructions"]
+        positions = {int(m) for m in ADDRESS.findall(prompt)}
+        if len(positions) == 1:
+            targets[key] = positions.pop()
+    records = located_records(clean, set(targets.values()))
+    refs = {}
+    for key, question in questions.items():
+        if key in targets:
+            span = records.get(targets[key])
+            if span:
+                refs[key] = [(*sources[0], *span)]
+            continue
+        prompt = question["instructions"]
+        ids = {
+            source
+            for source, name in names.items()
+            if any(
+                label and re.search(r"(?<!\w)" + re.escape(label) + r"(?!\w)", prompt, re.I)
+                for label in (source, name)
+            )
+        }
+        if len(ids) == 1:
+            refs[key] = [
+                (src, part, text, 0, len(text)) for src, part, text in sources if src in ids
+            ]
+    return refs
+
+
+def literal_quote(sources, choice):
+    """Quote a matching value only inside a uniquely addressed source."""
+    # A field name or the position number itself is not an answer value.
+    pattern = re.compile(r"(?<!\w)" + re.escape(choice) + r'(?!\w)(?!"\s*:)')
+    for source, part, text, start, end in sources:
+        for hit in pattern.finditer(text, start, end):
+            if source == "trace" and text[max(start, hit.start()-11):hit.start()].endswith(
+                ('"position":', '"step_id":')
+            ):
+                continue
+            a, b = max(start, hit.start() - 180), min(end, hit.end() + 180)
+            return {
+                "source": source,
+                "part": part,
+                "start": a,
+                "end": b,
+                "text": text[a:b],
+                "match": "literal",
+            }

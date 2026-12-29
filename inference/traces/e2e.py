@@ -46,7 +46,9 @@ class Provider(BaseHTTPRequestHandler):
             pos = text.find(marker)
             choice = "yes" if media or pos >= 0 else "no"
             evidence = []
-            if media and "panel1" in q["criteria"]:
+            if "cobalt" in q["criteria"]:
+                choice = "cobalt"
+            elif media and "panel1" in q["criteria"]:
                 choice = "panel1"
             elif media:
                 evidence = []
@@ -196,6 +198,39 @@ def run(client):
             "mime_type": mime,
             "data": base64.b64encode(blob).decode(),
         }
+
+    # A model may know the label from the action preview but return no quote.
+    def lookup(prompt):
+        return {"type": "choice", "instructions": prompt, "criteria": {"cobalt": None, "amber": None}}
+
+    target = {"position": 409, "role": "tool", "content": "selected cobalt 🛠"}
+    rows = [
+        {"position": 7, "content": "cobalt decoy 🌴" + " data" * 18000},
+        target,
+        {"position": 411, "content": "selected amber"},
+        {"position": 700, "content": "selected cobalt"},
+        {"position": 700, "content": "selected amber"},
+    ]
+    trace = {"metadata": {"position": 409}, "messages": rows}
+    checks = {
+        "color": lookup("Which color appears at event #409?"),
+        "missing": lookup("What was chosen at message position 410?"),
+        "wrong": lookup("Read record 411 and give the color."),
+        "ambiguous": lookup("Give the color at position 700."),
+        "other": lookup("Which color was requested for issue 409?"),
+    }
+    decision = send(trace, questions=checks)
+    assert set(decision["coverage"]["without_evidence"]) == set(checks) - {"color"}
+    ref = decision["answers"]["color"]["evidence"][0]
+    raw = json.dumps(trace, ensure_ascii=False, separators=(",", ":"))
+    assert ref["source"] == "trace" and raw[ref["start"]:ref["end"]] == ref["text"]
+    assert "selected cobalt" in ref["text"] and "decoy" not in ref["text"]
+    doc = {**file(b"selected cobalt", "text/plain"), "id": "report", "name": "log.txt"}
+    answer = send("cobalt decoy", [doc], questions={"value": lookup("What color is in log.txt?")})
+    assert answer["answers"]["value"]["evidence"][0]["source"] == "report"
+    assert not send("cobalt decoy", [{**doc, "data": "YW1iZXI="}], questions={
+        "value": lookup("What color is in log.txt?")
+    })["answers"]["value"]["evidence"]
 
     f = file(b"MIDDLE_WITNESS", "text/plain")
     ref = {"type": "step", "step": {"output": {"uri": "urn:sha256:" + f["id"]}}}

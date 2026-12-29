@@ -141,3 +141,39 @@ def iter_events(clean):
     """Yield (role, text, start, end) with text == wire(clean)[start:end] after attachment extraction."""
     if isinstance(clean, (dict, list)):
         yield from _walk(clean, 0, "row")
+
+
+def located_records(clean, wanted):
+    """Resolve explicit positions into the same compact JSON used for trace offsets."""
+    found = {}
+
+    def visit(value, start):
+        if isinstance(value, list):
+            cursor = start + 1
+            for i, row in enumerate(value):
+                cursor += bool(i)
+                size = len(wire(row))
+                if isinstance(row, dict):
+                    position = row.get("position", row.get("step_id", i))
+                    if type(position) is int and position in wanted:
+                        # Parts of a session can restart the numbering.
+                        found[position] = None if position in found else (cursor, cursor + size)
+                cursor += size
+        elif isinstance(value, dict):
+            cursor = start + 1
+            for i, (key, child) in enumerate(value.items()):
+                cursor += bool(i) + len(wire(key)) + 1
+                if key in ("messages", "steps") and isinstance(child, list):
+                    visit(child, cursor)
+                elif key == "parts" and isinstance(child, list):
+                    pos = cursor + 1
+                    for j, part in enumerate(child):
+                        pos += bool(j)
+                        if isinstance(part, dict):
+                            visit(part, pos)
+                        pos += len(wire(part))
+                cursor += len(wire(child))
+
+    if wanted:
+        visit(clean, 0)
+    return found

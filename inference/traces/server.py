@@ -17,7 +17,7 @@ from fastapi.responses import JSONResponse
 
 import media
 from events import wire
-from grounding import citations, select
+from grounding import citations, literal_quote, references, select
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False)
 endpoint = os.getenv("SYSTEMONE_URL", "https://classifier.dev/v1/systemone")
@@ -388,11 +388,12 @@ def prepare(body, cancelled=None):
         "text_tokens": tokens,
         "selection": selection,
     }
-    return questions, state, spans, coverage, packed, panels
+    refs = references(clean, sources_text, questions, names)
+    return questions, state, spans, coverage, packed, panels, refs
 
 
 async def classify(client, prepared):
-    questions, state, spans, coverage, packed, panels = prepared
+    questions, state, spans, coverage, packed, panels, refs = prepared
     # Long returns quotes itself. Decision accepts eight questions and has no
     # built-in citations, so use spare slots to ask which panel supplied the answer.
     ask = dict(questions)
@@ -442,6 +443,10 @@ async def classify(client, prepared):
                 )
             else:
                 answer["evidence"] = citations(answer["evidence"], state, spans)
+            if k in refs:
+                quote = literal_quote(refs[k], answer["choice"])
+                if quote:
+                    answer["evidence"] = [quote, *answer["evidence"][:2]]
         usage = {k: result["usage"][k] for k in ("input_tokens", "output_tokens")}
     except (ValueError, TypeError, KeyError):
         fail(502, "Invalid trace decision or evidence.")
