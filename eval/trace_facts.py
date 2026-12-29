@@ -3,6 +3,7 @@
 Input is a directory of JSON requests containing trace.messages. Run once per split:
 python trace_facts.py private/sessions private/locked.json
 python trace_bench.py private/locked.json <digest> private/scores.json --positions --methods full raven
+Add --roles to the first command for an independent message-location panel.
 Keep the corpus and results private. The second command makes billed requests.
 """
 
@@ -78,11 +79,33 @@ def facts(messages):
     return questions, gold, proof
 
 
+def roles(messages):
+    prompts = (
+        "Identify the recorded role for event #{}.",
+        "Which role authored the record at index {}?",
+        "Who is the sender of message {}? Use its recorded role.",
+    )
+    choices = dict.fromkeys(["assistant", "user", "system", "tool"])
+    probes = {}
+    for fraction in (0.17, 0.62, 0.91):
+        m = messages[int(fraction * len(messages))]
+        if m["role"] in choices:
+            probes[m["position"]] = m["role"]
+    questions = {
+        f"role{i}": {"type": "choice", "instructions": prompts[i].format(n), "criteria": choices}
+        for i, n in enumerate(probes)
+    }
+    return questions, dict(zip(questions, probes.values())), dict(zip(questions, ([n] for n in probes)))
+
+
 if __name__ == "__main__":
+    panel = roles if "--roles" in sys.argv[3:] else facts
     cases = []
     for path in sorted(Path(sys.argv[1]).glob("*.json")):
         body = json.loads(path.read_bytes())
-        q, y, proof = facts(body["trace"]["messages"])
+        q, y, proof = panel(body["trace"]["messages"])
+        if not q:
+            continue
         cases.append(
             {
                 "id": path.stem,

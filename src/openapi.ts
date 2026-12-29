@@ -667,6 +667,7 @@ export const OPENAPI = {
                           source: { type: "string", description: "Attachment ID, trace or the derived action_index." },
                           part: { type: "string", description: "Source part, such as file, page 2 or an image tile." },
                           kind: { type: "string", const: "media" },
+                          match: { type: "string", const: "literal", description: "The selected label occurs in the record or file named in the question. Check the quotation in context." },
                           text: { type: "string" },
                           start: { type: "integer", minimum: 0, description: "Inclusive Unicode code point offset in this source part." },
                           end: { type: "integer", minimum: 0, description: "Exclusive Unicode code point offset." },

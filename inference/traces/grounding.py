@@ -179,7 +179,7 @@ def references(clean, sources, questions, names):
             source
             for source, name in names.items()
             if any(
-                label and re.search(r"(?<!\w)" + re.escape(label) + r"(?!\w)", prompt, re.I)
+                label and re.search(r"(?<!\w)" + re.escape(label) + r"(?!\w)", prompt, re.IGNORECASE)
                 for label in (source, name)
             )
         }

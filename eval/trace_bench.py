@@ -10,6 +10,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -65,6 +66,36 @@ def raven(case, extract, positions=False):
     return messages
 
 
+def location_hits(case, answers):
+    """Score direct support within the reference message, never the derived index."""
+    trace = wire(case["trace"])
+    offsets = {}
+    cursor = 0
+    for message in case["trace"]["messages"]:
+        row = wire(message)
+        start = trace.index(row, cursor)
+        cursor = start + len(row)
+        offsets[message["position"]] = (start, cursor)
+    hits = {}
+    for k, gold in case["gold"].items():
+        if k != "lookup" and not k.startswith(("role", "arg")):
+            continue
+        left, right = offsets[case["proof"][k][0]]
+        hits[k] = False
+        for ref in answers[k]["evidence"]:
+            if ref["source"] != "trace":
+                continue
+            a, b = ref["start"], ref["end"]
+            if not (0 <= a < b <= len(trace)) or trace[a:b] != ref["text"]:
+                raise ValueError("Invalid trace offsets")
+            overlap = trace[max(left, a):min(right, b)]
+            if answers[k]["choice"] == gold and re.search(
+                r"(?<!\w)" + re.escape(gold) + r"(?!\w)", overlap, re.IGNORECASE
+            ):
+                hits[k] = True
+    return hits
+
+
 def predict(method, case, endpoint, positions):
     qs = case["questions"]
     data = {"questions": qs}
@@ -98,6 +129,8 @@ def predict(method, case, endpoint, positions):
     record = {"status": status, "seconds": round(time.monotonic() - start, 2)}
     if status == 200:
         result = r.json()
+        if method == "full" and positions:
+            record["located"] = location_hits(case, result["answers"])
         record.update(
             model=result["model"],
             usage=result["usage"],
@@ -107,7 +140,7 @@ def predict(method, case, endpoint, positions):
                     "choice": a.get("choice"),
                     "confidence": a.get("confidence"),
                     "evidence": [
-                        {t: v for t, v in e.items() if t in ("source", "start", "end", "part", "kind")}
+                        {t: v for t, v in e.items() if t in ("source", "start", "end", "part", "kind", "match")}
                         for e in a.get("evidence", [])
                     ],
                 }
@@ -169,6 +202,13 @@ def main():
             "/",
             len(report["rows"]),
         )
+    if args.positions and "full" in args.methods:
+        hits = [
+            report["runs"][row["case"]]["full"].get("located", {}).get(row["field"], False)
+            for row in report["rows"]
+            if row["field"] == "lookup" or row["field"].startswith(("role", "arg"))
+        ]
+        print("Correct with a direct source", sum(hits), "/", len(hits))
     args.out.write_text(json.dumps(report, indent=2))
 
 

@@ -267,6 +267,11 @@ TRACE EVIDENCE
   \`coverage.without_evidence\` before acting. Include an unknown choice if
   the evidence might be insufficient.
 
+  If you name a message position or a file, the API can check the chosen
+  label against that source after classification. A quote with
+  \`"match": "literal"\` shows where the exact label occurs. Read the surrounding
+  text to verify its meaning. This lookup makes no extra model call.
+
   Text offsets count Unicode code points, start inclusive and end exclusive.
   For JSONL, use the compact JSON array after replacing inline files with
   attachment references. The \`action_index\` source is a derived preview of
@@ -289,7 +294,8 @@ TRACE LIMITS AND COST
   Text and extracted text files cost $${CLASSIFIER_LONG_PRICE_USD} per session. With images or a
   clip, Gemini Decision 2 processes the text and media together at
   $${GEMINI_RETAIL.toFixed(6)} per million input tokens. Retrying can incur another charge.
-  Trace inputs are excluded from training.
+  Trace inputs are excluded from training. Signup credits alone cannot
+  pay for this route. Use paid credits or an active paid subscription.
 
 CLASSIFIER LONG
 
