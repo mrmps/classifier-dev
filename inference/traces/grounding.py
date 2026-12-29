@@ -24,8 +24,14 @@ def ranked(sources, questions):
     hits = []
     counts = Counter()
     for i, (_, _, text) in enumerate(sources):
+        seen = set()
         for start in range(0, len(text), WIDTH - 100):
-            words = terms(text[start : start + WIDTH]) & wanted
+            chunk = text[start : start + WIDTH]
+            fingerprint = hash(chunk)
+            if fingerprint in seen:
+                continue
+            seen.add(fingerprint)
+            words = terms(chunk) & wanted
             hits.append((i, start, words))
             counts.update(words)
     weight = {w: math.log((1 + len(hits)) / n) for w, n in counts.items()}
@@ -41,7 +47,11 @@ def ranked(sources, questions):
                 yield i, start
 
 
+QUOTED = re.compile(r"""(?<!\w)(["`'])([^"`'\n]{3,120})\1(?!\w)""")
+
+
 def select(clean, sources, questions, index, names, panels):
+    refs, positions = references(clean, sources, questions, names)
     total = sum(len(text) for _, _, text in sources)
     remaining = BUDGET
     ranges = {}
@@ -52,8 +62,14 @@ def select(clean, sources, questions, index, names, panels):
         start, end = max(0, start), min(end, len(text))
         if start >= end or end - start > remaining:
             return
-        if any(a <= start and b >= end for j, a, b in ranges if i == j):
-            return
+        for (j, a, b), label in list(ranges.items()):
+            if i != j:
+                continue
+            if a <= start and b >= end:
+                return
+            if start <= a and end >= b and (not label or label == role):
+                del ranges[j, a, b]
+                remaining += b - a
         ranges[i, start, end] = role
         remaining -= end - start
 
@@ -61,8 +77,30 @@ def select(clean, sources, questions, index, names, panels):
         for i, (_, _, text) in enumerate(sources):
             take(i, 0, len(text))
     else:
+        # Resolve explicit addresses before ranking. A number in a neighboring
+        # event or in the action preview is a poor substitute for the record.
+        source_ids = {(key, part): i for i, (key, part, _) in enumerate(sources)}
+        for key, targets in refs.items():
+            if key in positions:
+                _, _, _, a, b = targets[-1]
+                title = f"Record at position {positions[key]}"
+                take(0, a, min(b, a + WIDTH), title)
+                if len(targets) > 1:
+                    _, _, _, start, end = targets[0]
+                    take(0, start, min(end, start + WIDTH), title)
+                if b - a > WIDTH:
+                    take(0, max(b - 240, a + WIDTH), b, title)
+            elif targets:
+                src, part, _, _, _ = targets[0]
+                take(source_ids[src, part], 0, WIDTH)
+
         first = None
-        recent = {"user": deque(maxlen=8), "assistant": deque(maxlen=1)}
+        recent = {
+            "user": deque(maxlen=8),
+            "assistant": deque(maxlen=1),
+            "tool_call": deque(maxlen=3),
+            "tool_result": deque(maxlen=3),
+        }
         for role, _, start, end in iter_events(clean):
             if role in recent:
                 recent[role].append((start, end))
@@ -76,11 +114,37 @@ def select(clean, sources, questions, index, names, panels):
                 if b - a > width:
                     take(0, max(a + width, b - width // 2), b, role)
 
-        excerpt(first, 1800, "Original request")
-        for span in recent["user"]:
-            excerpt(span, 650, "User request")
+        if recent["user"] and recent["user"][-1] != first:
+            excerpt(recent["user"][-1], 1200, "Latest user request")
         if recent["assistant"]:
-            excerpt(recent["assistant"][-1], 3200, "Closing assistant reply")
+            excerpt(recent["assistant"][-1], 2200, "Latest assistant text")
+        excerpt(first, 3000, "Original request")
+        # A closing acknowledgment can hide the last substantive action or its result.
+        for channel in ("tool_call", "tool_result"):
+            for offset, (start, end) in enumerate(reversed(recent[channel])):
+                label = channel.replace("_", " ")
+                width = WIDTH if offset == 0 else WIDTH // 2
+                excerpt((max(0, start - 32), end), width, ("Earlier " if offset else "Last ") + label)
+
+        # Keep both ends of repeated literal matches, even across window boundaries.
+        # Limit full scans to two phrases per question and reserve room for ranking.
+        all_text = [(src, part, t, 0, len(t)) for src, part, t in sources]
+        for key, q in questions.items():
+            scope = refs.get(key) or all_text
+            for _, phrase in QUOTED.findall(q["instructions"])[:2]:
+                for candidates, find in ((scope, str.find), (reversed(scope), str.rfind)):
+                    if remaining < BUDGET // 4:
+                        break
+                    for src, part, text, a, b in candidates:
+                        hit = find(text, phrase, a, b)
+                        if hit >= 0:
+                            take(source_ids[src, part], max(a, hit - 240), min(b, hit + 480))
+                            break
+        for span in reversed(recent["user"]):
+            if remaining <= BUDGET // 3:
+                break
+            if span != first and span != recent["user"][-1]:
+                excerpt(span, 650, "User request")
         for i, (_, _, text) in enumerate(sources):
             if remaining < BUDGET // 2 or i >= 16:
                 break
@@ -127,7 +191,7 @@ def select(clean, sources, questions, index, names, panels):
             line(f"Trace at {start}:")
         spans.append((cursor, cursor + end - start, key, part, start))
         line(text[start:end])
-    return "\n".join(lines), spans, {"original_chars": total, "selected_chars": unique}
+    return "\n".join(lines), spans, {"original_chars": total, "selected_chars": unique}, refs
 
 
 def citations(evidence, state, spans):
@@ -195,7 +259,7 @@ def references(clean, sources, questions, names):
             refs[key] = [
                 (src, part, text, 0, len(text)) for src, part, text in sources if src in ids
             ]
-    return refs
+    return refs, targets
 
 
 def literal_quote(sources, choice):

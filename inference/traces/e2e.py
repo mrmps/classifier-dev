@@ -40,6 +40,8 @@ class Provider(BaseHTTPRequestHandler):
         result = {}
         for key, q in req["questions"].items():
             marker = WITNESSES.get(key, "MIDDLE_WITNESS")
+            if key.startswith("focus_"):
+                marker = key.removeprefix("focus_") + "_WITNESS"
             if key == "actions":
                 marker = "630 call run"
                 assert all(f"check{i} " in text for i in range(128))
@@ -199,6 +201,38 @@ def run(client):
             "data": base64.b64encode(blob).decode(),
         }
 
+    # The mock can only cite supplied text. Decoys share every query word,
+    # while the addressed record and the decisive final call are far from either edge.
+    noise = "ticket release balance audit pending " * 3000
+    messages = [
+        {"role": "user", "content": "Review the ledger."},
+        {"role": "tool", "content": noise},
+        {"role": "assistant", "content": "row_WITNESS", "position": 877},
+        {"role": "tool", "content": noise + "ticket balance release phrase_WITNESS " + noise},
+        {
+            "role": "assistant",
+            "tool_calls": [{"name": "post", "arguments": {"note": "x" * 200 + "end_WITNESS"}}],
+        },
+        {"role": "tool", "content": noise},
+    ]
+    docs = [file((str(i) + noise).encode(), "text/plain") for i in range(17)]
+    docs.append({**file(b"file_WITNESS", "text/plain"), "name": "ledger.txt"})
+    prompts = {
+        "row": "What happened at record 877?",
+        "phrase": 'What follows "ticket balance release"?',
+        "end": "What was the final tool call?",
+        "file": "What is in ledger.txt?",
+    }
+    focused = send(messages, docs, questions={
+        "focus_" + key: {**q["seen"], "instructions": prompt} for key, prompt in prompts.items()
+    })
+    assert not focused["coverage"]["without_evidence"], focused["coverage"]["without_evidence"]
+    assert focused["coverage"]["selection"]["selected_chars"] <= 30000
+    for key, value in focused["answers"].items():
+        ref = value["evidence"][0]
+        assert ref["source"] == (docs[-1]["id"] if key == "focus_file" else "trace")
+        assert ref["text"] == key.removeprefix("focus_") + "_WITNESS"
+
     # A model may know the label from the action preview but return no quote.
     def lookup(prompt):
         return {"type": "choice", "instructions": prompt, "criteria": {"cobalt": None, "amber": None}}
@@ -344,6 +378,7 @@ def run(client):
                 "provider": "fixture",
                 "calls": Provider.calls,
                 "middle": a["coverage"],
+                "focus": focused["coverage"]["selection"],
                 "native_spans": ["claude", "codex"],
                 "without_evidence": ungrounded["coverage"]["without_evidence"],
                 "ten_million": "--large" in sys.argv,

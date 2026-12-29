@@ -17,7 +17,7 @@ from fastapi.responses import JSONResponse
 
 import media
 from events import wire
-from grounding import citations, literal_quote, references, select
+from grounding import citations, literal_quote, select
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False)
 endpoint = os.getenv("SYSTEMONE_URL", "https://classifier.dev/v1/systemone")
@@ -307,7 +307,7 @@ def timeline(trace):
                 calls.append({"name": hit[1], "arguments": args})
         for call in calls:
             fn = call.get("function") if isinstance(call.get("function"), dict) else call
-            name = fn.get("name", fn.get("toolName"))
+            name = fn.get("name", fn.get("toolName", fn.get("function_name")))
             args = fn.get("arguments", fn.get("input", fn.get("args", fn.get("toolInput"))))
             if isinstance(args, str) and args.lstrip().startswith("{"):
                 try:
@@ -317,7 +317,7 @@ def timeline(trace):
             if isinstance(args, dict):
                 fields = {
                     k: args[k]
-                    for k in ("command", "cmd", "path", "file_path", "url", "operation")
+                    for k in ("command", "cmd", "keystrokes", "path", "file_path", "url", "operation")
                     if k in args
                 }
                 args = fields or args
@@ -378,7 +378,7 @@ def prepare(body, cancelled=None):
     if len(index) > 10000:
         index = index[:5000] + "\n…\n" + index[-5000:]
     names = {k: v[2] for k, v in assets.items()}
-    state, spans, selection = select(clean, sources_text, questions, index, names, panels)
+    state, spans, selection, refs = select(clean, sources_text, questions, index, names, panels)
     coverage = {
         "complete": not gaps,
         "gaps": gaps,
@@ -388,7 +388,6 @@ def prepare(body, cancelled=None):
         "text_tokens": tokens,
         "selection": selection,
     }
-    refs = references(clean, sources_text, questions, names)
     return questions, state, spans, coverage, packed, panels, refs
 
 
