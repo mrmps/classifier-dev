@@ -157,7 +157,9 @@ def located_records(clean, wanted):
                     position = row.get("position", row.get("step_id", i))
                     if type(position) is int and position in wanted:
                         # Parts of a session can restart the numbering.
-                        found[position] = None if position in found else (cursor, cursor + size)
+                        found[position] = (
+                            None if position in found else (row, cursor, cursor + size)
+                        )
                 cursor += size
         elif isinstance(value, dict):
             cursor = start + 1

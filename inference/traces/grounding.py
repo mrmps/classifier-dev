@@ -170,16 +170,24 @@ def references(clean, sources, questions, names):
     refs = {}
     for key, question in questions.items():
         if key in targets:
-            span = records.get(targets[key])
-            if span:
-                refs[key] = [(*sources[0], *span)]
+            record = records.get(targets[key])
+            if record:
+                row, start, end = record
+                # Prefer structured tool data over a flattened copy in the same message.
+                refs[key] = [
+                    (*sources[0], start + a, start + b)
+                    for role, _, a, b in iter_events(row)
+                    if role in ("tool_call", "tool_result") and b - a < end - start
+                ]
+                refs[key].append((*sources[0], start, end))
             continue
         prompt = question["instructions"]
         ids = {
             source
             for source, name in names.items()
             if any(
-                label and re.search(r"(?<!\w)" + re.escape(label) + r"(?!\w)", prompt, re.IGNORECASE)
+                label
+                and re.search(r"(?<!\w)" + re.escape(label) + r"(?!\w)", prompt, re.IGNORECASE)
                 for label in (source, name)
             )
         }
@@ -196,7 +204,7 @@ def literal_quote(sources, choice):
     pattern = re.compile(r"(?<!\w)" + re.escape(choice) + r'(?!\w)(?!"\s*:)')
     for source, part, text, start, end in sources:
         for hit in pattern.finditer(text, start, end):
-            if source == "trace" and text[max(start, hit.start()-11):hit.start()].endswith(
+            if source == "trace" and text[max(start, hit.start() - 11) : hit.start()].endswith(
                 ('"position":', '"step_id":')
             ):
                 continue

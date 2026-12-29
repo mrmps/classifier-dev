@@ -225,6 +225,18 @@ def run(client):
     raw = json.dumps(trace, ensure_ascii=False, separators=(",", ":"))
     assert ref["source"] == "trace" and raw[ref["start"]:ref["end"]] == ref["text"]
     assert "selected cobalt" in ref["text"] and "decoy" not in ref["text"]
+    # Flattened previews can repeat or contradict the structured tool call.
+    record = {
+        "position": 409,
+        "role": "assistant",
+        "content": "cobalt " + "ignored " * 120,
+        "contentBlocks": [{"type": "tool_use", "toolName": "cobalt"}],
+    }
+    for item in (record, dict(reversed(list(record.items())))):
+        hit = send([item], questions={"color": checks["color"]})
+        quote = hit["answers"]["color"]["evidence"][0]
+        assert '"toolName":"cobalt"' in quote["text"]
+        assert quote["match"] == "literal"
     doc = {**file(b"selected cobalt", "text/plain"), "id": "report", "name": "log.txt"}
     answer = send("cobalt decoy", [doc], questions={"value": lookup("What color is in log.txt?")})
     assert answer["answers"]["value"]["evidence"][0]["source"] == "report"
