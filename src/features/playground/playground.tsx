@@ -7,7 +7,7 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { AppSnapshot } from "@/server/contracts";
 import { CLASSIFIERS, DEFAULT_MODEL } from "@/lib/models";
-import { CLASSIFIER_LONG_PRICE_USD, LIQUID_MODEL, MEDIA_MODEL } from "@/lib/classification-pricing";
+import { INPUT_PRICE_PER_MILLION, LIQUID_MODEL, MEDIA_MODEL } from "@/lib/classification-pricing";
 import { runPlayground } from "./playground.functions";
 
 const examples = {
@@ -314,7 +314,7 @@ export default function Playground({ snapshot, onRun }: { snapshot: AppSnapshot;
           {allowed && !keyId && <Link className="text-sm underline" to="/app/keys">Create an API key</Link>}
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" disabled={busy || !allowed || !keyId}>{busy ? "Running…" : "Run request"}</Button>
-            <span className="text-xs text-muted-foreground">{trace ? `$${CLASSIFIER_LONG_PRICE_USD} per successful trace request.` : "Standard API pricing applies."}</span>
+            <span className="text-xs text-muted-foreground">{trace ? `$${INPUT_PRICE_PER_MILLION} per million selected trace input tokens.` : "Standard API pricing applies."}</span>
           </div>
         </form>
         <section aria-label="Result" className="flex min-h-56 min-w-0 flex-col gap-4 rounded-xl border border-border p-5">

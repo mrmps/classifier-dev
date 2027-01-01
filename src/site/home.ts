@@ -12,7 +12,7 @@ import { AGENT_PROMPT, JSON_LD, WEBMCP_SCRIPT } from "../home";
 import { esc } from "../ui";
 import { BILLING_PLANS, TOP_UP_MAX_CENTS, TOP_UP_MIN_CENTS, creditsToDollars } from "../lib/billing";
 import { LONG_REQUEST_BYTES } from "../classifier-long";
-import { GEMINI_RETAIL, LIQUID_RETAIL, CLASSIFICATION_PRICING, CLASSIFIER_LONG_PRICE_USD, CLASSIFIER_LONG_MAX_QUESTIONS, LONG_CONTEXT_PRICING } from "../lib/classification-pricing";
+import { GEMINI_RETAIL, LIQUID_RETAIL, CLASSIFICATION_PRICING, INPUT_PRICE_PER_MILLION, CLASSIFIER_LONG_MAX_QUESTIONS, LONG_CONTEXT_PRICING } from "../lib/classification-pricing";
 import { SCRAPE_NANODOLLARS } from "../scrape";
 import { LONG_CONTEXT_JOB_MAX_TOKENS } from "../long-context";
 import { ESCALATE_BELOW, MAX_INPUTS, TIERS } from "../index";
@@ -46,7 +46,7 @@ export function siteValues(): Record<string, string> {
     "rate.input": perMillion(CLASSIFICATION_PRICING.inputNanodollars),
     "rate.smart": perThousand(CLASSIFICATION_PRICING.escalationNanodollars),
     "rate.long": perMillion(LONG_CONTEXT_PRICING.inputNanodollars),
-    "rate.classifier-long": usd(CLASSIFIER_LONG_PRICE_USD, 3),
+    "rate.classifier-long": usd(INPUT_PRICE_PER_MILLION, 3),
     "classifier-long.questions": count(CLASSIFIER_LONG_MAX_QUESTIONS),
     "classifier-long.mib": count(LONG_REQUEST_BYTES / 1024 ** 2),
     "rate.web": perThousand(SCRAPE_NANODOLLARS),

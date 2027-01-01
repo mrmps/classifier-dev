@@ -1,8 +1,7 @@
 import {
-  INPUT_PRICE_PER_MILLION,
   LONG_CONTEXT_PRICING,
   ESCALATION_PRICE_PER_THOUSAND,
-  CLASSIFIER_LONG_PRICE_USD,
+  INPUT_PRICE_PER_MILLION,
   LIQUID_RETAIL,
   GEMINI_RETAIL,
   MEDIA_MODEL,
@@ -27,9 +26,9 @@ export const CLASSIFIERS = [
     description: "Classify text, files and documents or ask questions about an agent trace.",
     inputs: [...text, ...media, "document", "trace"],
     pricing:
-      "Pay by input type. Documents use original tokens. Traces have a flat fee per successful request.",
+      "Pay by input type. Documents use original tokens. Traces use the selected input tokens, including questions.",
     rates_usd: {
-      trace_per_request: CLASSIFIER_LONG_PRICE_USD,
+      trace_per_million_input_tokens: INPUT_PRICE_PER_MILLION,
       document_per_million_tokens: LONG_CONTEXT_PRICING.inputNanodollars / 1000,
     },
     limits: "Up to 10M document tokens or 16 MiB and 10 questions per trace",
@@ -83,8 +82,8 @@ export const CLASSIFIERS = [
     description:
       "Answer questions over long text or structured state with source evidence.",
     inputs: ["text", "json"],
-    rates_usd: { per_request: CLASSIFIER_LONG_PRICE_USD },
-    pricing: `$${CLASSIFIER_LONG_PRICE_USD} per successful typed request`,
+    rates_usd: { input_per_million_tokens: INPUT_PRICE_PER_MILLION },
+    pricing: `$${INPUT_PRICE_PER_MILLION} per million selected input tokens`,
     limits: "16 MiB JSON on System One, up to 10 questions",
     access: "Funded workspace",
     providers: [],

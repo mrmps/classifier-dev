@@ -20,6 +20,7 @@ const db = postgresDatabase(queries => pg.transaction(async tx => {
   }
   return results;
 }));
+let totalNano = 0;
 const evidence: unknown[] = [];
 const model = "classifier-long";
 const analytics: number[][] = [];
@@ -48,7 +49,7 @@ const fixture = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request)
   else assert.equal(body.state, names.length === 1 ? unicodeState : state);
   if (names.length === 3) assert.deepEqual(body.questions, questions);
   const reply = names.length === 3 ? answers : Object.fromEntries(names.map(name => [name, answers.arrived]));
-  return Response.json({ model, answers: reply, usage: { input_tokens: malformed ? -1 : 1100, output_tokens: 20 } });
+  return Response.json({ model, answers: reply, usage: { input_tokens: malformed ? -1 : 1000 + calls * 50, output_tokens: 20 } });
 } });
 const pending: Promise<unknown>[] = [];
 const ctx = { waitUntil(p: Promise<unknown>) { pending.push(p); } } as ExecutionContext;
@@ -76,12 +77,15 @@ try {
     if (response.ok) {
       assert.equal(response.headers.get("x-classifier-data-sharing"), "off");
       const { usage } = await response.clone().json() as { usage: { input_tokens: number } };
-      assert.equal(response.headers.get("x-usage-cost-usd"), "0.001000000");
-      assert.equal(response.headers.get("x-billed-input-tokens"), "0");
-      assert.deepEqual(row, { status: "completed", nano: "1000000", tokens: usage.input_tokens,
-        credits: 100, reserved_credits: 100, rate_version: "2026-12-26-classifier-long-v1" });
+      const nano = usage.input_tokens * 42;
+      const credits = Math.ceil((totalNano + nano) / 10000) - Math.ceil(totalNano / 10000);
+      totalNano += nano;
+      assert.equal(response.headers.get("x-usage-cost-usd"), (nano / 1e9).toFixed(9));
+      assert.equal(response.headers.get("x-billed-input-tokens"), String(usage.input_tokens));
+      assert.deepEqual(row, { status: "completed", nano: String(nano), tokens: usage.input_tokens,
+        credits, reserved_credits: 276, rate_version: "2026-09-22-input-escalation-v1" });
       const event = analytics.at(-1)!;
-      assert.equal(event[6], 0.001);
+      assert.equal(event[6], nano / 1e9);
       assert.ok(Math.abs(event[5] - usage.input_tokens * 42e-9) < 1.1e-9);
       evidence.push({ providerUsd: event[5], retailUsd: event[6] });
     } else if (row) assert.equal(row.status, "refunded");
@@ -154,7 +158,7 @@ try {
   malformed = true;
   assert.equal(await send({ state, model, questions }), 502);
   assert.equal(calls, 6);
-  assert.deepEqual(await db.prepare("SELECT balance::integer, paid_balance::integer FROM app_accounts WHERE id='local-demo'").first(), { balance: 100, paid_balance: 100 });
+  assert.deepEqual(await db.prepare("SELECT balance::integer, paid_balance::integer FROM app_accounts WHERE id='local-demo'").first(), { balance: 575, paid_balance: 575 });
   if (process.env.CLASSIFIER_LONG_URL && process.env.CLASSIFIER_LONG_KEY) {
     delete env.CLASSIFIER_LONG_BACKEND;
     env.CLASSIFIER_LONG_URL = process.env.CLASSIFIER_LONG_URL;
@@ -162,7 +166,7 @@ try {
     const real = await client.systemOne({ model, state, questions });
     assert.equal(real.model, model);
     for (const [k, a] of Object.entries(real.answers)) assert.equal(a.type, questions[k as keyof typeof questions].type);
-    await db.prepare("UPDATE app_accounts SET balance=100,paid_balance=100 WHERE id='local-demo'").run();
+    await db.prepare("UPDATE app_accounts SET balance=600,paid_balance=600 WHERE id='local-demo'").run();
     const batch = await client.systemOne({ model, state: [{ role: "user", content: "Shipment delivered." }], questions: many(10) });
     assert.equal(Object.keys(batch.answers).length, 10);
     evidence.push({ live: true, usage: real.usage, batchUsage: batch.usage });

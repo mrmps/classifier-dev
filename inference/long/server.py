@@ -4,13 +4,13 @@ Set TYPESAFE_API_KEY and a private CLASSIFIER_LONG_KEY. Configure the Worker wit
 the same service key and CLASSIFIER_LONG_URL pointing to HTTPS /v1/systemone.
 Each process loads one embedding table and serves LONG_CONCURRENCY requests.
 """
-import hmac, json, os, time
+import hmac, json, os, re, time
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, HTTPException
 from starlette.concurrency import run_in_threadpool
 from starlette.responses import JSONResponse
 import requests, tiktoken
-from selector import select, weights, rubric
+from selector import conversation, select, weights, rubric
 from threading import BoundedSemaphore
 
 MAX_BYTES = 16 * 1024 * 1024
@@ -87,21 +87,34 @@ def validate(body):
             fail(400, "invalid_question")
     if not isinstance(s, (str, dict, list)) or not s:
         fail(400, "invalid_state")
-    if not isinstance(s, str):
-        s = json.dumps(s, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
     return s, qs
 
 
-def answer(text, qs):
+def answer(text, qs, serialized):
     deadline = time.monotonic() + 22
-    packed, options = select(text, qs)
+    selected = conversation(text, qs)
+    if selected is None:
+        packed, options = select(serialized, qs)
+    else:
+        packed, options = selected
     ask = {}
     for i, (q, opt) in enumerate(zip(qs.values(), options)):
-        ask[f"q{i}"] = q
+        instructions = q["instructions"]
+        if selected and re.search(r"\b(patch|code changes|implementation|bug fix)\b", instructions, re.I):
+            instructions += (
+                " Review the submitted diff carefully for incomplete fixes, regressions,"
+                " edge cases and missing changes. Require concrete evidence that the"
+                " implementation satisfies the request."
+            )
+        ask[f"q{i}"] = {**q, "instructions": instructions}
+        evidence_prompt = (
+            "Which zero-based message index best supports the decision? "
+            if selected else
+            "Which passage best supports a decision on the following question? Select none if unsupported. "
+        )
         ask[f"e{i}"] = dict(
             type="choice",
-            instructions="Which passage best supports a decision on the following question? Select none if unsupported. "
-            + q["instructions"],
+            instructions=evidence_prompt + q["instructions"],
             criteria={**{k: None for k in opt}, "none": "No support"},
         )
     payload = dict(model="jev-1.16.0", state=packed, questions=ask)
@@ -172,11 +185,14 @@ async def run(request: Request):
             raw.extend(chunk)
         try:
             text, qs = validate(json.loads(raw))
-            text.encode("utf8")
+            serialized = text if isinstance(text, str) else json.dumps(
+                text, separators=(",", ":"), ensure_ascii=False, allow_nan=False
+            )
+            serialized.encode("utf8")
         except (ValueError, RecursionError):
             fail(400, "invalid_request")
         try:
-            return await run_in_threadpool(answer, text, qs)
+            return await run_in_threadpool(answer, text, qs, serialized)
         except (requests.RequestException, KeyError, ValueError, TypeError, IndexError):
             fail(502, "decision_unavailable")
     finally:

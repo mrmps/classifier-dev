@@ -377,7 +377,7 @@ For the official TypeSafe SDK, use the classifier_agent_ key as its apiKey and
 set baseURL/base_url to https://classifier.dev. POST /v1/systemone uses the
 workspace quota and charges for input tokens by default. For an agent session send trace and questions to
 classifier-auto over HTTP with a funded workspace key. A successful trace
-request costs $0.001. See https://classifier.dev/developers#trace-classification for limits and examples.
+request costs $0.042 per million selected input tokens. See https://classifier.dev/developers#trace-classification for limits and examples.
 
 GET /v1/models remains public and free. Never use a real TypeSafe API key with
 classifier.dev: caller credentials are not forwarded to TypeSafe.

@@ -10,7 +10,7 @@ import { SCRAPE_PRICE } from "./scrape";
  * canonical document and nothing can drift between the three.
  */
 
-import { GEMINI_RETAIL, LIQUID_RETAIL, CLASSIFIER_LONG_MAX_QUESTIONS, CLASSIFIER_LONG_PRICE_USD } from "./lib/classification-pricing";
+import { GEMINI_RETAIL, LIQUID_RETAIL, CLASSIFIER_LONG_MAX_QUESTIONS } from "./lib/classification-pricing";
 import { MODEL_GUIDE, MEDIA_DIRECTORY, CLASSIFIER_LONG_DOC, SPENDING_LIMITS, URL_CLASSIFICATION } from "./docs";
 import { SITE, SITE_UPDATED } from "./wellknown";
 import { codeLang } from "./ui";
@@ -539,7 +539,7 @@ KEYS AND LIMITS
   Standard text                 $${INPUT_PRICE_PER_MILLION.toFixed(3)} per million input tokens
   Smart review                  Add $${ESCALATION_PRICE_PER_THOUSAND.toFixed(2)} per 1,000 escalations
   Long document                 $${(LONG_CONTEXT_PRICING.inputNanodollars / 1000).toFixed(3)} per million original tokens
-  Agent trace with questions    $${CLASSIFIER_LONG_PRICE_USD} per successful request
+  Agent trace with questions    $${INPUT_PRICE_PER_MILLION} per million selected input tokens
   Media                         $${LIQUID_RETAIL.toFixed(6)} for Liquid and $${GEMINI_RETAIL.toFixed(6)} for Gemini per million input tokens
   Trace with attachments        Sum of successful text and media calls
   Public URL                    $${SCRAPE_PRICE} per billed scrape plus classification
@@ -552,7 +552,7 @@ KEYS AND LIMITS
   For workspace System One requests, keep \`x-request-id\` for support.
   \`x-billing-status\` can be pending, settled, refunded or review. Check
   \`x-usage-cost-usd\` and \`x-billed-input-tokens\` on success. Classifier
-  Long reports zero billed tokens because it has a flat request price.
+  Long bills selected input tokens, including questions.
 
 
 ${SPENDING_LIMITS}
@@ -751,7 +751,7 @@ you want usage credits, named API keys, shared billing and usage by connection.
 Every plan includes Fast classification through REST, MCP and the CLI.
 Smart requires paid workspace balance or an active paid subscription.
 
-Trace classification costs $${CLASSIFIER_LONG_PRICE_USD} per successful request for up to
+Trace classification costs $${INPUT_PRICE_PER_MILLION} per million selected input tokens for up to
 ${CLASSIFIER_LONG_MAX_QUESTIONS} questions on one session. Requires a funded workspace.
 See https://classifier.dev/developers#trace-classification for the trace example.
 

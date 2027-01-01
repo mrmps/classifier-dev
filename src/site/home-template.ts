@@ -573,7 +573,7 @@ print(res.json()["results"])</pre>
         <span class="side-ico"><svg class="i" aria-hidden="true"><use href="#i-file-json"/></svg></span>
         <h3 class="cell__title">Agent traces</h3>
         <p class="cell__body">Ask up to <data value="classifier-long.questions">10</data> questions about one session. Send messages and tool results in order to see what the agent did, whether it finished and which excerpts support the answer.</p>
-        <p class="cell__body"><data value="rate.classifier-long">$0.001</data> per successful request, up to <data value="classifier-long.mib">16</data> MiB of JSON. Use a workspace key with a paid plan or top-up.</p>
+        <p class="cell__body"><data value="rate.classifier-long">$0.042</data> per million selected input tokens, up to <data value="classifier-long.mib">16</data> MiB of JSON. Use a workspace key with a paid plan or top-up.</p>
         <a class="btn btn--sm btn--tint" href="/developers#trace-classification"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Agent trace docs<svg class="i i-go" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
       </div>
       <div class="api__main">

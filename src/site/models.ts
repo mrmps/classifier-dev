@@ -1,5 +1,5 @@
 import { CLASSIFIERS, DEFAULT_MODEL } from "../lib/models";
-import { CLASSIFIER_LONG_PRICE_USD, GEMINI_RETAIL, INPUT_PRICE_PER_MILLION, LIQUID_RETAIL, LONG_CONTEXT_PRICING } from "../lib/classification-pricing";
+import { GEMINI_RETAIL, INPUT_PRICE_PER_MILLION, LIQUID_RETAIL, LONG_CONTEXT_PRICING } from "../lib/classification-pricing";
 import { esc } from "../ui";
 import { COPY } from "./doc";
 import { sitePage } from "./shell";
@@ -27,7 +27,7 @@ const examples = [
   {
     id: "trace", title: "Agent traces", guide: "trace-classification",
     description: "Keep the conversation and tool results in order. Ask about the whole session and inspect supporting excerpts when available.",
-    pricing: `$${CLASSIFIER_LONG_PRICE_USD} per successful request for up to 10 questions and 16 MiB of JSON.`,
+    pricing: `$${INPUT_PRICE_PER_MILLION} per million selected input tokens for up to 10 questions and 16 MiB of JSON.`,
     body: { trace: [{ role: "user", content: "Run the tests." }, { role: "tool", content: "12 passed." }],
       questions: { verified: { type: "noul", instructions: "Did the tests pass?" } } },
   },

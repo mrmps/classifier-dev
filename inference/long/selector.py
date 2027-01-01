@@ -60,8 +60,7 @@ def select(text, questions):
     freq = Counter()
     matches = []
     vec = []
-    for j in range(0, len(text), 480):
-        start = max(j - 80, 0)
+    for start in range(0, len(text), 640):
         chunk = text[start : start + 640]
         if not chunk.strip() or chunk in seen:
             continue
@@ -86,7 +85,7 @@ def select(text, questions):
         ranks.append(np.argsort(-scores, kind="stable"))
     enc = tiktoken.get_encoding("cl100k_base")
     selected = {}
-    budget = 13500
+    budget = 8000
     for row in zip(*ranks):
         for k in row:
             if k in selected:
@@ -108,3 +107,66 @@ def select(text, questions):
         top = [k for k in rank if k in selected][:12]
         options.append({ids[k]: (starts[k], selected[k]) for k in top})
     return state, options
+
+
+def conversation(messages, questions):
+    """Keep short actions in order and cite exact spans of the original JSON."""
+    if not isinstance(messages, list) or not 2 <= len(messages) <= 128:
+        return None
+    if not all(
+        isinstance(m, dict) and m.keys() == {"role", "content"}
+        and isinstance(m["role"], str) and isinstance(m["content"], str)
+        for m in messages
+    ):
+        return None
+
+    if not all(re.search(
+        r"\b(outcome|complete[d]?|finish(ed)?|succeed(ed)?|success(ful)?|resolve[ds]?|fail(ed|ure)?)\b",
+        q["instructions"], re.I,
+    ) for q in questions.values()):
+        return None
+
+    packed = []
+    spans = {}
+    offset = 1
+    for i, message in enumerate(messages):
+        role = message["role"]
+        content = message["content"]
+        limit = {"user": 2000, "assistant": 640, "tool": 160}.get(role, 640)
+        if i == len(messages) - 1:
+            limit = 3500
+        if len(content) > limit:
+            if role == "assistant":
+                content = content[-limit:]
+            elif role == "tool":
+                head = limit // 3
+                content = content[:head] + " … " + content[-(limit - head):]
+            else:
+                content = content[:limit]
+        packed.append({"role": role, "content": content})
+        original = json.dumps(message, ensure_ascii=False, separators=(",", ":"))
+        # Cite only visible source characters, never the omitted middle of a tool result.
+        excerpt = content
+        if role == "tool" and len(message["content"]) > limit:
+            excerpt = content.split(" … ", 1)[0]
+        encoded = json.dumps(excerpt, ensure_ascii=False)[1:-1]
+        start = original.index('"content":"') + len('"content":"')
+        if role == "assistant" and len(message["content"]) > limit:
+            start = len(original) - 2 - len(encoded)
+        if encoded:
+            spans[str(i)] = (offset + start, encoded)
+        offset += len(original) + 1
+
+    wire = json.dumps(packed, ensure_ascii=False, separators=(",", ":"))
+    if len(tiktoken.get_encoding("cl100k_base").encode_ordinary(wire)) > 8000:
+        return None
+    if not spans:
+        return None
+    options = []
+    for question in questions.values():
+        query = terms(rubric(question))
+        ranked = sorted(map(int, spans), key=lambda i: (
+            len(query & terms(packed[i]["content"])), i
+        ), reverse=True)
+        options.append({str(i): spans[str(i)] for i in sorted(ranked[:12])})
+    return packed, options

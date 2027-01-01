@@ -264,7 +264,7 @@ def prepare(body, cancelled=None):
         cursor = 0
         tail = b""
         for i in range(0, len(ids), 7200):
-            # Carry split UTF-8 codepoints into the following overlapping window.
+            # Carry split UTF-8 codepoints into the following window.
             block = encoding.decode_bytes(ids[i : i + 7200])
             block = tail + block
             try:
@@ -272,13 +272,10 @@ def prepare(body, cancelled=None):
             except UnicodeDecodeError as err:
                 decoded = block[: err.start].decode()
             tail = block[len(decoded.encode()) :]
-            left = max(0, cursor - 320)
             if decoded.strip():
-                # Bound character count too. Classifier Long uses 480-character
-                # strides and at most 96 passages, even for low-entropy text.
                 for j in range(0, len(decoded), 40000):
-                    offset = left if not j else cursor + j - 320
-                    fragment = text[offset : cursor + j] + decoded[j : j + 40000]
+                    offset = cursor + j
+                    fragment = decoded[j : j + 40000]
                     if fragment.strip():
                         windows.append((source, part, offset, fragment))
             cursor += len(decoded)

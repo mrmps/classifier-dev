@@ -37,12 +37,7 @@ export const CLASSIFICATION_PRICING = {
 export const INPUT_PRICE_PER_MILLION = CLASSIFICATION_PRICING.inputNanodollars / 1000;
 export const ESCALATION_PRICE_PER_THOUSAND = CLASSIFICATION_PRICING.escalationNanodollars / 1e6;
 
-export const CLASSIFIER_LONG_PRICE_USD = 0.001;
 export const CLASSIFIER_LONG_MAX_QUESTIONS = 10;
-export const CLASSIFIER_LONG_CHARGE = {
-  version: "2026-12-26-classifier-long-v1",
-  nanodollars: BigInt(CLASSIFIER_LONG_PRICE_USD * 1e9),
-} as const;
 
 export const LONG_CONTEXT_PRICING = {
   version: "2026-09-23-original-context-v1",

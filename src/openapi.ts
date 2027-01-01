@@ -1,5 +1,5 @@
 import { CLASSIFIERS, DEFAULT_MODEL } from "./lib/models";
-import { CLASSIFIER_LONG_MAX_QUESTIONS, CLASSIFIER_LONG_PRICE_USD } from "./lib/classification-pricing";
+import { CLASSIFIER_LONG_MAX_QUESTIONS, INPUT_PRICE_PER_MILLION } from "./lib/classification-pricing";
 import { SHARING_SCHEMA, SHARING_DESCRIPTION } from "./training-data";
 import { SPENDING_ERROR_CODES } from "./spending/policy";
 import { DIMENSIONS_SCHEMA } from "./dimensions";
@@ -72,7 +72,7 @@ const TYPESAFE_REQUEST_ID_HEADER = {
 };
 const ACCOUNT_BILLING_HEADERS = {
   "x-request-id": { schema: { type: "string" }, description: "Workspace usage request ID. Present when a classifier_agent_ key is used." },
-  "x-billed-input-tokens": { schema: { type: "integer", minimum: 0 }, description: "Successful base-classifier input tokens billed at the published rate; excludes Smart and fallback provider tokens. Zero for flat-rate classifier-long." },
+  "x-billed-input-tokens": { schema: { type: "integer", minimum: 0 }, description: "Successful base-classifier input tokens billed at the published rate; excludes Smart and fallback provider tokens." },
   "x-smart-escalations": { schema: { type: "integer", minimum: 0 }, description: "Successful Smart reviews billed at the flat escalation price." },
   "x-usage-cost-usd": { schema: { type: "string" }, description: "Customer charge in USD before credit rounding. Settlement may still be pending." },
   "x-billing-status": { schema: { type: "string", enum: ["pending", "settled", "refunded", "review"] }, description: "Workspace charge result. Present when a classifier_agent_ key is used." },
@@ -720,7 +720,7 @@ export const OPENAPI = {
         description:
           "Wire-compatible with TypeSafe's POST /v1/systemone. The official JavaScript and Python SDKs work unchanged when their base URL is https://classifier.dev. " +
           "Use any non-empty placeholder API key for anonymous Fast text classification, or a classifier_agent_ workspace key to use workspace quota, credits and usage history. Free workspaces have the public ceilings; Pro raises them 10x and Scale 100x. " +
-          `Send trace instead of state with classifier-auto and a funded workspace for 1 to ${CLASSIFIER_LONG_MAX_QUESTIONS} questions about one agent session, up to 16 MiB of JSON. Each successful request costs $${CLASSIFIER_LONG_PRICE_USD}. See https://classifier.dev/developers#trace-classification. ` +
+          `Send trace instead of state with classifier-auto and a funded workspace for 1 to ${CLASSIFIER_LONG_MAX_QUESTIONS} questions about one agent session, up to 16 MiB of JSON. Trace requests cost $${INPUT_PRICE_PER_MILLION} per million selected input tokens. See https://classifier.dev/developers#trace-classification. ` +
           "classifier.dev never forwards caller credentials to TypeSafe. Choice, Noul, Score, structured state, model aliases, usage, validation errors and request IDs retain TypeSafe's shapes. Quota is counted by named questions, not requests. Omit model for automatic media routing or pin gemini-decision-2. Media requests are excluded from training. TypeSafe reference: https://docs.typesafe.ai/.",
         tags: ["classify"],
         security: [{ accountKey: [] }, {}],

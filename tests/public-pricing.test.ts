@@ -81,7 +81,7 @@ test("pricing renders workspace plans and Pro rate limits", () => {
   expect(html).toContain('value="plan.pro.included">$20</data>');
   expect(html).toContain('value="rate.input">$0.042</data>');
   expect(html).toContain('value="rate.smart">$2</data>');
-  expect(html).toContain('value="rate.classifier-long">$0.001</data>');
+  expect(html).toContain('value="rate.classifier-long">$0.042</data>');
   expect(html).toContain('href="/docs#classifier-long"');
   expect(html).toContain('<td class="n">Paid only</td>');
   expect(html).toContain('href="/auth/sign-up?returnTo=/app/plans"');

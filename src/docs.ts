@@ -4,7 +4,7 @@ import { SCRAPE_PRICE } from "./scrape";
 import { traceIntro } from "./trace-benchmark";
 import { vsJevText } from "./vsjev";
 import { roadmapDoc } from "./newsletter";
-import { GEMINI_RETAIL, LIQUID_RETAIL, CLASSIFIER_LONG_MAX_QUESTIONS, CLASSIFIER_LONG_PRICE_USD, INPUT_PRICE_PER_MILLION, LONG_CONTEXT_PRICING } from "./lib/classification-pricing";
+import { GEMINI_RETAIL, LIQUID_RETAIL, CLASSIFIER_LONG_MAX_QUESTIONS, INPUT_PRICE_PER_MILLION, LONG_CONTEXT_PRICING } from "./lib/classification-pricing";
 import { LONG_CONTEXT_JOB_MAX_TOKENS } from "./long-context";
 
 export const SPENDING_LIMITS = `SPENDING LIMITS
@@ -106,7 +106,7 @@ export const CLASSIFIER_LONG_DOC = `TRACE CLASSIFICATION
   Send an ordered array of messages in \`trace\` and named \`questions\` to
   POST /v1/systemone. Ask what the agent did, whether it finished and
   which tool output supports the answer. Omit model to use classifier-auto.
-  A funded workspace pays $${CLASSIFIER_LONG_PRICE_USD} per successful session for up to
+  A funded workspace pays $${INPUT_PRICE_PER_MILLION} per million selected input tokens for up to
   ${CLASSIFIER_LONG_MAX_QUESTIONS} questions in one request. The entire JSON body can be 16 MiB.
   Get a key at https://classifier.dev/app/keys.
 
@@ -160,14 +160,14 @@ export const CLASSIFIER_LONG_DOC = `TRACE CLASSIFICATION
   to TypeSafe. Classifier.dev never saves these requests for training, even
   with share_data enabled. Usage and billing metadata are recorded.
   usage.input_tokens counts packed input, including evidence questions.
-  x-billed-input-tokens is zero because the price is per request. The
+  x-billed-input-tokens reports that same count. The
   x-usage-cost-usd header reports the charge.
 
 TRACES WITH FILES
 
   Use POST /v1/traces only when the session includes separate files or
   images. This path bills each processing step. For messages and tool
-  output alone, use trace on /v1/systemone for one flat charge.
+  output alone, use trace on /v1/systemone.
 
   Set CLASSIFIER_API_KEY to a key from https://classifier.dev/app/keys.
   Use a workspace with a paid balance or active subscription. This example
@@ -254,8 +254,8 @@ TRACE LIMITS AND COST
     Media          Up to 256 parts and 100 MB of media data URLs
     Preparation    120 seconds before HTTP 408
 
-  Each successful text window or call to combine answers costs $${CLASSIFIER_LONG_PRICE_USD}.
-  The example costs $${(3 * CLASSIFIER_LONG_PRICE_USD).toFixed(3)} for three calls. Gemini Decision 2 media calls
+  Text windows and aggregation calls cost $${INPUT_PRICE_PER_MILLION} per million selected
+  input tokens, including questions. Gemini Decision 2 media calls
   cost $${GEMINI_RETAIL.toFixed(6)} per million input tokens. \`usage.calls\` counts successful
   calls across models. A later error leaves earlier charges in place.
   Back off on HTTP 429 and allow for repeat charges before retrying.
@@ -265,7 +265,7 @@ CLASSIFIER LONG
 
   For advanced use, pin classifier-long with state and questions on
   POST /v1/systemone to request excerpts from text or structured JSON.
-  This uses the same question types, 16 MiB limit and flat fee as traces.
+  This uses the same question types, 16 MiB limit and token rate as traces.
   For ordinary document labels use /v1/classify with classifier-auto.
   The TypeSafe SDK accepts state. Use classifier.dev clients for trace.
 
@@ -371,7 +371,7 @@ TYPESAFE SDK COMPATIBILITY
       A workspace key from https://classifier.dev/app/keys. Requests use the
       workspace's shared quota and credit balance. Free workspaces keep the
       same ceilings. Pro workspaces get 10x limits and Scale 100x. Charges
-      use returned token usage except for flat-rate classifier-long.
+      use returned token usage.
 
   Do not put a real TypeSafe API key here: classifier.dev never forwards caller
   credentials. GET /v1/models is public and does not spend quota or credits.

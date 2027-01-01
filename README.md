@@ -13,7 +13,7 @@ agents. For paid work, set `CLASSIFY_API_KEY` to a funded workspace key.
 ## Agent traces
 
 Send one ordered conversation, including tool output. Ask up to ten
-questions for $0.001 per successful request (16 MiB JSON maximum).
+questions for $0.042 per million selected input tokens (16 MiB JSON maximum).
 For documents, use `input` and `labels` on `/v1/classify` instead.
 [API guide](https://classifier.dev/developers#trace-classification) ·
 [Benchmarks](https://classifier.dev/benchmark#agent-traces)

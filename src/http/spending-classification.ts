@@ -8,7 +8,7 @@ import worker, { type Env } from "../index";
 import { newMeter } from "../cost";
 import { AppError, hashToken, now, type AppEnv } from "../server/db";
 import { isMediaRequest, usesHostedMedia } from "../media";
-import { MEDIA_CONTEXT, mediaCharge, CLASSIFIER_LONG_CHARGE, classificationCharge, classificationInputTokens, longContextCharge } from "../lib/classification-pricing";
+import { MEDIA_CONTEXT, mediaCharge, classificationCharge, classificationInputTokens, longContextCharge } from "../lib/classification-pricing";
 import { isLongContextRequest, longContextInputTokens, LongContextError, LONG_CONTEXT_MAX_INPUTS, LONG_CONTEXT_MAX_DECISIONS, LONG_CONTEXT_MAX_TOKENS } from "../long-context";
 import { refundTokenReservation, settleTokenReservation } from "../server/token-ledger";
 import { Permit } from "../spending/permit";
@@ -95,7 +95,7 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
     const paidMedia = systemOne && isMediaRequest(body);
     const requiresFunding = smart || longContext || classifierLong || !!scrape || paidMedia;
     const trial = !systemOne && (body.model === "laya" || body.model === "kev" || body.model === "chunklaya");
-    const quotedCharge = media ? mediaCharge(MEDIA_CONTEXT) : classifierLong ? CLASSIFIER_LONG_CHARGE
+    const quotedCharge = media ? mediaCharge(MEDIA_CONTEXT) : classifierLong ? classificationCharge(65536, 0)
       : contextTokens !== undefined ? longContextCharge(contextTokens)
       : classificationCharge(trial ? 0 : 65536 * decisions, smart ? decisions : 0);
     const classificationBound = scrape && longContextCharge(LONG_CONTEXT_MAX_TOKENS).nanodollars > quotedCharge.nanodollars
@@ -180,7 +180,7 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
     const escalations = !response.ok || longContext || new URL(request.url).pathname === "/v1/systemone" ? 0 : payload?.usage?.escalated;
     const inputTokens = contextTokens ?? (trial ? 0 : classificationInputTokens(meter.tokens));
     const inferenceCharge = response.ok && inputTokens !== null && typeof escalations === "number" && Number.isSafeInteger(escalations) && escalations >= 0 && escalations <= decisions
-      ? media ? mediaCharge(inputTokens, meter.tokens[0]?.model) : classifierLong ? CLASSIFIER_LONG_CHARGE
+      ? media ? mediaCharge(inputTokens, meter.tokens[0]?.model)
         : contextTokens !== undefined ? longContextCharge(contextTokens) : classificationCharge(inputTokens, escalations)
       : null;
     const charge = scrape
@@ -218,7 +218,7 @@ export async function spendingClassification(request: Request, env: AppEnv & Par
     const headers = new Headers(response.headers);
     if (systemOne && (classifierLong || media || isImageRequest(body) || isJevomniRequest(body))) headers.append("server-timing", `request_read;dur=${requestReadAt - requestStarted}, account_prepare;dur=${reserveStarted - requestReadAt}, account_reserve;dur=${started - reserveStarted}, account_admit;dur=${admissionMs}, api;dur=${Date.now() - requestStarted}`);
     if (charge) {
-      headers.set("x-billed-input-tokens", classifierLong ? "0" : String(inputTokens));
+      headers.set("x-billed-input-tokens", String(inputTokens));
       headers.set("x-smart-escalations", String(escalations));
       headers.set("x-usage-cost-usd", (Number(charge.nanodollars) / 1e9).toFixed(9));
     }
