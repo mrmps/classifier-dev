@@ -3,37 +3,47 @@
     "label": "SWE-bench Verified",
     "n": 163,
     "source": "https://huggingface.co/datasets/tarsur385/qwen3-30b-a3b-instruct-2507-swebench-verified-mini-swe-agent/tree/58389eb5426db5a3ae6159faa37498072b4735ff",
-    "csv": "/site/data/verified-20261228.csv",
+    "csv": "/site/data/verified-20270101.csv",
     "rows": [
       {
         "name": "Classifier Auto",
-        "correct": 137,
+        "correct": 142,
         "failed": 0,
-        "medianMs": 390.09,
-        "p95Ms": 759.0,
-        "usdPer1000": 1.0,
-        "passed": 35,
-        "failedPatches": 102
+        "medianMs": 304.06,
+        "p95Ms": 403.88,
+        "usdPer1000": 0.15433866,
+        "passed": 37,
+        "failedPatches": 105
       },
       {
         "name": "TypeSafe Jev 1.16",
-        "correct": 141,
+        "correct": 142,
         "failed": 0,
-        "medianMs": 159.39,
-        "p95Ms": 363.66,
+        "medianMs": 140.86,
+        "p95Ms": 259.55,
         "usdPer1000": 0.3527464,
         "passed": 34,
-        "failedPatches": 107
+        "failedPatches": 108
       },
       {
         "name": "Gemini Decision 2",
         "correct": 138,
         "failed": 0,
-        "medianMs": 350.34,
-        "p95Ms": 703.31,
-        "usdPer1000": 0.8856405,
+        "medianMs": 302.43,
+        "p95Ms": 482.7,
+        "usdPer1000": 0.88564049,
         "passed": 20,
         "failedPatches": 118
+      },
+      {
+        "name": "Raven-1",
+        "correct": 90,
+        "failed": 0,
+        "medianMs": 495.23,
+        "p95Ms": 735.78,
+        "usdPer1000": 0.57833488,
+        "passed": 42,
+        "failedPatches": 48
       }
     ]
   },
@@ -122,6 +132,54 @@
         "medianMs": 948,
         "p95Ms": 5567,
         "usdPer1000": 0.12311667
+      }
+    ]
+  },
+  "openhands": {
+    "label": "SWE-rebench · OpenHands",
+    "n": 64,
+    "source": "https://huggingface.co/datasets/nebius/SWE-rebench-openhands-trajectories/tree/35455389ab51bf5e2306bfd436ef72d0f98bf882",
+    "csv": "/site/data/openhands-20270101.csv",
+    "rows": [
+      {
+        "name": "Classifier Auto",
+        "correct": 49,
+        "failed": 0,
+        "medianMs": 537.1,
+        "p95Ms": 753.78,
+        "usdPer1000": 0.36606478,
+        "passed": 45,
+        "failedPatches": 4
+      },
+      {
+        "name": "TypeSafe Jev 1.16",
+        "correct": 1,
+        "failed": 63,
+        "medianMs": 435.62,
+        "p95Ms": 435.62,
+        "usdPer1000": 1.305402,
+        "passed": 1,
+        "failedPatches": 0
+      },
+      {
+        "name": "Gemini Decision 2",
+        "correct": 50,
+        "failed": 0,
+        "medianMs": 650.66,
+        "p95Ms": 806.38,
+        "usdPer1000": 4.21835,
+        "passed": 46,
+        "failedPatches": 4
+      },
+      {
+        "name": "Raven-1",
+        "correct": 49,
+        "failed": 0,
+        "medianMs": 1055.46,
+        "p95Ms": 2845.17,
+        "usdPer1000": 0.63502148,
+        "passed": 49,
+        "failedPatches": 0
       }
     ]
   }

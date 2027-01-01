@@ -61,7 +61,7 @@ function details(s: Study) {
 function codingResults() {
   return `<details id="coding-agents" class="coding-runs previous-study"><summary>Earlier samples from OpenHands and mini-SWE-agent</summary>
     <h3>Did the patch pass independent tests?</h3>
-    <p>The 88 mini-SWE-agent sessions also appear in the 163 above. Failed requests count as misses. Prices cover successful answers.</p>
+    <p>These December 2026 runs used the former flat trace price. The 88 mini-SWE-agent sessions also appear in the 163 above. Failed requests count as misses. Prices cover successful answers.</p>
     ${codingRuns.map(run => `<h4>${run.label}</h4><p>${run.note}</p>
       ${table(codingColumns, codingRows(run), run.label)}
       <div class="study-tools"><a class="inline" href="${run.source}">Dataset</a><a class="inline" download href="${run.csv}">Download CSV</a></div>`).join("")}
@@ -73,7 +73,7 @@ function publicStudy(run: typeof publicRuns[number]) {
   const [headers, ...rows] = publicTable(run);
   const [outcomeHeaders, ...outcomeRows] = traceOutcomes;
   return `<section class="public-study" id="${run.id}">
-    <h3>${run.label} · ${run.n.toLocaleString("en-US")} ${run.id === "verified" ? "sessions" : "examples"}</h3>
+    <h3>${run.label} · ${run.n.toLocaleString("en-US")} ${run.workload === "agent-traces" ? "sessions" : "examples"}</h3>
     <p>${run.description}</p>
     ${table(headers, rows, run.label)}
     ${run.id === "verified" ? `<p class="study-finding">Of the 44 patches that passed and 119 that failed, how many did each service identify correctly?</p>

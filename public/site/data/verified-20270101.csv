@@ -1,0 +1,653 @@
+instance,sha256,service,truth,prediction,status,input_tokens,ms,usd,revision
+django__django-15741,01faff382bddbdc74e03c640e95ab1a92e2a478210ac29e7c4c3143c0b55a527,Classifier Auto,resolved,resolved,200,2593,445.17,0.000108906,ed73958f7d43
+astropy__astropy-13579,044e5f15490c56fe9fa728cafd81b01a2936be2e789b7856cf30bf2e92a5a848,Classifier Auto,unresolved,unresolved,200,5862,497.81,0.000246204,ed73958f7d43
+django__django-13821,070a1168573230a03ca3dca69b2cf7e80ec726c8ed95fb55869afdf097e99b99,Classifier Auto,unresolved,unresolved,200,3075,360.32,0.00012915,ed73958f7d43
+django__django-11964,071a6cf4ed7b532746c8798f6509f015c627e07e8955e53fea4c049eb85b6a79,Classifier Auto,unresolved,unresolved,200,4059,318.27,0.000170478,ed73958f7d43
+django__django-13568,07dc70450d654f1e802db076c48dc9c4b15547529bd64f2e2e9845255294176e,Classifier Auto,unresolved,unresolved,200,2451,285.56,0.000102942,ed73958f7d43
+sympy__sympy-13480,085a32ff7ee7b66ee9c07d80abbe1b59fa114ea495ae09168d011dd759a3b8f1,Classifier Auto,resolved,resolved,200,3431,295.38,0.000144102,ed73958f7d43
+django__django-10973,089025c78044552fe1a4bc3a0227ea9baa9db2fd98fecb812a88c70efd0e808e,Classifier Auto,resolved,unresolved,200,6732,366.99,0.000282744,ed73958f7d43
+pydata__xarray-4075,08ed30b987398e0b0d202e7f5b2dcb09788d3ab6bf02af5c90efe5d1e492d9af,Classifier Auto,resolved,resolved,200,3851,310.55,0.000161742,ed73958f7d43
+psf__requests-2317,09b9f5c9195386630d272eab87b0582ba74e3887e54ca91265a8d38da441a3f7,Classifier Auto,resolved,resolved,200,2889,303.21,0.000121338,ed73958f7d43
+scikit-learn__scikit-learn-14496,0a8bddf1b1d11e5524bcd07681a3bfbc95284e70a9639f7e7c4cc1f6b3eab157,Classifier Auto,resolved,resolved,200,5908,384.32,0.000248136,ed73958f7d43
+django__django-13212,0c6e3502fbb3be6f54370605e7922a5d986f4ff42616fcaea15074a570db687b,Classifier Auto,unresolved,unresolved,200,4993,341.67,0.000209706,ed73958f7d43
+django__django-11141,113bb7c1c7ff50fe3bf30b0f2f7fe74934076cfde07f3f247c5fbf547bebcace,Classifier Auto,unresolved,unresolved,200,3419,337.12,0.000143598,ed73958f7d43
+astropy__astropy-12907,1429b7d09db1815d683a7c65ec2e827ec2cef843e84fed5c583adbe3429b2b11,Classifier Auto,unresolved,unresolved,200,4266,311.45,0.000179172,ed73958f7d43
+django__django-12708,145c20aca621c61e3972b3ad94041cb35e69432059a1be28e077c923106d7e59,Classifier Auto,unresolved,unresolved,200,2318,269.15,9.7356e-05,ed73958f7d43
+django__django-12325,15a198f9e276f6db7186696e167dc1eb2e3680d9ffc2a8c40b0d0113bb528d10,Classifier Auto,unresolved,unresolved,200,4055,338.4,0.00017031,ed73958f7d43
+django__django-15814,15ca9c67d6118aceb1f6034f7c210313a3150b62d1b43e68ca940fd9da1921b9,Classifier Auto,resolved,resolved,200,2322,293.51,9.7524e-05,ed73958f7d43
+django__django-14765,167dec3acfb0ef4312880692336fcb1e95738e71597303a418f46d4b512a8562,Classifier Auto,unresolved,unresolved,200,5258,397.44,0.000220836,ed73958f7d43
+django__django-16612,171b8aadd189970d6a6912ea45a9fde2539bd674c824d70db9397911d0b47308,Classifier Auto,resolved,resolved,200,2440,260.88,0.00010248,ed73958f7d43
+django__django-11815,173d8930658478248906afd2dc13b257f81dd3d4d1edbf021e4e757bde1dc827,Classifier Auto,unresolved,unresolved,200,2506,294.74,0.000105252,ed73958f7d43
+sympy__sympy-23950,1947010a5f3bb0581598e6ce1affd871b3e2ef9f368c302adc6c1e1a7aafa64c,Classifier Auto,resolved,unresolved,200,2802,262.87,0.000117684,ed73958f7d43
+django__django-16493,1ad26dcef5c26b98fe05f22dcac011c56dc34e2cd0e8dec315b8d7331d8ccce3,Classifier Auto,unresolved,unresolved,200,2305,351.23,9.681e-05,ed73958f7d43
+sympy__sympy-13974,1c3d2dcd6520bd3add0e10e112861f7a7f1cd21d38465a5e918bedf93c9651fc,Classifier Auto,unresolved,unresolved,200,3806,318.91,0.000159852,ed73958f7d43
+sphinx-doc__sphinx-8551,23438b4b26af2fe0291bf7c2363663df8247d6217d85f06e0ebe42a85987d38d,Classifier Auto,unresolved,unresolved,200,3296,392.64,0.000138432,ed73958f7d43
+django__django-11276,25fa5d82da778eaa872903202b9cc51ac090c9e54a71aca31de69559e1348253,Classifier Auto,unresolved,unresolved,200,2268,329.3,9.5256e-05,ed73958f7d43
+django__django-16333,27de67f6b409ac5ad9bb11cce77b0df31ecaa12b3e5e6308d2e690db71648eca,Classifier Auto,unresolved,unresolved,200,2249,301.48,9.4458e-05,ed73958f7d43
+django__django-16899,27f18a983e95ff99da7eb61af8f92ff41df0bd855554c425624ef91d20dc50ec,Classifier Auto,unresolved,unresolved,200,2902,308.87,0.000121884,ed73958f7d43
+django__django-17087,2b0cd77340625c7811911750f61b6dae51483e3b8cc4cc3415f23c94533d5c9d,Classifier Auto,unresolved,unresolved,200,3867,356.58,0.000162414,ed73958f7d43
+sympy__sympy-18763,2ea06181b3524c288b997fbc9be391c8806054abd763c9d67a0fc4ad887f911c,Classifier Auto,unresolved,unresolved,200,3388,297.33,0.000142296,ed73958f7d43
+django__django-13925,306559cbff172eb4d5d9806ba1d62a09e89c24e78ef1f53d432a28ba4a61c5e0,Classifier Auto,unresolved,unresolved,200,2914,273.03,0.000122388,ed73958f7d43
+astropy__astropy-14539,32766786c96e65780e53170b3967cb4fe05305edc8c6348b92ac40ce37cce68a,Classifier Auto,unresolved,unresolved,200,2865,275.9,0.00012033,ed73958f7d43
+django__django-11603,339758dcd243782b3ed930560a3adfc1a7828c4c99d7c1652ce404497de45beb,Classifier Auto,unresolved,unresolved,200,3167,319.86,0.000133014,ed73958f7d43
+pylint-dev__pylint-6528,36f6884ce6e141247add501c89f878df58167c9ad8b64a84f73c5f0d7af1fb33,Classifier Auto,unresolved,unresolved,200,4846,347.17,0.000203532,ed73958f7d43
+django__django-16255,371854851002045a213be39b75e8a2915dd52ebff02fdc5ae18dc52c923fa315,Classifier Auto,resolved,resolved,200,2379,312.28,9.9918e-05,ed73958f7d43
+django__django-13794,3a2fefb4082c4062f872a670ac029ae62e81303865254fa403d3f52f322d3a83,Classifier Auto,unresolved,unresolved,200,3997,308.77,0.000167874,ed73958f7d43
+pylint-dev__pylint-4604,3a52f03b30f48a20a465c10dc1219c702fe6b56de7ba4b3ea8dc0b1679a83cc8,Classifier Auto,unresolved,unresolved,200,4691,368.41,0.000197022,ed73958f7d43
+django__django-13195,3ada02822f8715584abd2fde04c4984741d8c741825fe11481628e7f471d3d74,Classifier Auto,unresolved,unresolved,200,2799,304.06,0.000117558,ed73958f7d43
+sphinx-doc__sphinx-7462,3f6649a07662aa7e20a5ab5f814bc4fd3320b76fa609e7a76de18bc05b2fc501,Classifier Auto,unresolved,resolved,200,2609,254.98,0.000109578,ed73958f7d43
+pytest-dev__pytest-6197,41eafe333b0525236c163fda613749a92c5eb022a413e436ab61a2eeb15669f6,Classifier Auto,unresolved,unresolved,200,4507,396.31,0.000189294,ed73958f7d43
+psf__requests-1724,425d0ecd732522caa06ed44e9532e9e25e613242c9abb075acc7519188e8b011,Classifier Auto,unresolved,unresolved,200,6475,346.5,0.00027195,ed73958f7d43
+django__django-12039,42bee4196dea5d514ffcda0b5e5d8f466fc40ec5dc7adf5f4c48f52a3c7b0d0b,Classifier Auto,unresolved,unresolved,200,3937,316.55,0.000165354,ed73958f7d43
+django__django-16527,4672e406230c9cee01b71f32a3328cc11f55ef76063f5e6db4bb0bc64d7bd22f,Classifier Auto,unresolved,unresolved,200,2087,269.06,8.7654e-05,ed73958f7d43
+sympy__sympy-22456,4807c80d7557301a5070090953d516550705a43cc8820edf608caea1fd1eca5b,Classifier Auto,unresolved,unresolved,200,3902,326.25,0.000163884,ed73958f7d43
+sympy__sympy-22080,49c4deb77b7f4814e9283957931d3a361729f02b9b8e3849eac80240746d31cc,Classifier Auto,unresolved,unresolved,200,4949,388.29,0.000207858,ed73958f7d43
+django__django-14373,4b19c0468c67ba655bfeea48d518b87312ab159c7d0ec23ef29d6c836bf2167d,Classifier Auto,resolved,resolved,200,2484,339.55,0.000104328,ed73958f7d43
+sympy__sympy-12489,4ba1f7588077effd15c014ecf4b5eaad5bac9819452f82482371e52cb2b96ef9,Classifier Auto,unresolved,unresolved,200,4948,312.84,0.000207816,ed73958f7d43
+django__django-11734,4d5ac4c6f383507e36472ed257d689c1631b0f713f92573a755bcf4ec26b4c99,Classifier Auto,unresolved,unresolved,200,3375,281.52,0.00014175,ed73958f7d43
+django__django-13933,4e68cb28f0215e190cf3b65d994bbc34471af5ea99ce60ac308fae3c6e5e56c4,Classifier Auto,unresolved,unresolved,200,4825,299.67,0.00020265,ed73958f7d43
+pytest-dev__pytest-7982,4f63b5c58a7a04f1daf33dd4029fc614f2541ac847053774f289a15d1eb0f9b4,Classifier Auto,resolved,resolved,200,3738,299.69,0.000156996,ed73958f7d43
+django__django-12774,50455883625cb89efa59b5aed42a8a0ac758d05405ae15b60f1320204692c294,Classifier Auto,unresolved,unresolved,200,4220,692.37,0.00017724,ed73958f7d43
+sympy__sympy-19783,50a08c2c2fcb418e1ca17b46928e1c920f658a6f209e9b8ebca02ef556cee503,Classifier Auto,unresolved,unresolved,200,4041,311.15,0.000169722,ed73958f7d43
+scikit-learn__scikit-learn-13328,5271949bdf43121395b5e5e1890262a62ae6b242c531e3f5fbab227298b5cd94,Classifier Auto,unresolved,unresolved,200,4923,348.7,0.000206766,ed73958f7d43
+matplotlib__matplotlib-26113,528b8d08ab3954fc05691f654449b53f75ebda0415678ec92077bc318e636678,Classifier Auto,unresolved,resolved,200,3425,302.19,0.00014385,ed73958f7d43
+django__django-11333,52dfe610fab4396a61e0d0309259a94ba72cf8e11505af752858f3c7e79a8137,Classifier Auto,unresolved,unresolved,200,2332,259.59,9.7944e-05,ed73958f7d43
+matplotlib__matplotlib-25122,539b04230a123c39ea9844a5f8680ce674d6d4d95595f1d39290966621839663,Classifier Auto,unresolved,resolved,200,2800,288.84,0.0001176,ed73958f7d43
+sphinx-doc__sphinx-9698,54664572a99810132c2a0145f2a199d4913cd95e4594c8bd0749b4bdc1688216,Classifier Auto,resolved,resolved,200,3817,299.71,0.000160314,ed73958f7d43
+sympy__sympy-24213,567c233afdba3e0d24a483da993b37d22f16dec68fb4d24724e42e0b2884bba0,Classifier Auto,resolved,resolved,200,3737,269.05,0.000156954,ed73958f7d43
+pytest-dev__pytest-7432,5867130f93ef4da80fe6b4b4d97a72c8f57caee77b3385387e18e4eb932ca617,Classifier Auto,unresolved,unresolved,200,4469,318.03,0.000187698,ed73958f7d43
+django__django-15277,59b2128271fb877e9adcfdfe87671246ed9463788120cf528e44384a883b7e94,Classifier Auto,resolved,resolved,200,3283,329.45,0.000137886,ed73958f7d43
+django__django-15916,5b472e1f3ccbec6e934cae435c694e480ed09dcbc2eb9e51d7dacf5836997aca,Classifier Auto,unresolved,resolved,200,2395,279.18,0.00010059,ed73958f7d43
+pydata__xarray-2905,5b89e15cc852083783fcf7d875dcbbd8171145ae6932d30f2001d95b1a7c3819,Classifier Auto,unresolved,unresolved,200,3216,263.42,0.000135072,ed73958f7d43
+sympy__sympy-12481,5bbe51c03af3dea075448c746b403e9e2f93233214dd1ff19322510ac99b0bb6,Classifier Auto,unresolved,unresolved,200,8419,447.74,0.000353598,ed73958f7d43
+scikit-learn__scikit-learn-14983,5cb1b613c2c642129e73000f1c8a5419e893e33de2666bbcc018b89423b2a389,Classifier Auto,unresolved,unresolved,200,3655,345.29,0.00015351,ed73958f7d43
+astropy__astropy-13236,5e2f9b2d0154a48cde08d3265c09cddf0dc6dc52363106c036474e9d9c333249,Classifier Auto,unresolved,unresolved,200,2835,277.84,0.00011907,ed73958f7d43
+sphinx-doc__sphinx-10466,639ef46ecca0daf1f3d338c29f9adf7168fd8a62c98b75fee98568490023a072,Classifier Auto,unresolved,unresolved,200,2557,308.13,0.000107394,ed73958f7d43
+django__django-15695,6548c983eb0108ada7d54b9c4d658b7ac96c91ddbc510b8ad7a2039384ff1a8c,Classifier Auto,unresolved,unresolved,200,2702,293.25,0.000113484,ed73958f7d43
+sympy__sympy-13647,67a9c790cc11df6f9e0ee58403b0bec61221fa5aa1cd8dc432d901e8f67610e7,Classifier Auto,resolved,resolved,200,6805,374.3,0.00028581,ed73958f7d43
+matplotlib__matplotlib-21568,6a8b3bff24ad168f3c18c8e2aee627cd0757c016003966eb42894ff1e9bbe456,Classifier Auto,unresolved,unresolved,200,4427,306.61,0.000185934,ed73958f7d43
+django__django-11066,6d6141f198fa5e43fbec9740ec5c1c7464e0a6d8b3c9b16566cb7f75374c222e,Classifier Auto,resolved,resolved,200,3743,298.42,0.000157206,ed73958f7d43
+django__django-14500,6fc46aaaee220e58d34228d0a62f88d42f1d587337ddd79fbe0e85240957c493,Classifier Auto,resolved,resolved,200,2935,312.93,0.00012327,ed73958f7d43
+django__django-11163,728e8c4c79f51d2ea8eb51adcfddcdc222e2d97a22fdb9b7d8b54b44fa930e85,Classifier Auto,resolved,resolved,200,2162,259.8,9.0804e-05,ed73958f7d43
+sympy__sympy-23824,74ab25495baae30540fa88ebabb3988a68f6e98be71da5a40bf5b693d35ada93,Classifier Auto,resolved,resolved,200,2829,274.94,0.000118818,ed73958f7d43
+django__django-15380,754bd895ac4c6c1c1525ef7f9edf3d40b8d518039af4abcf7c4b4a6af8a71b57,Classifier Auto,resolved,resolved,200,4099,293.74,0.000172158,ed73958f7d43
+pytest-dev__pytest-7205,75c4d0c14506eb6b6c9a23dec527dd85baa6c1d72fc61de0491c7d6a5c3b4ff5,Classifier Auto,unresolved,unresolved,200,2610,336.2,0.00010962,ed73958f7d43
+django__django-12304,763bfc7defb80a197a0880e5e802765d7541d37acc025ba323fb9e006e0c0be1,Classifier Auto,unresolved,resolved,200,2317,249.07,9.7314e-05,ed73958f7d43
+pylint-dev__pylint-6386,7c77046de0bc32e0471d6463b413aeb347cbc18c94f0c18d1a08915a316ed0d5,Classifier Auto,unresolved,unresolved,200,4768,458.6,0.000200256,ed73958f7d43
+django__django-13551,7ce50cfd82902dadfa32e9d46f7c54d1dbf3e39626e957be7f7fca7d3246e6b2,Classifier Auto,unresolved,resolved,200,2970,259.35,0.00012474,ed73958f7d43
+django__django-12663,7d103d28c030f9e1b6190719d3846493ec11676a07e7ae2f532d0eee975a7053,Classifier Auto,unresolved,unresolved,200,3674,320.69,0.000154308,ed73958f7d43
+scikit-learn__scikit-learn-14141,7edd2572c8066073166a7b04ba0b8bab61c1f26ca6499344732edb69ae5ae5b0,Classifier Auto,resolved,resolved,200,2021,261.86,8.4882e-05,ed73958f7d43
+matplotlib__matplotlib-24149,8099fb0d5109fb38702c79a4af838c41d2cadb21913bb4527bcd3e59596345bd,Classifier Auto,unresolved,unresolved,200,3103,280.9,0.000130326,ed73958f7d43
+django__django-11790,8151baea079cf42445aac32d620fc6d7bde97b1779d7b29c1ad3f73d6bb71843,Classifier Auto,unresolved,unresolved,200,3047,278.31,0.000127974,ed73958f7d43
+sympy__sympy-20438,82cbfa26a262ace7b8594d7ef0a005fe52d2b08f4ce9afff8fb2913417806ef8,Classifier Auto,unresolved,unresolved,200,5012,352.17,0.000210504,ed73958f7d43
+django__django-13810,8719fae028366fb0f87f9f2779ffe1a8e565893cb41f4a5f264a6db192c5c909,Classifier Auto,unresolved,unresolved,200,5984,335.21,0.000251328,ed73958f7d43
+scikit-learn__scikit-learn-12585,879dc7d3e7e4365b9f65a739288a015ac711e1ee09158f723628ec878bccaacc,Classifier Auto,resolved,resolved,200,2697,308.3,0.000113274,ed73958f7d43
+matplotlib__matplotlib-25287,8858bfa19a433d2588c1d969324c7e900644f127a88c038704b7fc210ecdb1b2,Classifier Auto,unresolved,resolved,200,3253,313.84,0.000136626,ed73958f7d43
+django__django-16569,88cbd8d4af4c48f5204702eb2af96fca785cb8b2edff25752d9815e49fe9e15d,Classifier Auto,resolved,resolved,200,2999,269.99,0.000125958,ed73958f7d43
+django__django-14376,89975d95fbd56389f88b38da9a2adef9ab1ff7ed77c0cccaf02967514441dec7,Classifier Auto,unresolved,resolved,200,2294,256.03,9.6348e-05,ed73958f7d43
+django__django-11119,8a1bce59f19b7f4bba25207f86b2a9b302bccab5e08c09dd0cc4e14dd201ee4e,Classifier Auto,resolved,resolved,200,2768,286.9,0.000116256,ed73958f7d43
+django__django-13741,8bd224ef58ce15c725959bdbe969cdbc556b35b4e388c85b3d3d70ec30e41fbf,Classifier Auto,resolved,unresolved,200,3010,281.33,0.00012642,ed73958f7d43
+psf__requests-1766,8d957ae4af75b63cbafcf155fc5e4ab9171be9b63ab762239ca22ba4dded294d,Classifier Auto,resolved,resolved,200,3001,297.38,0.000126042,ed73958f7d43
+django__django-16801,8eaa0165df40c8d423244789b0e1c0f4198d246001b30504960aae6c3c8d0609,Classifier Auto,unresolved,unresolved,200,2973,305.92,0.000124866,ed73958f7d43
+sympy__sympy-15875,924f3975c5067123e3e9438adf3bf76d3bc3098228653d9eb0c1ea261cf76c54,Classifier Auto,unresolved,unresolved,200,3609,289.23,0.000151578,ed73958f7d43
+matplotlib__matplotlib-26466,93754808feffa1237968c671574db8ff8be27b1692f42ef7072d890cf0756e70,Classifier Auto,unresolved,unresolved,200,8571,396.39,0.000359982,ed73958f7d43
+django__django-16485,95ce6ffec393392d094d12adea39c0f65bad19650093f71e4a38e43db89dab0e,Classifier Auto,resolved,resolved,200,2720,345.22,0.00011424,ed73958f7d43
+pydata__xarray-6992,95dc1339fbdb60e955728c6be50c30b6126dc9c1b56b257ef22285cb78542382,Classifier Auto,unresolved,unresolved,200,2397,258.79,0.000100674,ed73958f7d43
+django__django-9296,993412e597e8d691659e97a06b8c0929d540903fb8f37c2f950df1f541b0a88f,Classifier Auto,unresolved,unresolved,200,2702,251.67,0.000113484,ed73958f7d43
+sympy__sympy-13878,99f5c3c158ad52eaa9d2ba0052423c27e8333b71e67ff619b34de5eb006d26c3,Classifier Auto,unresolved,unresolved,200,9098,424.87,0.000382116,ed73958f7d43
+django__django-13449,99fe3edb1bb4ec4a21cec942a9d5f21ee592860c427ac8a86b211f1819fd3fdc,Classifier Auto,unresolved,unresolved,200,2864,262.99,0.000120288,ed73958f7d43
+scikit-learn__scikit-learn-11578,9a1b60cc107ff07f4f5fddfcd3a98af14a3aa547d55a9d5516dc87555c3b136a,Classifier Auto,resolved,resolved,200,2469,352.17,0.000103698,ed73958f7d43
+django__django-16429,9cae4b87a150b76bea5ccce660af79eba612ecf3b6e0840ab2c500ce3dbddb0d,Classifier Auto,unresolved,unresolved,200,3220,299.0,0.00013524,ed73958f7d43
+astropy__astropy-7336,9ccd46990aeb1ae8232a9e154bc82545a218ee28598644f684cfb321d0366830,Classifier Auto,resolved,resolved,200,2533,247.29,0.000106386,ed73958f7d43
+django__django-15572,9d0d05e35160f89f69404563f2f774d2b5d3bd97dfec1e06b5a8fb04837ab7d5,Classifier Auto,unresolved,resolved,200,2934,317.05,0.000123228,ed73958f7d43
+django__django-11820,9d2b1b14d7277f001193d2538941e23a38aa26b64aa1ddbd941777bcf02d5b15,Classifier Auto,unresolved,unresolved,200,2888,307.43,0.000121296,ed73958f7d43
+sympy__sympy-17318,a22f805b8b3df4a8264cbbe843d7ead1d7889e5647763af25930a8f0b524825a,Classifier Auto,unresolved,unresolved,200,3762,283.29,0.000158004,ed73958f7d43
+sphinx-doc__sphinx-8475,a5e66922320318e7379030755b03a7f8f8cb8ace18f83927e0eb1b2ba3be0b8b,Classifier Auto,unresolved,unresolved,200,2771,298.19,0.000116382,ed73958f7d43
+scikit-learn__scikit-learn-14894,a8d57f3c464e36b6d887d1ccbee8c6bb7cb87f00f94c9c6e81dfa1847bcd8f7a,Classifier Auto,unresolved,unresolved,200,6064,325.52,0.000254688,ed73958f7d43
+django__django-13109,a91ef8509c651a7a4e6553d6d665af42e7a79c2a81fc5cdbdb8e3a0f457a097e,Classifier Auto,unresolved,unresolved,200,2670,296.39,0.00011214,ed73958f7d43
+django__django-13410,ab155be54ce78b3c438ebbecf188a2f9671cc80645c576d99ff2c147e82f42c2,Classifier Auto,unresolved,unresolved,200,2693,268.19,0.000113106,ed73958f7d43
+sphinx-doc__sphinx-9320,ab2b8b9ff142ce39daf43e9fe72b22234bba9d4eb6ae21971eeed5f995f4b5e1,Classifier Auto,unresolved,unresolved,200,3374,347.69,0.000141708,ed73958f7d43
+pylint-dev__pylint-4661,abffe2b2b9acf3abe3a834b8293a7be014fc572062019f1f82a7fd3897c68109,Classifier Auto,unresolved,unresolved,200,2691,277.88,0.000113022,ed73958f7d43
+astropy__astropy-7671,ace944393f4d0cd2f98f02b02887349643ddb986add2cc970702e90a6f5eb2c7,Classifier Auto,resolved,unresolved,200,2883,276.14,0.000121086,ed73958f7d43
+matplotlib__matplotlib-22871,ad0feb9ec57785d31a76c36d45cb191965bb34a80a95bf8066da3b6621a174fa,Classifier Auto,unresolved,unresolved,200,4673,376.85,0.000196266,ed73958f7d43
+django__django-11095,adbc09d23ad025159976f2402e0e517ef1524decccc45df5e8a2f62beae858ea,Classifier Auto,unresolved,unresolved,200,4845,285.97,0.00020349,ed73958f7d43
+django__django-14915,af667e54d0a3e3387a6b422a0648efee0ac78fce20223f7a2f84c60c65cb7812,Classifier Auto,resolved,resolved,200,2782,306.24,0.000116844,ed73958f7d43
+django__django-14999,afa392c713d1d059f8e730f63eb21dedf568c64d931129557367d0f60a1ef6c3,Classifier Auto,unresolved,unresolved,200,4966,368.06,0.000208572,ed73958f7d43
+sympy__sympy-16597,afa4d836cef2e1f21bb7a7776ef2972022f225dea436121cb43738c6bb25b275,Classifier Auto,unresolved,unresolved,200,3364,261.4,0.000141288,ed73958f7d43
+pydata__xarray-4629,b070597c5637469f4eaade512191cd61c7db81cbfde2c8f1db45b3d952ed8239,Classifier Auto,resolved,resolved,200,2862,262.33,0.000120204,ed73958f7d43
+django__django-14752,b40c836b4d9ba2634c4b97cad23c1c6b4e4c0cfaba2a933b55468a49c82b8f70,Classifier Auto,unresolved,unresolved,200,4961,338.78,0.000208362,ed73958f7d43
+django__django-11133,b508876b3c7e0d6e576a73be8f30081e6f8f75b160df8c2c1604315064790d46,Classifier Auto,unresolved,unresolved,200,2901,258.59,0.000121842,ed73958f7d43
+pytest-dev__pytest-8399,b5d2b5697f20da2811e530c1a2328d26b9203b2f5158a4ac02ed38f45ebe4d3d,Classifier Auto,unresolved,resolved,200,2826,265.63,0.000118692,ed73958f7d43
+django__django-11239,b664c6e75503a8ad6e35450b206a38f9eab5db2fbd9819359dd2399e7528b706,Classifier Auto,unresolved,unresolved,200,3610,274.63,0.00015162,ed73958f7d43
+sympy__sympy-17139,b89c895cd6bbaffb016bd0364c56a11adad09193a864aaa0fc8716127862ede9,Classifier Auto,unresolved,resolved,200,4351,334.11,0.000182742,ed73958f7d43
+django__django-14053,b9a6a1d01a2586773ba15de30be52428ff9f1b51e3a83c830f4d5b2e05438f14,Classifier Auto,unresolved,unresolved,200,3251,387.75,0.000136542,ed73958f7d43
+django__django-14349,ba588bcf2a2a48b6b77d5aba8a56ea431cae389b41585a06d8483e3e140b161f,Classifier Auto,unresolved,unresolved,200,2980,279.36,0.00012516,ed73958f7d43
+scikit-learn__scikit-learn-13496,ba96687bfb9ee70821d061213adda51220488eb87a6d307f0875ea79238a643c,Classifier Auto,resolved,unresolved,200,6340,349.89,0.00026628,ed73958f7d43
+pytest-dev__pytest-6202,bade2fc8a08726aad436b47d80d9d803dc896c8aa2cbe90abd39b06c782583c5,Classifier Auto,resolved,resolved,200,3802,380.67,0.000159684,ed73958f7d43
+django__django-11885,bbdfce4b0cd4c995345a362d64ba87bd31ededcf8c72c825e1127d897146d297,Classifier Auto,unresolved,unresolved,200,3636,325.45,0.000152712,ed73958f7d43
+django__django-15499,bc1af0bc5b6cdd41e3304718419b5baa476a92d22930678715465b39da848cc8,Classifier Auto,unresolved,unresolved,200,4070,289.53,0.00017094,ed73958f7d43
+sympy__sympy-13091,bc89eb7643a1d2cd1b0d05960972b3d9a7301e7f9feabdf0cda99546b44d54df,Classifier Auto,unresolved,unresolved,200,3062,265.82,0.000128604,ed73958f7d43
+astropy__astropy-14182,c1156b205aa852e0f27529c0836760109b7c9104c06f6a3684ff8f7fd5270270,Classifier Auto,unresolved,unresolved,200,3797,277.71,0.000159474,ed73958f7d43
+django__django-13809,c201e966641dc98ffedda447dc16f7266f2c24ba18c17859579b7fdf586180d9,Classifier Auto,unresolved,unresolved,200,4231,290.66,0.000177702,ed73958f7d43
+sphinx-doc__sphinx-8621,c28ecd884ffce7135818e1df04986d039fe5e4e97fffea2b5353b47b3ab4613a,Classifier Auto,unresolved,unresolved,200,3392,321.49,0.000142464,ed73958f7d43
+pydata__xarray-4094,c2cf154cbbc3e134d1cc0cf2249a3cbfc2ff17326a9e834b268d8c69d7fc308f,Classifier Auto,unresolved,unresolved,200,4105,292.95,0.00017241,ed73958f7d43
+django__django-13297,cc73df5a4549316013975eda99f7df2454c05a472932582f2b3c030dc44959af,Classifier Auto,unresolved,unresolved,200,2856,355.19,0.000119952,ed73958f7d43
+django__django-12965,ccbc00129791e2b48f0b45b6fefde21a019396183abd4a053184a67281717402,Classifier Auto,unresolved,unresolved,200,7150,313.72,0.0003003,ed73958f7d43
+django__django-15987,cecd1d73a49d65bac8d82d358e08ff89fdc2952d982baf2c7bf1cfa71993c891,Classifier Auto,unresolved,resolved,200,2489,286.05,0.000104538,ed73958f7d43
+sphinx-doc__sphinx-9711,ced5b680c7244055f6ef917ff4f11098aeddec5031601c19f13363ad2b23b54e,Classifier Auto,unresolved,unresolved,200,2662,289.82,0.000111804,ed73958f7d43
+django__django-13786,d1db046fa03f6a3fe0ec162f418c56b2af2cc6856034e0cba1ae9bbb574e7ad8,Classifier Auto,unresolved,unresolved,200,2879,297.35,0.000120918,ed73958f7d43
+django__django-16139,d38c6833574950077baba82e7035fd42e916351613be6e1fa066f7af4ab175c9,Classifier Auto,resolved,resolved,200,2407,250.18,0.000101094,ed73958f7d43
+astropy__astropy-7166,d57e49598c952aba1dbc3809dc61b95bea07b046e147b4fcf4f580b49045de5b,Classifier Auto,unresolved,unresolved,200,3085,288.67,0.00012957,ed73958f7d43
+django__django-13315,d58c67a1796d46404fdf55149d4b2af5f0b32014bff22392a6f030b81b6cd8a0,Classifier Auto,resolved,unresolved,200,8984,342.51,0.000377328,ed73958f7d43
+django__django-12419,d71613d7f2423d8b4bfe3b173d4faf2c56eb9a638c5f29a206dffafcb79a09cf,Classifier Auto,resolved,resolved,200,2671,258.22,0.000112182,ed73958f7d43
+django__django-12273,d8f5a27736b6d1e3ffba5a50e57ccff0ce638d9f667bec8555b3372745b8878c,Classifier Auto,unresolved,unresolved,200,2878,306.18,0.000120876,ed73958f7d43
+scikit-learn__scikit-learn-10297,d904a01e474675c7e11a889870197513e7b9cecea7fbd784f5813a130d4cb5df,Classifier Auto,unresolved,unresolved,200,4547,341.59,0.000190974,ed73958f7d43
+matplotlib__matplotlib-26342,da3bff9a166b3599537152498083a91390240aa80f22bcd28b4e007c197cd7de,Classifier Auto,resolved,unresolved,200,3975,312.03,0.00016695,ed73958f7d43
+django__django-15127,defcc8acfea588afa845466da9f70108c277793d61ab6694f79a3f010b5ba2ba,Classifier Auto,unresolved,resolved,200,3524,271.95,0.000148008,ed73958f7d43
+django__django-14122,e033acc113eb214e251115b11152c62051ed31b85fd84fbb5e6bb57d0cf204d4,Classifier Auto,unresolved,unresolved,200,4917,310.39,0.000206514,ed73958f7d43
+django__django-12308,e2d5cacd0fd744817c00d9e39c11e05474357ad3ea4d01d32bdc7986bdd3dd01,Classifier Auto,unresolved,unresolved,200,2824,257.55,0.000118608,ed73958f7d43
+django__django-14404,e528a5ff71b7ad7c1256dc699966a59d4ec34443399edede6cf8777d39bd4718,Classifier Auto,unresolved,resolved,200,2433,288.75,0.000102186,ed73958f7d43
+pytest-dev__pytest-7521,e619a988997885f90a49b78aa2aa012a5070ce8330c22516669d219ba85d88db,Classifier Auto,unresolved,unresolved,200,2856,306.19,0.000119952,ed73958f7d43
+django__django-15368,e67f71657f2641099796c6d0d6481fce56ade0ef8179bb7ab3ca305863c0b541,Classifier Auto,resolved,resolved,200,3348,273.06,0.000140616,ed73958f7d43
+django__django-12741,ea1919625a3387dec41f2c09dcb39c83b55d132758355e33363ca37c780349fe,Classifier Auto,unresolved,unresolved,200,2680,263.6,0.00011256,ed73958f7d43
+django__django-11087,eb99210b6b3228e8f717ec890f2353aad379145f35dedb17e3718477c49227c7,Classifier Auto,unresolved,unresolved,200,7593,403.88,0.000318906,ed73958f7d43
+django__django-10914,ed8728fbab90fa56c8b209a79fa387294e763a12dac713f697ba8a956cbc9b0a,Classifier Auto,resolved,resolved,200,2410,240.19,0.00010122,ed73958f7d43
+django__django-16877,edbdf6a2bc87c1f31d0352356921f9114e5fdb16157e3b5a77c03f864e84723f,Classifier Auto,unresolved,unresolved,200,3203,286.01,0.000134526,ed73958f7d43
+django__django-13012,ee34302f6b4f1fd7258397130b66c47bcecbe410f6d8f2a639a0ee9e4daa4b1c,Classifier Auto,unresolved,unresolved,200,4557,421.91,0.000191394,ed73958f7d43
+sympy__sympy-16886,ee4ea10eda0e8e61e79fecdf4038e6a2744f1a85cb6d4f95ce541f4e53ade33f,Classifier Auto,resolved,resolved,200,2268,252.03,9.5256e-05,ed73958f7d43
+matplotlib__matplotlib-20859,eedb4e5f0b1c6c4e526845d56b7ce349bec62ee79c530b7e69a0bc31037d4e18,Classifier Auto,unresolved,unresolved,200,2945,286.51,0.00012369,ed73958f7d43
+django__django-11728,ef547381f9ffff2a42a7afe8dd793f14e22a35650afd8f9c956b629505b6d644,Classifier Auto,unresolved,unresolved,200,4928,658.27,0.000206976,ed73958f7d43
+sphinx-doc__sphinx-8593,f07b513cace49e06b4f4d1baf1f508b1e74f82311212d5d09ba1682ad56d8913,Classifier Auto,unresolved,unresolved,200,6045,363.23,0.00025389,ed73958f7d43
+astropy__astropy-14508,f0da681691edc41d800cb2ee0a906f9e9ad4237bdb8c3f66e9ac8906597fa00b,Classifier Auto,unresolved,unresolved,200,3087,274.28,0.000129654,ed73958f7d43
+django__django-15561,f6f8bc947a52ee1dbe264fd53c20e1b38fcd97bd6e9a27b02a118d5683ea95a4,Classifier Auto,unresolved,unresolved,200,2902,326.12,0.000121884,ed73958f7d43
+django__django-12155,f77f719884a42570dff1002128559e30fae6591b21ebd8334cda9bf2fb08dfbd,Classifier Auto,resolved,resolved,200,2247,251.14,9.4374e-05,ed73958f7d43
+django__django-17029,f9b511d0349b9ab21647e9bad59bff1e249f83ddb97f8bbb827cd4564cab61c2,Classifier Auto,resolved,resolved,200,6779,325.88,0.000284718,ed73958f7d43
+django__django-15741,01faff382bddbdc74e03c640e95ab1a92e2a478210ac29e7c4c3143c0b55a527,TypeSafe Jev 1.16,resolved,resolved,200,5507,196.1,0.000231294,jev-1.16.0
+astropy__astropy-13579,044e5f15490c56fe9fa728cafd81b01a2936be2e789b7856cf30bf2e92a5a848,TypeSafe Jev 1.16,unresolved,unresolved,200,16565,392.28,0.00069573,jev-1.16.0
+django__django-13821,070a1168573230a03ca3dca69b2cf7e80ec726c8ed95fb55869afdf097e99b99,TypeSafe Jev 1.16,unresolved,unresolved,200,5683,108.73,0.000238686,jev-1.16.0
+django__django-11964,071a6cf4ed7b532746c8798f6509f015c627e07e8955e53fea4c049eb85b6a79,TypeSafe Jev 1.16,unresolved,unresolved,200,6695,125.79,0.00028119,jev-1.16.0
+django__django-13568,07dc70450d654f1e802db076c48dc9c4b15547529bd64f2e2e9845255294176e,TypeSafe Jev 1.16,unresolved,unresolved,200,5587,123.81,0.000234654,jev-1.16.0
+sympy__sympy-13480,085a32ff7ee7b66ee9c07d80abbe1b59fa114ea495ae09168d011dd759a3b8f1,TypeSafe Jev 1.16,resolved,resolved,200,4310,97.12,0.00018102,jev-1.16.0
+django__django-10973,089025c78044552fe1a4bc3a0227ea9baa9db2fd98fecb812a88c70efd0e808e,TypeSafe Jev 1.16,resolved,unresolved,200,12508,205.91,0.000525336,jev-1.16.0
+pydata__xarray-4075,08ed30b987398e0b0d202e7f5b2dcb09788d3ab6bf02af5c90efe5d1e492d9af,TypeSafe Jev 1.16,resolved,resolved,200,10984,194.5,0.000461328,jev-1.16.0
+psf__requests-2317,09b9f5c9195386630d272eab87b0582ba74e3887e54ca91265a8d38da441a3f7,TypeSafe Jev 1.16,resolved,resolved,200,7613,148.13,0.000319746,jev-1.16.0
+scikit-learn__scikit-learn-14496,0a8bddf1b1d11e5524bcd07681a3bfbc95284e70a9639f7e7c4cc1f6b3eab157,TypeSafe Jev 1.16,resolved,unresolved,200,14809,198.36,0.000621978,jev-1.16.0
+django__django-13212,0c6e3502fbb3be6f54370605e7922a5d986f4ff42616fcaea15074a570db687b,TypeSafe Jev 1.16,unresolved,unresolved,200,15802,194.77,0.000663684,jev-1.16.0
+django__django-11141,113bb7c1c7ff50fe3bf30b0f2f7fe74934076cfde07f3f247c5fbf547bebcace,TypeSafe Jev 1.16,unresolved,unresolved,200,7669,172.04,0.000322098,jev-1.16.0
+astropy__astropy-12907,1429b7d09db1815d683a7c65ec2e827ec2cef843e84fed5c583adbe3429b2b11,TypeSafe Jev 1.16,unresolved,unresolved,200,12446,170.89,0.000522732,jev-1.16.0
+django__django-12708,145c20aca621c61e3972b3ad94041cb35e69432059a1be28e077c923106d7e59,TypeSafe Jev 1.16,unresolved,unresolved,200,3974,94.93,0.000166908,jev-1.16.0
+django__django-12325,15a198f9e276f6db7186696e167dc1eb2e3680d9ffc2a8c40b0d0113bb528d10,TypeSafe Jev 1.16,unresolved,unresolved,200,8098,144.39,0.000340116,jev-1.16.0
+django__django-15814,15ca9c67d6118aceb1f6034f7c210313a3150b62d1b43e68ca940fd9da1921b9,TypeSafe Jev 1.16,resolved,resolved,200,3730,90.44,0.00015666,jev-1.16.0
+django__django-14765,167dec3acfb0ef4312880692336fcb1e95738e71597303a418f46d4b512a8562,TypeSafe Jev 1.16,unresolved,unresolved,200,17366,244.68,0.000729372,jev-1.16.0
+django__django-16612,171b8aadd189970d6a6912ea45a9fde2539bd674c824d70db9397911d0b47308,TypeSafe Jev 1.16,resolved,resolved,200,3899,93.91,0.000163758,jev-1.16.0
+django__django-11815,173d8930658478248906afd2dc13b257f81dd3d4d1edbf021e4e757bde1dc827,TypeSafe Jev 1.16,unresolved,unresolved,200,6965,145.65,0.00029253,jev-1.16.0
+sympy__sympy-23950,1947010a5f3bb0581598e6ce1affd871b3e2ef9f368c302adc6c1e1a7aafa64c,TypeSafe Jev 1.16,resolved,unresolved,200,4063,104.67,0.000170646,jev-1.16.0
+django__django-16493,1ad26dcef5c26b98fe05f22dcac011c56dc34e2cd0e8dec315b8d7331d8ccce3,TypeSafe Jev 1.16,unresolved,resolved,200,4297,201.28,0.000180474,jev-1.16.0
+sympy__sympy-13974,1c3d2dcd6520bd3add0e10e112861f7a7f1cd21d38465a5e918bedf93c9651fc,TypeSafe Jev 1.16,unresolved,unresolved,200,10732,144.87,0.000450744,jev-1.16.0
+sphinx-doc__sphinx-8551,23438b4b26af2fe0291bf7c2363663df8247d6217d85f06e0ebe42a85987d38d,TypeSafe Jev 1.16,unresolved,unresolved,200,8313,179.25,0.000349146,jev-1.16.0
+django__django-11276,25fa5d82da778eaa872903202b9cc51ac090c9e54a71aca31de69559e1348253,TypeSafe Jev 1.16,unresolved,unresolved,200,3541,114.1,0.000148722,jev-1.16.0
+django__django-16333,27de67f6b409ac5ad9bb11cce77b0df31ecaa12b3e5e6308d2e690db71648eca,TypeSafe Jev 1.16,unresolved,unresolved,200,4606,103.09,0.000193452,jev-1.16.0
+django__django-16899,27f18a983e95ff99da7eb61af8f92ff41df0bd855554c425624ef91d20dc50ec,TypeSafe Jev 1.16,unresolved,unresolved,200,5795,111.53,0.00024339,jev-1.16.0
+django__django-17087,2b0cd77340625c7811911750f61b6dae51483e3b8cc4cc3415f23c94533d5c9d,TypeSafe Jev 1.16,unresolved,unresolved,200,11911,175.36,0.000500262,jev-1.16.0
+sympy__sympy-18763,2ea06181b3524c288b997fbc9be391c8806054abd763c9d67a0fc4ad887f911c,TypeSafe Jev 1.16,unresolved,unresolved,200,7454,127.27,0.000313068,jev-1.16.0
+django__django-13925,306559cbff172eb4d5d9806ba1d62a09e89c24e78ef1f53d432a28ba4a61c5e0,TypeSafe Jev 1.16,unresolved,unresolved,200,6662,130.18,0.000279804,jev-1.16.0
+astropy__astropy-14539,32766786c96e65780e53170b3967cb4fe05305edc8c6348b92ac40ce37cce68a,TypeSafe Jev 1.16,unresolved,unresolved,200,7324,182.39,0.000307608,jev-1.16.0
+django__django-11603,339758dcd243782b3ed930560a3adfc1a7828c4c99d7c1652ce404497de45beb,TypeSafe Jev 1.16,unresolved,unresolved,200,6195,143.11,0.00026019,jev-1.16.0
+pylint-dev__pylint-6528,36f6884ce6e141247add501c89f878df58167c9ad8b64a84f73c5f0d7af1fb33,TypeSafe Jev 1.16,unresolved,unresolved,200,16690,203.08,0.00070098,jev-1.16.0
+django__django-16255,371854851002045a213be39b75e8a2915dd52ebff02fdc5ae18dc52c923fa315,TypeSafe Jev 1.16,resolved,resolved,200,3642,89.14,0.000152964,jev-1.16.0
+django__django-13794,3a2fefb4082c4062f872a670ac029ae62e81303865254fa403d3f52f322d3a83,TypeSafe Jev 1.16,unresolved,unresolved,200,8995,149.89,0.00037779,jev-1.16.0
+pylint-dev__pylint-4604,3a52f03b30f48a20a465c10dc1219c702fe6b56de7ba4b3ea8dc0b1679a83cc8,TypeSafe Jev 1.16,unresolved,unresolved,200,13085,255.55,0.00054957,jev-1.16.0
+django__django-13195,3ada02822f8715584abd2fde04c4984741d8c741825fe11481628e7f471d3d74,TypeSafe Jev 1.16,unresolved,unresolved,200,5060,97.48,0.00021252,jev-1.16.0
+sphinx-doc__sphinx-7462,3f6649a07662aa7e20a5ab5f814bc4fd3320b76fa609e7a76de18bc05b2fc501,TypeSafe Jev 1.16,unresolved,resolved,200,3818,92.98,0.000160356,jev-1.16.0
+pytest-dev__pytest-6197,41eafe333b0525236c163fda613749a92c5eb022a413e436ab61a2eeb15669f6,TypeSafe Jev 1.16,unresolved,unresolved,200,16842,200.57,0.000707364,jev-1.16.0
+psf__requests-1724,425d0ecd732522caa06ed44e9532e9e25e613242c9abb075acc7519188e8b011,TypeSafe Jev 1.16,unresolved,unresolved,200,12396,286.97,0.000520632,jev-1.16.0
+django__django-12039,42bee4196dea5d514ffcda0b5e5d8f466fc40ec5dc7adf5f4c48f52a3c7b0d0b,TypeSafe Jev 1.16,unresolved,unresolved,200,11011,194.06,0.000462462,jev-1.16.0
+django__django-16527,4672e406230c9cee01b71f32a3328cc11f55ef76063f5e6db4bb0bc64d7bd22f,TypeSafe Jev 1.16,unresolved,unresolved,200,2594,147.93,0.000108948,jev-1.16.0
+sympy__sympy-22456,4807c80d7557301a5070090953d516550705a43cc8820edf608caea1fd1eca5b,TypeSafe Jev 1.16,unresolved,unresolved,200,11238,146.55,0.000471996,jev-1.16.0
+sympy__sympy-22080,49c4deb77b7f4814e9283957931d3a361729f02b9b8e3849eac80240746d31cc,TypeSafe Jev 1.16,unresolved,unresolved,200,15598,232.26,0.000655116,jev-1.16.0
+django__django-14373,4b19c0468c67ba655bfeea48d518b87312ab159c7d0ec23ef29d6c836bf2167d,TypeSafe Jev 1.16,resolved,resolved,200,3675,96.28,0.00015435,jev-1.16.0
+sympy__sympy-12489,4ba1f7588077effd15c014ecf4b5eaad5bac9819452f82482371e52cb2b96ef9,TypeSafe Jev 1.16,unresolved,unresolved,200,14165,184.08,0.00059493,jev-1.16.0
+django__django-11734,4d5ac4c6f383507e36472ed257d689c1631b0f713f92573a755bcf4ec26b4c99,TypeSafe Jev 1.16,unresolved,unresolved,200,8127,163.24,0.000341334,jev-1.16.0
+django__django-13933,4e68cb28f0215e190cf3b65d994bbc34471af5ea99ce60ac308fae3c6e5e56c4,TypeSafe Jev 1.16,unresolved,unresolved,200,6864,127.65,0.000288288,jev-1.16.0
+pytest-dev__pytest-7982,4f63b5c58a7a04f1daf33dd4029fc614f2541ac847053774f289a15d1eb0f9b4,TypeSafe Jev 1.16,resolved,resolved,200,10859,190.55,0.000456078,jev-1.16.0
+django__django-12774,50455883625cb89efa59b5aed42a8a0ac758d05405ae15b60f1320204692c294,TypeSafe Jev 1.16,unresolved,unresolved,200,11576,233.49,0.000486192,jev-1.16.0
+sympy__sympy-19783,50a08c2c2fcb418e1ca17b46928e1c920f658a6f209e9b8ebca02ef556cee503,TypeSafe Jev 1.16,unresolved,unresolved,200,10341,194.77,0.000434322,jev-1.16.0
+scikit-learn__scikit-learn-13328,5271949bdf43121395b5e5e1890262a62ae6b242c531e3f5fbab227298b5cd94,TypeSafe Jev 1.16,unresolved,unresolved,200,16726,196.15,0.000702492,jev-1.16.0
+matplotlib__matplotlib-26113,528b8d08ab3954fc05691f654449b53f75ebda0415678ec92077bc318e636678,TypeSafe Jev 1.16,unresolved,resolved,200,11374,154.86,0.000477708,jev-1.16.0
+django__django-11333,52dfe610fab4396a61e0d0309259a94ba72cf8e11505af752858f3c7e79a8137,TypeSafe Jev 1.16,unresolved,unresolved,200,3790,103.34,0.00015918,jev-1.16.0
+matplotlib__matplotlib-25122,539b04230a123c39ea9844a5f8680ce674d6d4d95595f1d39290966621839663,TypeSafe Jev 1.16,unresolved,resolved,200,3953,107.73,0.000166026,jev-1.16.0
+sphinx-doc__sphinx-9698,54664572a99810132c2a0145f2a199d4913cd95e4594c8bd0749b4bdc1688216,TypeSafe Jev 1.16,resolved,resolved,200,6799,122.73,0.000285558,jev-1.16.0
+sympy__sympy-24213,567c233afdba3e0d24a483da993b37d22f16dec68fb4d24724e42e0b2884bba0,TypeSafe Jev 1.16,resolved,resolved,200,7327,140.06,0.000307734,jev-1.16.0
+pytest-dev__pytest-7432,5867130f93ef4da80fe6b4b4d97a72c8f57caee77b3385387e18e4eb932ca617,TypeSafe Jev 1.16,unresolved,unresolved,200,11307,144.29,0.000474894,jev-1.16.0
+django__django-15277,59b2128271fb877e9adcfdfe87671246ed9463788120cf528e44384a883b7e94,TypeSafe Jev 1.16,resolved,resolved,200,5732,109.74,0.000240744,jev-1.16.0
+django__django-15916,5b472e1f3ccbec6e934cae435c694e480ed09dcbc2eb9e51d7dacf5836997aca,TypeSafe Jev 1.16,unresolved,unresolved,200,4582,161.98,0.000192444,jev-1.16.0
+pydata__xarray-2905,5b89e15cc852083783fcf7d875dcbbd8171145ae6932d30f2001d95b1a7c3819,TypeSafe Jev 1.16,unresolved,unresolved,200,6002,110.75,0.000252084,jev-1.16.0
+sympy__sympy-12481,5bbe51c03af3dea075448c746b403e9e2f93233214dd1ff19322510ac99b0bb6,TypeSafe Jev 1.16,unresolved,unresolved,200,18353,285.68,0.000770826,jev-1.16.0
+scikit-learn__scikit-learn-14983,5cb1b613c2c642129e73000f1c8a5419e893e33de2666bbcc018b89423b2a389,TypeSafe Jev 1.16,unresolved,unresolved,200,7448,105.98,0.000312816,jev-1.16.0
+astropy__astropy-13236,5e2f9b2d0154a48cde08d3265c09cddf0dc6dc52363106c036474e9d9c333249,TypeSafe Jev 1.16,unresolved,unresolved,200,6190,108.21,0.00025998,jev-1.16.0
+sphinx-doc__sphinx-10466,639ef46ecca0daf1f3d338c29f9adf7168fd8a62c98b75fee98568490023a072,TypeSafe Jev 1.16,unresolved,unresolved,200,6568,139.15,0.000275856,jev-1.16.0
+django__django-15695,6548c983eb0108ada7d54b9c4d658b7ac96c91ddbc510b8ad7a2039384ff1a8c,TypeSafe Jev 1.16,unresolved,unresolved,200,5646,112.35,0.000237132,jev-1.16.0
+sympy__sympy-13647,67a9c790cc11df6f9e0ee58403b0bec61221fa5aa1cd8dc432d901e8f67610e7,TypeSafe Jev 1.16,resolved,unresolved,200,10803,142.51,0.000453726,jev-1.16.0
+matplotlib__matplotlib-21568,6a8b3bff24ad168f3c18c8e2aee627cd0757c016003966eb42894ff1e9bbe456,TypeSafe Jev 1.16,unresolved,unresolved,200,13398,165.54,0.000562716,jev-1.16.0
+django__django-11066,6d6141f198fa5e43fbec9740ec5c1c7464e0a6d8b3c9b16566cb7f75374c222e,TypeSafe Jev 1.16,resolved,unresolved,200,4740,138.84,0.00019908,jev-1.16.0
+django__django-14500,6fc46aaaee220e58d34228d0a62f88d42f1d587337ddd79fbe0e85240957c493,TypeSafe Jev 1.16,resolved,resolved,200,7024,129.94,0.000295008,jev-1.16.0
+django__django-11163,728e8c4c79f51d2ea8eb51adcfddcdc222e2d97a22fdb9b7d8b54b44fa930e85,TypeSafe Jev 1.16,resolved,resolved,200,3001,116.89,0.000126042,jev-1.16.0
+sympy__sympy-23824,74ab25495baae30540fa88ebabb3988a68f6e98be71da5a40bf5b693d35ada93,TypeSafe Jev 1.16,resolved,resolved,200,8915,142.8,0.00037443,jev-1.16.0
+django__django-15380,754bd895ac4c6c1c1525ef7f9edf3d40b8d518039af4abcf7c4b4a6af8a71b57,TypeSafe Jev 1.16,resolved,resolved,200,7206,133.03,0.000302652,jev-1.16.0
+pytest-dev__pytest-7205,75c4d0c14506eb6b6c9a23dec527dd85baa6c1d72fc61de0491c7d6a5c3b4ff5,TypeSafe Jev 1.16,unresolved,unresolved,200,5855,169.2,0.00024591,jev-1.16.0
+django__django-12304,763bfc7defb80a197a0880e5e802765d7541d37acc025ba323fb9e006e0c0be1,TypeSafe Jev 1.16,unresolved,resolved,200,3622,110.48,0.000152124,jev-1.16.0
+pylint-dev__pylint-6386,7c77046de0bc32e0471d6463b413aeb347cbc18c94f0c18d1a08915a316ed0d5,TypeSafe Jev 1.16,unresolved,unresolved,200,23427,358.32,0.000983934,jev-1.16.0
+django__django-13551,7ce50cfd82902dadfa32e9d46f7c54d1dbf3e39626e957be7f7fca7d3246e6b2,TypeSafe Jev 1.16,unresolved,resolved,200,7248,127.59,0.000304416,jev-1.16.0
+django__django-12663,7d103d28c030f9e1b6190719d3846493ec11676a07e7ae2f532d0eee975a7053,TypeSafe Jev 1.16,unresolved,unresolved,200,13110,210.66,0.00055062,jev-1.16.0
+scikit-learn__scikit-learn-14141,7edd2572c8066073166a7b04ba0b8bab61c1f26ca6499344732edb69ae5ae5b0,TypeSafe Jev 1.16,resolved,resolved,200,3163,101.31,0.000132846,jev-1.16.0
+matplotlib__matplotlib-24149,8099fb0d5109fb38702c79a4af838c41d2cadb21913bb4527bcd3e59596345bd,TypeSafe Jev 1.16,unresolved,unresolved,200,5316,109.22,0.000223272,jev-1.16.0
+django__django-11790,8151baea079cf42445aac32d620fc6d7bde97b1779d7b29c1ad3f73d6bb71843,TypeSafe Jev 1.16,unresolved,unresolved,200,5770,168.67,0.00024234,jev-1.16.0
+sympy__sympy-20438,82cbfa26a262ace7b8594d7ef0a005fe52d2b08f4ce9afff8fb2913417806ef8,TypeSafe Jev 1.16,unresolved,unresolved,200,12812,202.59,0.000538104,jev-1.16.0
+django__django-13810,8719fae028366fb0f87f9f2779ffe1a8e565893cb41f4a5f264a6db192c5c909,TypeSafe Jev 1.16,unresolved,unresolved,200,13391,201.86,0.000562422,jev-1.16.0
+scikit-learn__scikit-learn-12585,879dc7d3e7e4365b9f65a739288a015ac711e1ee09158f723628ec878bccaacc,TypeSafe Jev 1.16,resolved,resolved,200,6482,137.0,0.000272244,jev-1.16.0
+matplotlib__matplotlib-25287,8858bfa19a433d2588c1d969324c7e900644f127a88c038704b7fc210ecdb1b2,TypeSafe Jev 1.16,unresolved,unresolved,200,5504,111.49,0.000231168,jev-1.16.0
+django__django-16569,88cbd8d4af4c48f5204702eb2af96fca785cb8b2edff25752d9815e49fe9e15d,TypeSafe Jev 1.16,resolved,resolved,200,4397,152.8,0.000184674,jev-1.16.0
+django__django-14376,89975d95fbd56389f88b38da9a2adef9ab1ff7ed77c0cccaf02967514441dec7,TypeSafe Jev 1.16,unresolved,resolved,200,3280,97.44,0.00013776,jev-1.16.0
+django__django-11119,8a1bce59f19b7f4bba25207f86b2a9b302bccab5e08c09dd0cc4e14dd201ee4e,TypeSafe Jev 1.16,resolved,resolved,200,4924,140.86,0.000206808,jev-1.16.0
+django__django-13741,8bd224ef58ce15c725959bdbe969cdbc556b35b4e388c85b3d3d70ec30e41fbf,TypeSafe Jev 1.16,resolved,unresolved,200,5949,110.07,0.000249858,jev-1.16.0
+psf__requests-1766,8d957ae4af75b63cbafcf155fc5e4ab9171be9b63ab762239ca22ba4dded294d,TypeSafe Jev 1.16,resolved,resolved,200,4049,93.71,0.000170058,jev-1.16.0
+django__django-16801,8eaa0165df40c8d423244789b0e1c0f4198d246001b30504960aae6c3c8d0609,TypeSafe Jev 1.16,unresolved,unresolved,200,5975,123.09,0.00025095,jev-1.16.0
+sympy__sympy-15875,924f3975c5067123e3e9438adf3bf76d3bc3098228653d9eb0c1ea261cf76c54,TypeSafe Jev 1.16,unresolved,unresolved,200,7299,200.4,0.000306558,jev-1.16.0
+matplotlib__matplotlib-26466,93754808feffa1237968c671574db8ff8be27b1692f42ef7072d890cf0756e70,TypeSafe Jev 1.16,unresolved,unresolved,200,18938,264.58,0.000795396,jev-1.16.0
+django__django-16485,95ce6ffec393392d094d12adea39c0f65bad19650093f71e4a38e43db89dab0e,TypeSafe Jev 1.16,resolved,resolved,200,4789,203.21,0.000201138,jev-1.16.0
+pydata__xarray-6992,95dc1339fbdb60e955728c6be50c30b6126dc9c1b56b257ef22285cb78542382,TypeSafe Jev 1.16,unresolved,unresolved,200,6049,211.0,0.000254058,jev-1.16.0
+django__django-9296,993412e597e8d691659e97a06b8c0929d540903fb8f37c2f950df1f541b0a88f,TypeSafe Jev 1.16,unresolved,unresolved,200,5551,117.91,0.000233142,jev-1.16.0
+sympy__sympy-13878,99f5c3c158ad52eaa9d2ba0052423c27e8333b71e67ff619b34de5eb006d26c3,TypeSafe Jev 1.16,unresolved,unresolved,200,23671,249.02,0.000994182,jev-1.16.0
+django__django-13449,99fe3edb1bb4ec4a21cec942a9d5f21ee592860c427ac8a86b211f1819fd3fdc,TypeSafe Jev 1.16,unresolved,unresolved,200,7614,130.04,0.000319788,jev-1.16.0
+scikit-learn__scikit-learn-11578,9a1b60cc107ff07f4f5fddfcd3a98af14a3aa547d55a9d5516dc87555c3b136a,TypeSafe Jev 1.16,resolved,resolved,200,5927,115.1,0.000248934,jev-1.16.0
+django__django-16429,9cae4b87a150b76bea5ccce660af79eba612ecf3b6e0840ab2c500ce3dbddb0d,TypeSafe Jev 1.16,unresolved,unresolved,200,5696,120.34,0.000239232,jev-1.16.0
+astropy__astropy-7336,9ccd46990aeb1ae8232a9e154bc82545a218ee28598644f684cfb321d0366830,TypeSafe Jev 1.16,resolved,resolved,200,6977,145.77,0.000293034,jev-1.16.0
+django__django-15572,9d0d05e35160f89f69404563f2f774d2b5d3bd97dfec1e06b5a8fb04837ab7d5,TypeSafe Jev 1.16,unresolved,resolved,200,6036,197.6,0.000253512,jev-1.16.0
+django__django-11820,9d2b1b14d7277f001193d2538941e23a38aa26b64aa1ddbd941777bcf02d5b15,TypeSafe Jev 1.16,unresolved,unresolved,200,14429,266.0,0.000606018,jev-1.16.0
+sympy__sympy-17318,a22f805b8b3df4a8264cbbe843d7ead1d7889e5647763af25930a8f0b524825a,TypeSafe Jev 1.16,unresolved,unresolved,200,6797,115.61,0.000285474,jev-1.16.0
+sphinx-doc__sphinx-8475,a5e66922320318e7379030755b03a7f8f8cb8ace18f83927e0eb1b2ba3be0b8b,TypeSafe Jev 1.16,unresolved,unresolved,200,5188,111.16,0.000217896,jev-1.16.0
+scikit-learn__scikit-learn-14894,a8d57f3c464e36b6d887d1ccbee8c6bb7cb87f00f94c9c6e81dfa1847bcd8f7a,TypeSafe Jev 1.16,unresolved,unresolved,200,9406,224.6,0.000395052,jev-1.16.0
+django__django-13109,a91ef8509c651a7a4e6553d6d665af42e7a79c2a81fc5cdbdb8e3a0f457a097e,TypeSafe Jev 1.16,unresolved,unresolved,200,4020,89.02,0.00016884,jev-1.16.0
+django__django-13410,ab155be54ce78b3c438ebbecf188a2f9671cc80645c576d99ff2c147e82f42c2,TypeSafe Jev 1.16,unresolved,unresolved,200,4510,103.91,0.00018942,jev-1.16.0
+sphinx-doc__sphinx-9320,ab2b8b9ff142ce39daf43e9fe72b22234bba9d4eb6ae21971eeed5f995f4b5e1,TypeSafe Jev 1.16,unresolved,unresolved,200,6567,103.43,0.000275814,jev-1.16.0
+pylint-dev__pylint-4661,abffe2b2b9acf3abe3a834b8293a7be014fc572062019f1f82a7fd3897c68109,TypeSafe Jev 1.16,unresolved,unresolved,200,6212,99.55,0.000260904,jev-1.16.0
+astropy__astropy-7671,ace944393f4d0cd2f98f02b02887349643ddb986add2cc970702e90a6f5eb2c7,TypeSafe Jev 1.16,resolved,resolved,200,7677,130.62,0.000322434,jev-1.16.0
+matplotlib__matplotlib-22871,ad0feb9ec57785d31a76c36d45cb191965bb34a80a95bf8066da3b6621a174fa,TypeSafe Jev 1.16,unresolved,unresolved,200,17559,205.27,0.000737478,jev-1.16.0
+django__django-11095,adbc09d23ad025159976f2402e0e517ef1524decccc45df5e8a2f62beae858ea,TypeSafe Jev 1.16,unresolved,unresolved,200,8657,145.27,0.000363594,jev-1.16.0
+django__django-14915,af667e54d0a3e3387a6b422a0648efee0ac78fce20223f7a2f84c60c65cb7812,TypeSafe Jev 1.16,resolved,resolved,200,5431,98.63,0.000228102,jev-1.16.0
+django__django-14999,afa392c713d1d059f8e730f63eb21dedf568c64d931129557367d0f60a1ef6c3,TypeSafe Jev 1.16,unresolved,unresolved,200,17271,230.45,0.000725382,jev-1.16.0
+sympy__sympy-16597,afa4d836cef2e1f21bb7a7776ef2972022f225dea436121cb43738c6bb25b275,TypeSafe Jev 1.16,unresolved,unresolved,200,6169,109.61,0.000259098,jev-1.16.0
+pydata__xarray-4629,b070597c5637469f4eaade512191cd61c7db81cbfde2c8f1db45b3d952ed8239,TypeSafe Jev 1.16,resolved,resolved,200,4428,170.08,0.000185976,jev-1.16.0
+django__django-14752,b40c836b4d9ba2634c4b97cad23c1c6b4e4c0cfaba2a933b55468a49c82b8f70,TypeSafe Jev 1.16,unresolved,unresolved,200,9491,177.54,0.000398622,jev-1.16.0
+django__django-11133,b508876b3c7e0d6e576a73be8f30081e6f8f75b160df8c2c1604315064790d46,TypeSafe Jev 1.16,unresolved,unresolved,200,6887,107.29,0.000289254,jev-1.16.0
+pytest-dev__pytest-8399,b5d2b5697f20da2811e530c1a2328d26b9203b2f5158a4ac02ed38f45ebe4d3d,TypeSafe Jev 1.16,unresolved,unresolved,200,3827,109.94,0.000160734,jev-1.16.0
+django__django-11239,b664c6e75503a8ad6e35450b206a38f9eab5db2fbd9819359dd2399e7528b706,TypeSafe Jev 1.16,unresolved,unresolved,200,6841,129.17,0.000287322,jev-1.16.0
+sympy__sympy-17139,b89c895cd6bbaffb016bd0364c56a11adad09193a864aaa0fc8716127862ede9,TypeSafe Jev 1.16,unresolved,resolved,200,9564,168.65,0.000401688,jev-1.16.0
+django__django-14053,b9a6a1d01a2586773ba15de30be52428ff9f1b51e3a83c830f4d5b2e05438f14,TypeSafe Jev 1.16,unresolved,unresolved,200,7619,123.02,0.000319998,jev-1.16.0
+django__django-14349,ba588bcf2a2a48b6b77d5aba8a56ea431cae389b41585a06d8483e3e140b161f,TypeSafe Jev 1.16,unresolved,unresolved,200,6597,117.9,0.000277074,jev-1.16.0
+scikit-learn__scikit-learn-13496,ba96687bfb9ee70821d061213adda51220488eb87a6d307f0875ea79238a643c,TypeSafe Jev 1.16,resolved,unresolved,200,11799,147.07,0.000495558,jev-1.16.0
+pytest-dev__pytest-6202,bade2fc8a08726aad436b47d80d9d803dc896c8aa2cbe90abd39b06c782583c5,TypeSafe Jev 1.16,resolved,resolved,200,5197,112.08,0.000218274,jev-1.16.0
+django__django-11885,bbdfce4b0cd4c995345a362d64ba87bd31ededcf8c72c825e1127d897146d297,TypeSafe Jev 1.16,unresolved,unresolved,200,10176,148.47,0.000427392,jev-1.16.0
+django__django-15499,bc1af0bc5b6cdd41e3304718419b5baa476a92d22930678715465b39da848cc8,TypeSafe Jev 1.16,unresolved,unresolved,200,11242,183.17,0.000472164,jev-1.16.0
+sympy__sympy-13091,bc89eb7643a1d2cd1b0d05960972b3d9a7301e7f9feabdf0cda99546b44d54df,TypeSafe Jev 1.16,unresolved,unresolved,200,4506,100.69,0.000189252,jev-1.16.0
+astropy__astropy-14182,c1156b205aa852e0f27529c0836760109b7c9104c06f6a3684ff8f7fd5270270,TypeSafe Jev 1.16,unresolved,unresolved,200,8239,128.77,0.000346038,jev-1.16.0
+django__django-13809,c201e966641dc98ffedda447dc16f7266f2c24ba18c17859579b7fdf586180d9,TypeSafe Jev 1.16,unresolved,unresolved,200,8066,177.25,0.000338772,jev-1.16.0
+sphinx-doc__sphinx-8621,c28ecd884ffce7135818e1df04986d039fe5e4e97fffea2b5353b47b3ab4613a,TypeSafe Jev 1.16,unresolved,unresolved,200,9758,223.26,0.000409836,jev-1.16.0
+pydata__xarray-4094,c2cf154cbbc3e134d1cc0cf2249a3cbfc2ff17326a9e834b268d8c69d7fc308f,TypeSafe Jev 1.16,unresolved,unresolved,200,8289,130.03,0.000348138,jev-1.16.0
+django__django-13297,cc73df5a4549316013975eda99f7df2454c05a472932582f2b3c030dc44959af,TypeSafe Jev 1.16,unresolved,unresolved,200,4633,107.24,0.000194586,jev-1.16.0
+django__django-12965,ccbc00129791e2b48f0b45b6fefde21a019396183abd4a053184a67281717402,TypeSafe Jev 1.16,unresolved,unresolved,200,11930,150.1,0.00050106,jev-1.16.0
+django__django-15987,cecd1d73a49d65bac8d82d358e08ff89fdc2952d982baf2c7bf1cfa71993c891,TypeSafe Jev 1.16,unresolved,resolved,200,6456,113.12,0.000271152,jev-1.16.0
+sphinx-doc__sphinx-9711,ced5b680c7244055f6ef917ff4f11098aeddec5031601c19f13363ad2b23b54e,TypeSafe Jev 1.16,unresolved,unresolved,200,6512,115.24,0.000273504,jev-1.16.0
+django__django-13786,d1db046fa03f6a3fe0ec162f418c56b2af2cc6856034e0cba1ae9bbb574e7ad8,TypeSafe Jev 1.16,unresolved,unresolved,200,4940,126.46,0.00020748,jev-1.16.0
+django__django-16139,d38c6833574950077baba82e7035fd42e916351613be6e1fa066f7af4ab175c9,TypeSafe Jev 1.16,resolved,resolved,200,3442,101.92,0.000144564,jev-1.16.0
+astropy__astropy-7166,d57e49598c952aba1dbc3809dc61b95bea07b046e147b4fcf4f580b49045de5b,TypeSafe Jev 1.16,unresolved,unresolved,200,7905,155.43,0.00033201,jev-1.16.0
+django__django-13315,d58c67a1796d46404fdf55149d4b2af5f0b32014bff22392a6f030b81b6cd8a0,TypeSafe Jev 1.16,resolved,unresolved,200,16399,243.76,0.000688758,jev-1.16.0
+django__django-12419,d71613d7f2423d8b4bfe3b173d4faf2c56eb9a638c5f29a206dffafcb79a09cf,TypeSafe Jev 1.16,resolved,resolved,200,4215,97.25,0.00017703,jev-1.16.0
+django__django-12273,d8f5a27736b6d1e3ffba5a50e57ccff0ce638d9f667bec8555b3372745b8878c,TypeSafe Jev 1.16,unresolved,unresolved,200,10354,195.55,0.000434868,jev-1.16.0
+scikit-learn__scikit-learn-10297,d904a01e474675c7e11a889870197513e7b9cecea7fbd784f5813a130d4cb5df,TypeSafe Jev 1.16,unresolved,unresolved,200,15870,187.95,0.00066654,jev-1.16.0
+matplotlib__matplotlib-26342,da3bff9a166b3599537152498083a91390240aa80f22bcd28b4e007c197cd7de,TypeSafe Jev 1.16,resolved,unresolved,200,7560,237.98,0.00031752,jev-1.16.0
+django__django-15127,defcc8acfea588afa845466da9f70108c277793d61ab6694f79a3f010b5ba2ba,TypeSafe Jev 1.16,unresolved,unresolved,200,6711,116.11,0.000281862,jev-1.16.0
+django__django-14122,e033acc113eb214e251115b11152c62051ed31b85fd84fbb5e6bb57d0cf204d4,TypeSafe Jev 1.16,unresolved,unresolved,200,11983,219.2,0.000503286,jev-1.16.0
+django__django-12308,e2d5cacd0fd744817c00d9e39c11e05474357ad3ea4d01d32bdc7986bdd3dd01,TypeSafe Jev 1.16,unresolved,unresolved,200,7458,124.27,0.000313236,jev-1.16.0
+django__django-14404,e528a5ff71b7ad7c1256dc699966a59d4ec34443399edede6cf8777d39bd4718,TypeSafe Jev 1.16,unresolved,resolved,200,4463,118.1,0.000187446,jev-1.16.0
+pytest-dev__pytest-7521,e619a988997885f90a49b78aa2aa012a5070ce8330c22516669d219ba85d88db,TypeSafe Jev 1.16,unresolved,unresolved,200,8495,153.02,0.00035679,jev-1.16.0
+django__django-15368,e67f71657f2641099796c6d0d6481fce56ade0ef8179bb7ab3ca305863c0b541,TypeSafe Jev 1.16,resolved,resolved,200,5836,110.07,0.000245112,jev-1.16.0
+django__django-12741,ea1919625a3387dec41f2c09dcb39c83b55d132758355e33363ca37c780349fe,TypeSafe Jev 1.16,unresolved,unresolved,200,4587,114.18,0.000192654,jev-1.16.0
+django__django-11087,eb99210b6b3228e8f717ec890f2353aad379145f35dedb17e3718477c49227c7,TypeSafe Jev 1.16,unresolved,unresolved,200,20885,303.2,0.00087717,jev-1.16.0
+django__django-10914,ed8728fbab90fa56c8b209a79fa387294e763a12dac713f697ba8a956cbc9b0a,TypeSafe Jev 1.16,resolved,resolved,200,4042,120.31,0.000169764,jev-1.16.0
+django__django-16877,edbdf6a2bc87c1f31d0352356921f9114e5fdb16157e3b5a77c03f864e84723f,TypeSafe Jev 1.16,unresolved,unresolved,200,8465,167.61,0.00035553,jev-1.16.0
+django__django-13012,ee34302f6b4f1fd7258397130b66c47bcecbe410f6d8f2a639a0ee9e4daa4b1c,TypeSafe Jev 1.16,unresolved,unresolved,200,24094,359.11,0.001011948,jev-1.16.0
+sympy__sympy-16886,ee4ea10eda0e8e61e79fecdf4038e6a2744f1a85cb6d4f95ce541f4e53ade33f,TypeSafe Jev 1.16,resolved,resolved,200,3410,95.2,0.00014322,jev-1.16.0
+matplotlib__matplotlib-20859,eedb4e5f0b1c6c4e526845d56b7ce349bec62ee79c530b7e69a0bc31037d4e18,TypeSafe Jev 1.16,unresolved,unresolved,200,5384,103.75,0.000226128,jev-1.16.0
+django__django-11728,ef547381f9ffff2a42a7afe8dd793f14e22a35650afd8f9c956b629505b6d644,TypeSafe Jev 1.16,unresolved,unresolved,200,9462,165.97,0.000397404,jev-1.16.0
+sphinx-doc__sphinx-8593,f07b513cace49e06b4f4d1baf1f508b1e74f82311212d5d09ba1682ad56d8913,TypeSafe Jev 1.16,unresolved,unresolved,200,16455,259.55,0.00069111,jev-1.16.0
+astropy__astropy-14508,f0da681691edc41d800cb2ee0a906f9e9ad4237bdb8c3f66e9ac8906597fa00b,TypeSafe Jev 1.16,unresolved,unresolved,200,5342,115.65,0.000224364,jev-1.16.0
+django__django-15561,f6f8bc947a52ee1dbe264fd53c20e1b38fcd97bd6e9a27b02a118d5683ea95a4,TypeSafe Jev 1.16,unresolved,unresolved,200,5117,109.52,0.000214914,jev-1.16.0
+django__django-12155,f77f719884a42570dff1002128559e30fae6591b21ebd8334cda9bf2fb08dfbd,TypeSafe Jev 1.16,resolved,unresolved,200,3145,103.1,0.00013209,jev-1.16.0
+django__django-17029,f9b511d0349b9ab21647e9bad59bff1e249f83ddb97f8bbb827cd4564cab61c2,TypeSafe Jev 1.16,resolved,resolved,200,13639,202.94,0.000572838,jev-1.16.0
+django__django-15741,01faff382bddbdc74e03c640e95ab1a92e2a478210ac29e7c4c3143c0b55a527,Gemini Decision 2,resolved,unresolved,200,5850,596.45,0.000585,gemini
+astropy__astropy-13579,044e5f15490c56fe9fa728cafd81b01a2936be2e789b7856cf30bf2e92a5a848,Gemini Decision 2,unresolved,unresolved,200,17985,704.0,0.0017985,gemini
+django__django-13821,070a1168573230a03ca3dca69b2cf7e80ec726c8ed95fb55869afdf097e99b99,Gemini Decision 2,unresolved,unresolved,200,5923,229.12,0.0005923,gemini
+django__django-11964,071a6cf4ed7b532746c8798f6509f015c627e07e8955e53fea4c049eb85b6a79,Gemini Decision 2,unresolved,unresolved,200,6559,508.53,0.0006559,gemini
+django__django-13568,07dc70450d654f1e802db076c48dc9c4b15547529bd64f2e2e9845255294176e,Gemini Decision 2,unresolved,unresolved,200,5841,285.71,0.0005841,gemini
+sympy__sympy-13480,085a32ff7ee7b66ee9c07d80abbe1b59fa114ea495ae09168d011dd759a3b8f1,Gemini Decision 2,resolved,resolved,200,4125,269.55,0.0004125,gemini
+django__django-10973,089025c78044552fe1a4bc3a0227ea9baa9db2fd98fecb812a88c70efd0e808e,Gemini Decision 2,resolved,unresolved,200,13057,409.79,0.0013057,gemini
+pydata__xarray-4075,08ed30b987398e0b0d202e7f5b2dcb09788d3ab6bf02af5c90efe5d1e492d9af,Gemini Decision 2,resolved,resolved,200,11323,312.0,0.0011323,gemini
+psf__requests-2317,09b9f5c9195386630d272eab87b0582ba74e3887e54ca91265a8d38da441a3f7,Gemini Decision 2,resolved,unresolved,200,8230,303.93,0.000823,gemini
+scikit-learn__scikit-learn-14496,0a8bddf1b1d11e5524bcd07681a3bfbc95284e70a9639f7e7c4cc1f6b3eab157,Gemini Decision 2,resolved,unresolved,200,15785,341.66,0.0015785,gemini
+django__django-13212,0c6e3502fbb3be6f54370605e7922a5d986f4ff42616fcaea15074a570db687b,Gemini Decision 2,unresolved,unresolved,200,17115,413.43,0.0017115,gemini
+django__django-11141,113bb7c1c7ff50fe3bf30b0f2f7fe74934076cfde07f3f247c5fbf547bebcace,Gemini Decision 2,unresolved,unresolved,200,7899,277.65,0.0007899,gemini
+astropy__astropy-12907,1429b7d09db1815d683a7c65ec2e827ec2cef843e84fed5c583adbe3429b2b11,Gemini Decision 2,unresolved,unresolved,200,13421,381.21,0.0013421,gemini
+django__django-12708,145c20aca621c61e3972b3ad94041cb35e69432059a1be28e077c923106d7e59,Gemini Decision 2,unresolved,unresolved,200,4022,200.73,0.0004022,gemini
+django__django-12325,15a198f9e276f6db7186696e167dc1eb2e3680d9ffc2a8c40b0d0113bb528d10,Gemini Decision 2,unresolved,unresolved,200,8713,322.45,0.0008713,gemini
+django__django-15814,15ca9c67d6118aceb1f6034f7c210313a3150b62d1b43e68ca940fd9da1921b9,Gemini Decision 2,resolved,unresolved,200,3842,218.89,0.0003842,gemini
+django__django-14765,167dec3acfb0ef4312880692336fcb1e95738e71597303a418f46d4b512a8562,Gemini Decision 2,unresolved,unresolved,200,20185,428.97,0.0020185,gemini
+django__django-16612,171b8aadd189970d6a6912ea45a9fde2539bd674c824d70db9397911d0b47308,Gemini Decision 2,resolved,resolved,200,3977,194.34,0.0003977,gemini
+django__django-11815,173d8930658478248906afd2dc13b257f81dd3d4d1edbf021e4e757bde1dc827,Gemini Decision 2,unresolved,unresolved,200,7165,283.51,0.0007165,gemini
+sympy__sympy-23950,1947010a5f3bb0581598e6ce1affd871b3e2ef9f368c302adc6c1e1a7aafa64c,Gemini Decision 2,resolved,unresolved,200,3977,210.55,0.0003977,gemini
+django__django-16493,1ad26dcef5c26b98fe05f22dcac011c56dc34e2cd0e8dec315b8d7331d8ccce3,Gemini Decision 2,unresolved,unresolved,200,4482,221.96,0.0004482,gemini
+sympy__sympy-13974,1c3d2dcd6520bd3add0e10e112861f7a7f1cd21d38465a5e918bedf93c9651fc,Gemini Decision 2,unresolved,unresolved,200,10947,306.82,0.0010947,gemini
+sphinx-doc__sphinx-8551,23438b4b26af2fe0291bf7c2363663df8247d6217d85f06e0ebe42a85987d38d,Gemini Decision 2,unresolved,unresolved,200,8832,319.45,0.0008832,gemini
+django__django-11276,25fa5d82da778eaa872903202b9cc51ac090c9e54a71aca31de69559e1348253,Gemini Decision 2,unresolved,unresolved,200,3569,186.89,0.0003569,gemini
+django__django-16333,27de67f6b409ac5ad9bb11cce77b0df31ecaa12b3e5e6308d2e690db71648eca,Gemini Decision 2,unresolved,unresolved,200,4636,275.67,0.0004636,gemini
+django__django-16899,27f18a983e95ff99da7eb61af8f92ff41df0bd855554c425624ef91d20dc50ec,Gemini Decision 2,unresolved,unresolved,200,5641,235.35,0.0005641,gemini
+django__django-17087,2b0cd77340625c7811911750f61b6dae51483e3b8cc4cc3415f23c94533d5c9d,Gemini Decision 2,unresolved,unresolved,200,13178,393.37,0.0013178,gemini
+sympy__sympy-18763,2ea06181b3524c288b997fbc9be391c8806054abd763c9d67a0fc4ad887f911c,Gemini Decision 2,unresolved,unresolved,200,7637,277.95,0.0007637,gemini
+django__django-13925,306559cbff172eb4d5d9806ba1d62a09e89c24e78ef1f53d432a28ba4a61c5e0,Gemini Decision 2,unresolved,unresolved,200,7070,310.37,0.000707,gemini
+astropy__astropy-14539,32766786c96e65780e53170b3967cb4fe05305edc8c6348b92ac40ce37cce68a,Gemini Decision 2,unresolved,unresolved,200,7798,302.0,0.0007798,gemini
+django__django-11603,339758dcd243782b3ed930560a3adfc1a7828c4c99d7c1652ce404497de45beb,Gemini Decision 2,unresolved,unresolved,200,6111,276.59,0.0006111,gemini
+pylint-dev__pylint-6528,36f6884ce6e141247add501c89f878df58167c9ad8b64a84f73c5f0d7af1fb33,Gemini Decision 2,unresolved,unresolved,200,18088,406.88,0.0018088,gemini
+django__django-16255,371854851002045a213be39b75e8a2915dd52ebff02fdc5ae18dc52c923fa315,Gemini Decision 2,resolved,resolved,200,3607,220.11,0.0003607,gemini
+django__django-13794,3a2fefb4082c4062f872a670ac029ae62e81303865254fa403d3f52f322d3a83,Gemini Decision 2,unresolved,unresolved,200,9934,332.16,0.0009934,gemini
+pylint-dev__pylint-4604,3a52f03b30f48a20a465c10dc1219c702fe6b56de7ba4b3ea8dc0b1679a83cc8,Gemini Decision 2,unresolved,unresolved,200,14235,405.62,0.0014235,gemini
+django__django-13195,3ada02822f8715584abd2fde04c4984741d8c741825fe11481628e7f471d3d74,Gemini Decision 2,unresolved,unresolved,200,4973,249.16,0.0004973,gemini
+sphinx-doc__sphinx-7462,3f6649a07662aa7e20a5ab5f814bc4fd3320b76fa609e7a76de18bc05b2fc501,Gemini Decision 2,unresolved,unresolved,200,3844,207.95,0.0003844,gemini
+pytest-dev__pytest-6197,41eafe333b0525236c163fda613749a92c5eb022a413e436ab61a2eeb15669f6,Gemini Decision 2,unresolved,unresolved,200,18454,440.89,0.0018454,gemini
+psf__requests-1724,425d0ecd732522caa06ed44e9532e9e25e613242c9abb075acc7519188e8b011,Gemini Decision 2,unresolved,unresolved,200,13295,423.56,0.0013295,gemini
+django__django-12039,42bee4196dea5d514ffcda0b5e5d8f466fc40ec5dc7adf5f4c48f52a3c7b0d0b,Gemini Decision 2,unresolved,unresolved,200,12412,402.8,0.0012412,gemini
+django__django-16527,4672e406230c9cee01b71f32a3328cc11f55ef76063f5e6db4bb0bc64d7bd22f,Gemini Decision 2,unresolved,unresolved,200,2548,202.14,0.0002548,gemini
+sympy__sympy-22456,4807c80d7557301a5070090953d516550705a43cc8820edf608caea1fd1eca5b,Gemini Decision 2,unresolved,unresolved,200,11479,348.67,0.0011479,gemini
+sympy__sympy-22080,49c4deb77b7f4814e9283957931d3a361729f02b9b8e3849eac80240746d31cc,Gemini Decision 2,unresolved,unresolved,200,16280,363.63,0.001628,gemini
+django__django-14373,4b19c0468c67ba655bfeea48d518b87312ab159c7d0ec23ef29d6c836bf2167d,Gemini Decision 2,resolved,resolved,200,3677,184.06,0.0003677,gemini
+sympy__sympy-12489,4ba1f7588077effd15c014ecf4b5eaad5bac9819452f82482371e52cb2b96ef9,Gemini Decision 2,unresolved,unresolved,200,15216,324.21,0.0015216,gemini
+django__django-11734,4d5ac4c6f383507e36472ed257d689c1631b0f713f92573a755bcf4ec26b4c99,Gemini Decision 2,unresolved,unresolved,200,8451,831.16,0.0008451,gemini
+django__django-13933,4e68cb28f0215e190cf3b65d994bbc34471af5ea99ce60ac308fae3c6e5e56c4,Gemini Decision 2,unresolved,unresolved,200,6750,265.69,0.000675,gemini
+pytest-dev__pytest-7982,4f63b5c58a7a04f1daf33dd4029fc614f2541ac847053774f289a15d1eb0f9b4,Gemini Decision 2,resolved,unresolved,200,11672,304.05,0.0011672,gemini
+django__django-12774,50455883625cb89efa59b5aed42a8a0ac758d05405ae15b60f1320204692c294,Gemini Decision 2,unresolved,unresolved,200,13055,449.73,0.0013055,gemini
+sympy__sympy-19783,50a08c2c2fcb418e1ca17b46928e1c920f658a6f209e9b8ebca02ef556cee503,Gemini Decision 2,unresolved,unresolved,200,10456,366.78,0.0010456,gemini
+scikit-learn__scikit-learn-13328,5271949bdf43121395b5e5e1890262a62ae6b242c531e3f5fbab227298b5cd94,Gemini Decision 2,unresolved,unresolved,200,17680,442.6,0.001768,gemini
+matplotlib__matplotlib-26113,528b8d08ab3954fc05691f654449b53f75ebda0415678ec92077bc318e636678,Gemini Decision 2,unresolved,unresolved,200,12264,345.24,0.0012264,gemini
+django__django-11333,52dfe610fab4396a61e0d0309259a94ba72cf8e11505af752858f3c7e79a8137,Gemini Decision 2,unresolved,unresolved,200,3598,207.98,0.0003598,gemini
+matplotlib__matplotlib-25122,539b04230a123c39ea9844a5f8680ce674d6d4d95595f1d39290966621839663,Gemini Decision 2,unresolved,unresolved,200,3945,235.36,0.0003945,gemini
+sphinx-doc__sphinx-9698,54664572a99810132c2a0145f2a199d4913cd95e4594c8bd0749b4bdc1688216,Gemini Decision 2,resolved,unresolved,200,6850,310.95,0.000685,gemini
+sympy__sympy-24213,567c233afdba3e0d24a483da993b37d22f16dec68fb4d24724e42e0b2884bba0,Gemini Decision 2,resolved,resolved,200,7198,294.24,0.0007198,gemini
+pytest-dev__pytest-7432,5867130f93ef4da80fe6b4b4d97a72c8f57caee77b3385387e18e4eb932ca617,Gemini Decision 2,unresolved,unresolved,200,12361,428.7,0.0012361,gemini
+django__django-15277,59b2128271fb877e9adcfdfe87671246ed9463788120cf528e44384a883b7e94,Gemini Decision 2,resolved,unresolved,200,5572,253.82,0.0005572,gemini
+django__django-15916,5b472e1f3ccbec6e934cae435c694e480ed09dcbc2eb9e51d7dacf5836997aca,Gemini Decision 2,unresolved,unresolved,200,4687,245.72,0.0004687,gemini
+pydata__xarray-2905,5b89e15cc852083783fcf7d875dcbbd8171145ae6932d30f2001d95b1a7c3819,Gemini Decision 2,unresolved,unresolved,200,6358,325.7,0.0006358,gemini
+sympy__sympy-12481,5bbe51c03af3dea075448c746b403e9e2f93233214dd1ff19322510ac99b0bb6,Gemini Decision 2,unresolved,unresolved,200,18196,377.81,0.0018196,gemini
+scikit-learn__scikit-learn-14983,5cb1b613c2c642129e73000f1c8a5419e893e33de2666bbcc018b89423b2a389,Gemini Decision 2,unresolved,unresolved,200,7698,282.45,0.0007698,gemini
+astropy__astropy-13236,5e2f9b2d0154a48cde08d3265c09cddf0dc6dc52363106c036474e9d9c333249,Gemini Decision 2,unresolved,unresolved,200,6358,320.28,0.0006358,gemini
+sphinx-doc__sphinx-10466,639ef46ecca0daf1f3d338c29f9adf7168fd8a62c98b75fee98568490023a072,Gemini Decision 2,unresolved,unresolved,200,7319,271.17,0.0007319,gemini
+django__django-15695,6548c983eb0108ada7d54b9c4d658b7ac96c91ddbc510b8ad7a2039384ff1a8c,Gemini Decision 2,unresolved,unresolved,200,6031,217.93,0.0006031,gemini
+sympy__sympy-13647,67a9c790cc11df6f9e0ee58403b0bec61221fa5aa1cd8dc432d901e8f67610e7,Gemini Decision 2,resolved,resolved,200,10866,291.12,0.0010866,gemini
+matplotlib__matplotlib-21568,6a8b3bff24ad168f3c18c8e2aee627cd0757c016003966eb42894ff1e9bbe456,Gemini Decision 2,unresolved,unresolved,200,14084,334.44,0.0014084,gemini
+django__django-11066,6d6141f198fa5e43fbec9740ec5c1c7464e0a6d8b3c9b16566cb7f75374c222e,Gemini Decision 2,resolved,unresolved,200,4507,226.39,0.0004507,gemini
+django__django-14500,6fc46aaaee220e58d34228d0a62f88d42f1d587337ddd79fbe0e85240957c493,Gemini Decision 2,resolved,unresolved,200,7175,291.3,0.0007175,gemini
+django__django-11163,728e8c4c79f51d2ea8eb51adcfddcdc222e2d97a22fdb9b7d8b54b44fa930e85,Gemini Decision 2,resolved,resolved,200,3031,193.51,0.0003031,gemini
+sympy__sympy-23824,74ab25495baae30540fa88ebabb3988a68f6e98be71da5a40bf5b693d35ada93,Gemini Decision 2,resolved,resolved,200,9486,313.87,0.0009486,gemini
+django__django-15380,754bd895ac4c6c1c1525ef7f9edf3d40b8d518039af4abcf7c4b4a6af8a71b57,Gemini Decision 2,resolved,unresolved,200,7927,312.3,0.0007927,gemini
+pytest-dev__pytest-7205,75c4d0c14506eb6b6c9a23dec527dd85baa6c1d72fc61de0491c7d6a5c3b4ff5,Gemini Decision 2,unresolved,unresolved,200,6189,247.82,0.0006189,gemini
+django__django-12304,763bfc7defb80a197a0880e5e802765d7541d37acc025ba323fb9e006e0c0be1,Gemini Decision 2,unresolved,unresolved,200,3648,230.62,0.0003648,gemini
+pylint-dev__pylint-6386,7c77046de0bc32e0471d6463b413aeb347cbc18c94f0c18d1a08915a316ed0d5,Gemini Decision 2,unresolved,unresolved,200,26625,500.73,0.0026625,gemini
+django__django-13551,7ce50cfd82902dadfa32e9d46f7c54d1dbf3e39626e957be7f7fca7d3246e6b2,Gemini Decision 2,unresolved,unresolved,200,7367,324.02,0.0007367,gemini
+django__django-12663,7d103d28c030f9e1b6190719d3846493ec11676a07e7ae2f532d0eee975a7053,Gemini Decision 2,unresolved,unresolved,200,14860,470.1,0.001486,gemini
+scikit-learn__scikit-learn-14141,7edd2572c8066073166a7b04ba0b8bab61c1f26ca6499344732edb69ae5ae5b0,Gemini Decision 2,resolved,resolved,200,3202,204.05,0.0003202,gemini
+matplotlib__matplotlib-24149,8099fb0d5109fb38702c79a4af838c41d2cadb21913bb4527bcd3e59596345bd,Gemini Decision 2,unresolved,unresolved,200,5434,244.07,0.0005434,gemini
+django__django-11790,8151baea079cf42445aac32d620fc6d7bde97b1779d7b29c1ad3f73d6bb71843,Gemini Decision 2,unresolved,unresolved,200,6220,302.43,0.000622,gemini
+sympy__sympy-20438,82cbfa26a262ace7b8594d7ef0a005fe52d2b08f4ce9afff8fb2913417806ef8,Gemini Decision 2,unresolved,unresolved,200,13925,406.73,0.0013925,gemini
+django__django-13810,8719fae028366fb0f87f9f2779ffe1a8e565893cb41f4a5f264a6db192c5c909,Gemini Decision 2,unresolved,unresolved,200,14500,347.1,0.00145,gemini
+scikit-learn__scikit-learn-12585,879dc7d3e7e4365b9f65a739288a015ac711e1ee09158f723628ec878bccaacc,Gemini Decision 2,resolved,resolved,200,6937,318.84,0.0006937,gemini
+matplotlib__matplotlib-25287,8858bfa19a433d2588c1d969324c7e900644f127a88c038704b7fc210ecdb1b2,Gemini Decision 2,unresolved,unresolved,200,5670,284.84,0.000567,gemini
+django__django-16569,88cbd8d4af4c48f5204702eb2af96fca785cb8b2edff25752d9815e49fe9e15d,Gemini Decision 2,resolved,resolved,200,4505,341.52,0.0004505,gemini
+django__django-14376,89975d95fbd56389f88b38da9a2adef9ab1ff7ed77c0cccaf02967514441dec7,Gemini Decision 2,unresolved,resolved,200,3198,193.09,0.0003198,gemini
+django__django-11119,8a1bce59f19b7f4bba25207f86b2a9b302bccab5e08c09dd0cc4e14dd201ee4e,Gemini Decision 2,resolved,resolved,200,4978,464.7,0.0004978,gemini
+django__django-13741,8bd224ef58ce15c725959bdbe969cdbc556b35b4e388c85b3d3d70ec30e41fbf,Gemini Decision 2,resolved,unresolved,200,5844,280.14,0.0005844,gemini
+psf__requests-1766,8d957ae4af75b63cbafcf155fc5e4ab9171be9b63ab762239ca22ba4dded294d,Gemini Decision 2,resolved,resolved,200,3919,203.62,0.0003919,gemini
+django__django-16801,8eaa0165df40c8d423244789b0e1c0f4198d246001b30504960aae6c3c8d0609,Gemini Decision 2,unresolved,unresolved,200,6050,309.14,0.000605,gemini
+sympy__sympy-15875,924f3975c5067123e3e9438adf3bf76d3bc3098228653d9eb0c1ea261cf76c54,Gemini Decision 2,unresolved,unresolved,200,8068,295.95,0.0008068,gemini
+matplotlib__matplotlib-26466,93754808feffa1237968c671574db8ff8be27b1692f42ef7072d890cf0756e70,Gemini Decision 2,unresolved,unresolved,200,19276,420.64,0.0019276,gemini
+django__django-16485,95ce6ffec393392d094d12adea39c0f65bad19650093f71e4a38e43db89dab0e,Gemini Decision 2,resolved,unresolved,200,4775,243.3,0.0004775,gemini
+pydata__xarray-6992,95dc1339fbdb60e955728c6be50c30b6126dc9c1b56b257ef22285cb78542382,Gemini Decision 2,unresolved,unresolved,200,6745,282.93,0.0006745,gemini
+django__django-9296,993412e597e8d691659e97a06b8c0929d540903fb8f37c2f950df1f541b0a88f,Gemini Decision 2,unresolved,unresolved,200,5770,243.38,0.000577,gemini
+sympy__sympy-13878,99f5c3c158ad52eaa9d2ba0052423c27e8333b71e67ff619b34de5eb006d26c3,Gemini Decision 2,unresolved,unresolved,200,25017,451.49,0.0025017,gemini
+django__django-13449,99fe3edb1bb4ec4a21cec942a9d5f21ee592860c427ac8a86b211f1819fd3fdc,Gemini Decision 2,unresolved,unresolved,200,7935,293.7,0.0007935,gemini
+scikit-learn__scikit-learn-11578,9a1b60cc107ff07f4f5fddfcd3a98af14a3aa547d55a9d5516dc87555c3b136a,Gemini Decision 2,resolved,unresolved,200,6485,265.3,0.0006485,gemini
+django__django-16429,9cae4b87a150b76bea5ccce660af79eba612ecf3b6e0840ab2c500ce3dbddb0d,Gemini Decision 2,unresolved,unresolved,200,5941,244.53,0.0005941,gemini
+astropy__astropy-7336,9ccd46990aeb1ae8232a9e154bc82545a218ee28598644f684cfb321d0366830,Gemini Decision 2,resolved,resolved,200,7282,262.64,0.0007282,gemini
+django__django-15572,9d0d05e35160f89f69404563f2f774d2b5d3bd97dfec1e06b5a8fb04837ab7d5,Gemini Decision 2,unresolved,unresolved,200,6055,365.14,0.0006055,gemini
+django__django-11820,9d2b1b14d7277f001193d2538941e23a38aa26b64aa1ddbd941777bcf02d5b15,Gemini Decision 2,unresolved,unresolved,200,14436,373.39,0.0014436,gemini
+sympy__sympy-17318,a22f805b8b3df4a8264cbbe843d7ead1d7889e5647763af25930a8f0b524825a,Gemini Decision 2,unresolved,unresolved,200,6657,260.87,0.0006657,gemini
+sphinx-doc__sphinx-8475,a5e66922320318e7379030755b03a7f8f8cb8ace18f83927e0eb1b2ba3be0b8b,Gemini Decision 2,unresolved,unresolved,200,5331,256.0,0.0005331,gemini
+scikit-learn__scikit-learn-14894,a8d57f3c464e36b6d887d1ccbee8c6bb7cb87f00f94c9c6e81dfa1847bcd8f7a,Gemini Decision 2,unresolved,unresolved,200,9862,313.14,0.0009862,gemini
+django__django-13109,a91ef8509c651a7a4e6553d6d665af42e7a79c2a81fc5cdbdb8e3a0f457a097e,Gemini Decision 2,unresolved,unresolved,200,4119,208.99,0.0004119,gemini
+django__django-13410,ab155be54ce78b3c438ebbecf188a2f9671cc80645c576d99ff2c147e82f42c2,Gemini Decision 2,unresolved,unresolved,200,4679,200.03,0.0004679,gemini
+sphinx-doc__sphinx-9320,ab2b8b9ff142ce39daf43e9fe72b22234bba9d4eb6ae21971eeed5f995f4b5e1,Gemini Decision 2,unresolved,unresolved,200,6569,404.55,0.0006569,gemini
+pylint-dev__pylint-4661,abffe2b2b9acf3abe3a834b8293a7be014fc572062019f1f82a7fd3897c68109,Gemini Decision 2,unresolved,unresolved,200,6390,284.95,0.000639,gemini
+astropy__astropy-7671,ace944393f4d0cd2f98f02b02887349643ddb986add2cc970702e90a6f5eb2c7,Gemini Decision 2,resolved,unresolved,200,8005,292.35,0.0008005,gemini
+matplotlib__matplotlib-22871,ad0feb9ec57785d31a76c36d45cb191965bb34a80a95bf8066da3b6621a174fa,Gemini Decision 2,unresolved,unresolved,200,18714,471.14,0.0018714,gemini
+django__django-11095,adbc09d23ad025159976f2402e0e517ef1524decccc45df5e8a2f62beae858ea,Gemini Decision 2,unresolved,unresolved,200,8865,322.81,0.0008865,gemini
+django__django-14915,af667e54d0a3e3387a6b422a0648efee0ac78fce20223f7a2f84c60c65cb7812,Gemini Decision 2,resolved,resolved,200,5473,269.25,0.0005473,gemini
+django__django-14999,afa392c713d1d059f8e730f63eb21dedf568c64d931129557367d0f60a1ef6c3,Gemini Decision 2,unresolved,unresolved,200,20308,415.18,0.0020308,gemini
+sympy__sympy-16597,afa4d836cef2e1f21bb7a7776ef2972022f225dea436121cb43738c6bb25b275,Gemini Decision 2,unresolved,unresolved,200,6325,559.21,0.0006325,gemini
+pydata__xarray-4629,b070597c5637469f4eaade512191cd61c7db81cbfde2c8f1db45b3d952ed8239,Gemini Decision 2,resolved,resolved,200,4610,224.7,0.000461,gemini
+django__django-14752,b40c836b4d9ba2634c4b97cad23c1c6b4e4c0cfaba2a933b55468a49c82b8f70,Gemini Decision 2,unresolved,unresolved,200,9914,325.05,0.0009914,gemini
+django__django-11133,b508876b3c7e0d6e576a73be8f30081e6f8f75b160df8c2c1604315064790d46,Gemini Decision 2,unresolved,unresolved,200,7364,246.65,0.0007364,gemini
+pytest-dev__pytest-8399,b5d2b5697f20da2811e530c1a2328d26b9203b2f5158a4ac02ed38f45ebe4d3d,Gemini Decision 2,unresolved,unresolved,200,3736,278.8,0.0003736,gemini
+django__django-11239,b664c6e75503a8ad6e35450b206a38f9eab5db2fbd9819359dd2399e7528b706,Gemini Decision 2,unresolved,unresolved,200,6953,308.8,0.0006953,gemini
+sympy__sympy-17139,b89c895cd6bbaffb016bd0364c56a11adad09193a864aaa0fc8716127862ede9,Gemini Decision 2,unresolved,unresolved,200,9713,339.41,0.0009713,gemini
+django__django-14053,b9a6a1d01a2586773ba15de30be52428ff9f1b51e3a83c830f4d5b2e05438f14,Gemini Decision 2,unresolved,unresolved,200,7990,332.51,0.000799,gemini
+django__django-14349,ba588bcf2a2a48b6b77d5aba8a56ea431cae389b41585a06d8483e3e140b161f,Gemini Decision 2,unresolved,unresolved,200,6664,247.8,0.0006664,gemini
+scikit-learn__scikit-learn-13496,ba96687bfb9ee70821d061213adda51220488eb87a6d307f0875ea79238a643c,Gemini Decision 2,resolved,unresolved,200,11719,390.1,0.0011719,gemini
+pytest-dev__pytest-6202,bade2fc8a08726aad436b47d80d9d803dc896c8aa2cbe90abd39b06c782583c5,Gemini Decision 2,resolved,unresolved,200,5120,254.28,0.000512,gemini
+django__django-11885,bbdfce4b0cd4c995345a362d64ba87bd31ededcf8c72c825e1127d897146d297,Gemini Decision 2,unresolved,unresolved,200,11230,352.92,0.001123,gemini
+django__django-15499,bc1af0bc5b6cdd41e3304718419b5baa476a92d22930678715465b39da848cc8,Gemini Decision 2,unresolved,unresolved,200,12427,467.98,0.0012427,gemini
+sympy__sympy-13091,bc89eb7643a1d2cd1b0d05960972b3d9a7301e7f9feabdf0cda99546b44d54df,Gemini Decision 2,unresolved,unresolved,200,4424,285.34,0.0004424,gemini
+astropy__astropy-14182,c1156b205aa852e0f27529c0836760109b7c9104c06f6a3684ff8f7fd5270270,Gemini Decision 2,unresolved,unresolved,200,8343,267.08,0.0008343,gemini
+django__django-13809,c201e966641dc98ffedda447dc16f7266f2c24ba18c17859579b7fdf586180d9,Gemini Decision 2,unresolved,unresolved,200,8218,272.55,0.0008218,gemini
+sphinx-doc__sphinx-8621,c28ecd884ffce7135818e1df04986d039fe5e4e97fffea2b5353b47b3ab4613a,Gemini Decision 2,unresolved,unresolved,200,10009,306.91,0.0010009,gemini
+pydata__xarray-4094,c2cf154cbbc3e134d1cc0cf2249a3cbfc2ff17326a9e834b268d8c69d7fc308f,Gemini Decision 2,unresolved,unresolved,200,8525,308.14,0.0008525,gemini
+django__django-13297,cc73df5a4549316013975eda99f7df2454c05a472932582f2b3c030dc44959af,Gemini Decision 2,unresolved,unresolved,200,4696,303.89,0.0004696,gemini
+django__django-12965,ccbc00129791e2b48f0b45b6fefde21a019396183abd4a053184a67281717402,Gemini Decision 2,unresolved,unresolved,200,12427,325.83,0.0012427,gemini
+django__django-15987,cecd1d73a49d65bac8d82d358e08ff89fdc2952d982baf2c7bf1cfa71993c891,Gemini Decision 2,unresolved,unresolved,200,6817,351.09,0.0006817,gemini
+sphinx-doc__sphinx-9711,ced5b680c7244055f6ef917ff4f11098aeddec5031601c19f13363ad2b23b54e,Gemini Decision 2,unresolved,unresolved,200,6862,308.68,0.0006862,gemini
+django__django-13786,d1db046fa03f6a3fe0ec162f418c56b2af2cc6856034e0cba1ae9bbb574e7ad8,Gemini Decision 2,unresolved,unresolved,200,5129,250.44,0.0005129,gemini
+django__django-16139,d38c6833574950077baba82e7035fd42e916351613be6e1fa066f7af4ab175c9,Gemini Decision 2,resolved,unresolved,200,3476,246.7,0.0003476,gemini
+astropy__astropy-7166,d57e49598c952aba1dbc3809dc61b95bea07b046e147b4fcf4f580b49045de5b,Gemini Decision 2,unresolved,unresolved,200,8172,433.85,0.0008172,gemini
+django__django-13315,d58c67a1796d46404fdf55149d4b2af5f0b32014bff22392a6f030b81b6cd8a0,Gemini Decision 2,resolved,unresolved,200,17728,421.33,0.0017728,gemini
+django__django-12419,d71613d7f2423d8b4bfe3b173d4faf2c56eb9a638c5f29a206dffafcb79a09cf,Gemini Decision 2,resolved,unresolved,200,4104,231.43,0.0004104,gemini
+django__django-12273,d8f5a27736b6d1e3ffba5a50e57ccff0ce638d9f667bec8555b3372745b8878c,Gemini Decision 2,unresolved,unresolved,200,11717,499.74,0.0011717,gemini
+scikit-learn__scikit-learn-10297,d904a01e474675c7e11a889870197513e7b9cecea7fbd784f5813a130d4cb5df,Gemini Decision 2,unresolved,unresolved,200,16741,420.07,0.0016741,gemini
+matplotlib__matplotlib-26342,da3bff9a166b3599537152498083a91390240aa80f22bcd28b4e007c197cd7de,Gemini Decision 2,resolved,unresolved,200,7841,255.65,0.0007841,gemini
+django__django-15127,defcc8acfea588afa845466da9f70108c277793d61ab6694f79a3f010b5ba2ba,Gemini Decision 2,unresolved,unresolved,200,6967,275.81,0.0006967,gemini
+django__django-14122,e033acc113eb214e251115b11152c62051ed31b85fd84fbb5e6bb57d0cf204d4,Gemini Decision 2,unresolved,unresolved,200,12984,429.24,0.0012984,gemini
+django__django-12308,e2d5cacd0fd744817c00d9e39c11e05474357ad3ea4d01d32bdc7986bdd3dd01,Gemini Decision 2,unresolved,unresolved,200,7702,285.51,0.0007702,gemini
+django__django-14404,e528a5ff71b7ad7c1256dc699966a59d4ec34443399edede6cf8777d39bd4718,Gemini Decision 2,unresolved,unresolved,200,4501,305.56,0.0004501,gemini
+pytest-dev__pytest-7521,e619a988997885f90a49b78aa2aa012a5070ce8330c22516669d219ba85d88db,Gemini Decision 2,unresolved,unresolved,200,9332,313.72,0.0009332,gemini
+django__django-15368,e67f71657f2641099796c6d0d6481fce56ade0ef8179bb7ab3ca305863c0b541,Gemini Decision 2,resolved,resolved,200,6079,239.37,0.0006079,gemini
+django__django-12741,ea1919625a3387dec41f2c09dcb39c83b55d132758355e33363ca37c780349fe,Gemini Decision 2,unresolved,unresolved,200,4479,214.46,0.0004479,gemini
+django__django-11087,eb99210b6b3228e8f717ec890f2353aad379145f35dedb17e3718477c49227c7,Gemini Decision 2,unresolved,unresolved,200,24577,482.7,0.0024577,gemini
+django__django-10914,ed8728fbab90fa56c8b209a79fa387294e763a12dac713f697ba8a956cbc9b0a,Gemini Decision 2,resolved,unresolved,200,4072,217.4,0.0004072,gemini
+django__django-16877,edbdf6a2bc87c1f31d0352356921f9114e5fdb16157e3b5a77c03f864e84723f,Gemini Decision 2,unresolved,unresolved,200,8874,285.99,0.0008874,gemini
+django__django-13012,ee34302f6b4f1fd7258397130b66c47bcecbe410f6d8f2a639a0ee9e4daa4b1c,Gemini Decision 2,unresolved,unresolved,200,27527,464.38,0.0027527,gemini
+sympy__sympy-16886,ee4ea10eda0e8e61e79fecdf4038e6a2744f1a85cb6d4f95ce541f4e53ade33f,Gemini Decision 2,resolved,resolved,200,3428,191.05,0.0003428,gemini
+matplotlib__matplotlib-20859,eedb4e5f0b1c6c4e526845d56b7ce349bec62ee79c530b7e69a0bc31037d4e18,Gemini Decision 2,unresolved,unresolved,200,5359,210.23,0.0005359,gemini
+django__django-11728,ef547381f9ffff2a42a7afe8dd793f14e22a35650afd8f9c956b629505b6d644,Gemini Decision 2,unresolved,unresolved,200,9944,300.59,0.0009944,gemini
+sphinx-doc__sphinx-8593,f07b513cace49e06b4f4d1baf1f508b1e74f82311212d5d09ba1682ad56d8913,Gemini Decision 2,unresolved,unresolved,200,17772,543.82,0.0017772,gemini
+astropy__astropy-14508,f0da681691edc41d800cb2ee0a906f9e9ad4237bdb8c3f66e9ac8906597fa00b,Gemini Decision 2,unresolved,unresolved,200,5640,242.32,0.000564,gemini
+django__django-15561,f6f8bc947a52ee1dbe264fd53c20e1b38fcd97bd6e9a27b02a118d5683ea95a4,Gemini Decision 2,unresolved,unresolved,200,5044,252.07,0.0005044,gemini
+django__django-12155,f77f719884a42570dff1002128559e30fae6591b21ebd8334cda9bf2fb08dfbd,Gemini Decision 2,resolved,unresolved,200,3022,213.52,0.0003022,gemini
+django__django-17029,f9b511d0349b9ab21647e9bad59bff1e249f83ddb97f8bbb827cd4564cab61c2,Gemini Decision 2,resolved,resolved,200,14957,405.65,0.0014957,gemini
+django__django-15741,01faff382bddbdc74e03c640e95ab1a92e2a478210ac29e7c4c3143c0b55a527,Raven-1,resolved,resolved,200,5783,870.15,0.000573343125,langchain/raven-1-20261208
+astropy__astropy-13579,044e5f15490c56fe9fa728cafd81b01a2936be2e789b7856cf30bf2e92a5a848,Raven-1,unresolved,resolved,200,17621,1119.35,0.000595539375,langchain/raven-1-20261208
+django__django-13821,070a1168573230a03ca3dca69b2cf7e80ec726c8ed95fb55869afdf097e99b99,Raven-1,unresolved,unresolved,200,5873,485.96,0.000573511875,langchain/raven-1-20261208
+django__django-11964,071a6cf4ed7b532746c8798f6509f015c627e07e8955e53fea4c049eb85b6a79,Raven-1,unresolved,resolved,200,6104,435.12,0.000573945,langchain/raven-1-20261208
+django__django-13568,07dc70450d654f1e802db076c48dc9c4b15547529bd64f2e2e9845255294176e,Raven-1,unresolved,resolved,200,5716,673.48,0.0005732175,langchain/raven-1-20261208
+sympy__sympy-13480,085a32ff7ee7b66ee9c07d80abbe1b59fa114ea495ae09168d011dd759a3b8f1,Raven-1,resolved,resolved,200,3758,547.38,0.00056954625,langchain/raven-1-20261208
+django__django-10973,089025c78044552fe1a4bc3a0227ea9baa9db2fd98fecb812a88c70efd0e808e,Raven-1,resolved,resolved,200,12378,613.55,0.00058570875,langchain/raven-1-20261208
+pydata__xarray-4075,08ed30b987398e0b0d202e7f5b2dcb09788d3ab6bf02af5c90efe5d1e492d9af,Raven-1,resolved,resolved,200,9987,538.07,0.000581225625,langchain/raven-1-20261208
+psf__requests-2317,09b9f5c9195386630d272eab87b0582ba74e3887e54ca91265a8d38da441a3f7,Raven-1,resolved,resolved,200,8166,516.76,0.00057781125,langchain/raven-1-20261208
+scikit-learn__scikit-learn-14496,0a8bddf1b1d11e5524bcd07681a3bfbc95284e70a9639f7e7c4cc1f6b3eab157,Raven-1,resolved,resolved,200,14602,714.57,0.00058987875,langchain/raven-1-20261208
+django__django-13212,0c6e3502fbb3be6f54370605e7922a5d986f4ff42616fcaea15074a570db687b,Raven-1,unresolved,resolved,200,17246,817.33,0.00059483625,langchain/raven-1-20261208
+django__django-11141,113bb7c1c7ff50fe3bf30b0f2f7fe74934076cfde07f3f247c5fbf547bebcace,Raven-1,unresolved,resolved,200,8764,482.9,0.0005789325,langchain/raven-1-20261208
+astropy__astropy-12907,1429b7d09db1815d683a7c65ec2e827ec2cef843e84fed5c583adbe3429b2b11,Raven-1,unresolved,unresolved,200,12627,654.46,0.000586175625,langchain/raven-1-20261208
+django__django-12708,145c20aca621c61e3972b3ad94041cb35e69432059a1be28e077c923106d7e59,Raven-1,unresolved,resolved,200,4061,462.31,0.000570114375,langchain/raven-1-20261208
+django__django-12325,15a198f9e276f6db7186696e167dc1eb2e3680d9ffc2a8c40b0d0113bb528d10,Raven-1,unresolved,unresolved,200,8403,429.99,0.000578255625,langchain/raven-1-20261208
+django__django-15814,15ca9c67d6118aceb1f6034f7c210313a3150b62d1b43e68ca940fd9da1921b9,Raven-1,resolved,resolved,200,3692,448.96,0.0005694225,langchain/raven-1-20261208
+django__django-14765,167dec3acfb0ef4312880692336fcb1e95738e71597303a418f46d4b512a8562,Raven-1,unresolved,resolved,200,19492,639.85,0.0005990475,langchain/raven-1-20261208
+django__django-16612,171b8aadd189970d6a6912ea45a9fde2539bd674c824d70db9397911d0b47308,Raven-1,resolved,resolved,200,3862,638.66,0.00056974125,langchain/raven-1-20261208
+django__django-11815,173d8930658478248906afd2dc13b257f81dd3d4d1edbf021e4e757bde1dc827,Raven-1,unresolved,resolved,200,7281,453.78,0.000576151875,langchain/raven-1-20261208
+sympy__sympy-23950,1947010a5f3bb0581598e6ce1affd871b3e2ef9f368c302adc6c1e1a7aafa64c,Raven-1,resolved,resolved,200,3706,480.13,0.00056944875,langchain/raven-1-20261208
+django__django-16493,1ad26dcef5c26b98fe05f22dcac011c56dc34e2cd0e8dec315b8d7331d8ccce3,Raven-1,unresolved,resolved,200,4422,484.47,0.00057079125,langchain/raven-1-20261208
+sympy__sympy-13974,1c3d2dcd6520bd3add0e10e112861f7a7f1cd21d38465a5e918bedf93c9651fc,Raven-1,unresolved,unresolved,200,10124,455.57,0.0005814825,langchain/raven-1-20261208
+sphinx-doc__sphinx-8551,23438b4b26af2fe0291bf7c2363663df8247d6217d85f06e0ebe42a85987d38d,Raven-1,unresolved,unresolved,200,8644,432.54,0.0005787075,langchain/raven-1-20261208
+django__django-11276,25fa5d82da778eaa872903202b9cc51ac090c9e54a71aca31de69559e1348253,Raven-1,unresolved,unresolved,200,3393,415.25,0.000568861875,langchain/raven-1-20261208
+django__django-16333,27de67f6b409ac5ad9bb11cce77b0df31ecaa12b3e5e6308d2e690db71648eca,Raven-1,unresolved,resolved,200,4302,359.82,0.00057056625,langchain/raven-1-20261208
+django__django-16899,27f18a983e95ff99da7eb61af8f92ff41df0bd855554c425624ef91d20dc50ec,Raven-1,unresolved,resolved,200,5093,477.19,0.000572049375,langchain/raven-1-20261208
+django__django-17087,2b0cd77340625c7811911750f61b6dae51483e3b8cc4cc3415f23c94533d5c9d,Raven-1,unresolved,unresolved,200,12775,745.86,0.000586453125,langchain/raven-1-20261208
+sympy__sympy-18763,2ea06181b3524c288b997fbc9be391c8806054abd763c9d67a0fc4ad887f911c,Raven-1,unresolved,resolved,200,7234,551.36,0.00057606375,langchain/raven-1-20261208
+django__django-13925,306559cbff172eb4d5d9806ba1d62a09e89c24e78ef1f53d432a28ba4a61c5e0,Raven-1,unresolved,unresolved,200,7014,423.1,0.00057565125,langchain/raven-1-20261208
+astropy__astropy-14539,32766786c96e65780e53170b3967cb4fe05305edc8c6348b92ac40ce37cce68a,Raven-1,unresolved,unresolved,200,7233,480.57,0.000576061875,langchain/raven-1-20261208
+django__django-11603,339758dcd243782b3ed930560a3adfc1a7828c4c99d7c1652ce404497de45beb,Raven-1,unresolved,resolved,200,5833,620.69,0.000573436875,langchain/raven-1-20261208
+pylint-dev__pylint-6528,36f6884ce6e141247add501c89f878df58167c9ad8b64a84f73c5f0d7af1fb33,Raven-1,unresolved,resolved,200,17070,822.42,0.00059450625,langchain/raven-1-20261208
+django__django-16255,371854851002045a213be39b75e8a2915dd52ebff02fdc5ae18dc52c923fa315,Raven-1,resolved,resolved,200,3367,472.56,0.000568813125,langchain/raven-1-20261208
+django__django-13794,3a2fefb4082c4062f872a670ac029ae62e81303865254fa403d3f52f322d3a83,Raven-1,unresolved,resolved,200,9836,496.56,0.0005809425,langchain/raven-1-20261208
+pylint-dev__pylint-4604,3a52f03b30f48a20a465c10dc1219c702fe6b56de7ba4b3ea8dc0b1679a83cc8,Raven-1,unresolved,unresolved,200,13440,631.0,0.0005877,langchain/raven-1-20261208
+django__django-13195,3ada02822f8715584abd2fde04c4984741d8c741825fe11481628e7f471d3d74,Raven-1,unresolved,unresolved,200,4626,539.88,0.00057117375,langchain/raven-1-20261208
+sphinx-doc__sphinx-7462,3f6649a07662aa7e20a5ab5f814bc4fd3320b76fa609e7a76de18bc05b2fc501,Raven-1,unresolved,resolved,200,3737,404.31,0.000569506875,langchain/raven-1-20261208
+pytest-dev__pytest-6197,41eafe333b0525236c163fda613749a92c5eb022a413e436ab61a2eeb15669f6,Raven-1,unresolved,unresolved,200,17876,620.68,0.0005960175,langchain/raven-1-20261208
+psf__requests-1724,425d0ecd732522caa06ed44e9532e9e25e613242c9abb075acc7519188e8b011,Raven-1,unresolved,resolved,200,13051,510.29,0.000586970625,langchain/raven-1-20261208
+django__django-12039,42bee4196dea5d514ffcda0b5e5d8f466fc40ec5dc7adf5f4c48f52a3c7b0d0b,Raven-1,unresolved,resolved,200,12444,556.2,0.0005858325,langchain/raven-1-20261208
+django__django-16527,4672e406230c9cee01b71f32a3328cc11f55ef76063f5e6db4bb0bc64d7bd22f,Raven-1,unresolved,resolved,200,2301,451.13,0.000566814375,langchain/raven-1-20261208
+sympy__sympy-22456,4807c80d7557301a5070090953d516550705a43cc8820edf608caea1fd1eca5b,Raven-1,unresolved,unresolved,200,10596,544.21,0.0005823675,langchain/raven-1-20261208
+sympy__sympy-22080,49c4deb77b7f4814e9283957931d3a361729f02b9b8e3849eac80240746d31cc,Raven-1,unresolved,resolved,200,15255,616.81,0.000591103125,langchain/raven-1-20261208
+django__django-14373,4b19c0468c67ba655bfeea48d518b87312ab159c7d0ec23ef29d6c836bf2167d,Raven-1,resolved,resolved,200,3260,397.87,0.0005686125,langchain/raven-1-20261208
+sympy__sympy-12489,4ba1f7588077effd15c014ecf4b5eaad5bac9819452f82482371e52cb2b96ef9,Raven-1,unresolved,resolved,200,13522,506.14,0.00058785375,langchain/raven-1-20261208
+django__django-11734,4d5ac4c6f383507e36472ed257d689c1631b0f713f92573a755bcf4ec26b4c99,Raven-1,unresolved,unresolved,200,8229,554.84,0.000577929375,langchain/raven-1-20261208
+django__django-13933,4e68cb28f0215e190cf3b65d994bbc34471af5ea99ce60ac308fae3c6e5e56c4,Raven-1,unresolved,unresolved,200,6579,497.39,0.000574835625,langchain/raven-1-20261208
+pytest-dev__pytest-7982,4f63b5c58a7a04f1daf33dd4029fc614f2541ac847053774f289a15d1eb0f9b4,Raven-1,resolved,resolved,200,10560,453.24,0.0005823,langchain/raven-1-20261208
+django__django-12774,50455883625cb89efa59b5aed42a8a0ac758d05405ae15b60f1320204692c294,Raven-1,unresolved,resolved,200,13035,706.51,0.000586940625,langchain/raven-1-20261208
+sympy__sympy-19783,50a08c2c2fcb418e1ca17b46928e1c920f658a6f209e9b8ebca02ef556cee503,Raven-1,unresolved,unresolved,200,9489,521.81,0.000580291875,langchain/raven-1-20261208
+scikit-learn__scikit-learn-13328,5271949bdf43121395b5e5e1890262a62ae6b242c531e3f5fbab227298b5cd94,Raven-1,unresolved,resolved,200,17623,673.15,0.000595543125,langchain/raven-1-20261208
+matplotlib__matplotlib-26113,528b8d08ab3954fc05691f654449b53f75ebda0415678ec92077bc318e636678,Raven-1,unresolved,resolved,200,10942,568.81,0.00058301625,langchain/raven-1-20261208
+django__django-11333,52dfe610fab4396a61e0d0309259a94ba72cf8e11505af752858f3c7e79a8137,Raven-1,unresolved,unresolved,200,3705,459.32,0.000569446875,langchain/raven-1-20261208
+matplotlib__matplotlib-25122,539b04230a123c39ea9844a5f8680ce674d6d4d95595f1d39290966621839663,Raven-1,unresolved,resolved,200,3507,356.28,0.000569075625,langchain/raven-1-20261208
+sphinx-doc__sphinx-9698,54664572a99810132c2a0145f2a199d4913cd95e4594c8bd0749b4bdc1688216,Raven-1,resolved,resolved,200,6425,505.03,0.000574546875,langchain/raven-1-20261208
+sympy__sympy-24213,567c233afdba3e0d24a483da993b37d22f16dec68fb4d24724e42e0b2884bba0,Raven-1,resolved,resolved,200,6449,694.64,0.000574591875,langchain/raven-1-20261208
+pytest-dev__pytest-7432,5867130f93ef4da80fe6b4b4d97a72c8f57caee77b3385387e18e4eb932ca617,Raven-1,unresolved,unresolved,200,11974,678.33,0.00058495125,langchain/raven-1-20261208
+django__django-15277,59b2128271fb877e9adcfdfe87671246ed9463788120cf528e44384a883b7e94,Raven-1,resolved,resolved,200,5336,491.72,0.000572505,langchain/raven-1-20261208
+django__django-15916,5b472e1f3ccbec6e934cae435c694e480ed09dcbc2eb9e51d7dacf5836997aca,Raven-1,unresolved,resolved,200,4504,505.27,0.000570945,langchain/raven-1-20261208
+pydata__xarray-2905,5b89e15cc852083783fcf7d875dcbbd8171145ae6932d30f2001d95b1a7c3819,Raven-1,unresolved,resolved,200,5964,423.56,0.0005736825,langchain/raven-1-20261208
+sympy__sympy-12481,5bbe51c03af3dea075448c746b403e9e2f93233214dd1ff19322510ac99b0bb6,Raven-1,unresolved,resolved,200,16406,698.09,0.00059326125,langchain/raven-1-20261208
+scikit-learn__scikit-learn-14983,5cb1b613c2c642129e73000f1c8a5419e893e33de2666bbcc018b89423b2a389,Raven-1,unresolved,unresolved,200,7351,499.06,0.000576283125,langchain/raven-1-20261208
+astropy__astropy-13236,5e2f9b2d0154a48cde08d3265c09cddf0dc6dc52363106c036474e9d9c333249,Raven-1,unresolved,resolved,200,5893,465.51,0.000573549375,langchain/raven-1-20261208
+sphinx-doc__sphinx-10466,639ef46ecca0daf1f3d338c29f9adf7168fd8a62c98b75fee98568490023a072,Raven-1,unresolved,resolved,200,7142,416.02,0.00057589125,langchain/raven-1-20261208
+django__django-15695,6548c983eb0108ada7d54b9c4d658b7ac96c91ddbc510b8ad7a2039384ff1a8c,Raven-1,unresolved,unresolved,200,5353,406.71,0.000572536875,langchain/raven-1-20261208
+sympy__sympy-13647,67a9c790cc11df6f9e0ee58403b0bec61221fa5aa1cd8dc432d901e8f67610e7,Raven-1,resolved,resolved,200,10108,502.06,0.0005814525,langchain/raven-1-20261208
+matplotlib__matplotlib-21568,6a8b3bff24ad168f3c18c8e2aee627cd0757c016003966eb42894ff1e9bbe456,Raven-1,unresolved,unresolved,200,12756,651.39,0.0005864175,langchain/raven-1-20261208
+django__django-11066,6d6141f198fa5e43fbec9740ec5c1c7464e0a6d8b3c9b16566cb7f75374c222e,Raven-1,resolved,resolved,200,4277,408.54,0.000570519375,langchain/raven-1-20261208
+django__django-14500,6fc46aaaee220e58d34228d0a62f88d42f1d587337ddd79fbe0e85240957c493,Raven-1,resolved,resolved,200,6814,555.66,0.00057527625,langchain/raven-1-20261208
+django__django-11163,728e8c4c79f51d2ea8eb51adcfddcdc222e2d97a22fdb9b7d8b54b44fa930e85,Raven-1,resolved,resolved,200,2943,415.08,0.000568018125,langchain/raven-1-20261208
+sympy__sympy-23824,74ab25495baae30540fa88ebabb3988a68f6e98be71da5a40bf5b693d35ada93,Raven-1,resolved,resolved,200,8954,520.85,0.00057928875,langchain/raven-1-20261208
+django__django-15380,754bd895ac4c6c1c1525ef7f9edf3d40b8d518039af4abcf7c4b4a6af8a71b57,Raven-1,resolved,resolved,200,7611,439.45,0.000576770625,langchain/raven-1-20261208
+pytest-dev__pytest-7205,75c4d0c14506eb6b6c9a23dec527dd85baa6c1d72fc61de0491c7d6a5c3b4ff5,Raven-1,unresolved,resolved,200,6196,495.23,0.0005741175,langchain/raven-1-20261208
+django__django-12304,763bfc7defb80a197a0880e5e802765d7541d37acc025ba323fb9e006e0c0be1,Raven-1,unresolved,resolved,200,3575,375.03,0.000569203125,langchain/raven-1-20261208
+pylint-dev__pylint-6386,7c77046de0bc32e0471d6463b413aeb347cbc18c94f0c18d1a08915a316ed0d5,Raven-1,unresolved,resolved,200,27392,614.44,0.00061386,langchain/raven-1-20261208
+django__django-13551,7ce50cfd82902dadfa32e9d46f7c54d1dbf3e39626e957be7f7fca7d3246e6b2,Raven-1,unresolved,resolved,200,6751,418.84,0.000575158125,langchain/raven-1-20261208
+django__django-12663,7d103d28c030f9e1b6190719d3846493ec11676a07e7ae2f532d0eee975a7053,Raven-1,unresolved,unresolved,200,15259,690.43,0.000591110625,langchain/raven-1-20261208
+scikit-learn__scikit-learn-14141,7edd2572c8066073166a7b04ba0b8bab61c1f26ca6499344732edb69ae5ae5b0,Raven-1,resolved,resolved,200,3006,598.26,0.00056813625,langchain/raven-1-20261208
+matplotlib__matplotlib-24149,8099fb0d5109fb38702c79a4af838c41d2cadb21913bb4527bcd3e59596345bd,Raven-1,unresolved,resolved,200,5013,553.94,0.000571899375,langchain/raven-1-20261208
+django__django-11790,8151baea079cf42445aac32d620fc6d7bde97b1779d7b29c1ad3f73d6bb71843,Raven-1,unresolved,resolved,200,6505,421.55,0.000574696875,langchain/raven-1-20261208
+sympy__sympy-20438,82cbfa26a262ace7b8594d7ef0a005fe52d2b08f4ce9afff8fb2913417806ef8,Raven-1,unresolved,resolved,200,13470,474.9,0.00058775625,langchain/raven-1-20261208
+django__django-13810,8719fae028366fb0f87f9f2779ffe1a8e565893cb41f4a5f264a6db192c5c909,Raven-1,unresolved,unresolved,200,14617,621.19,0.000589906875,langchain/raven-1-20261208
+scikit-learn__scikit-learn-12585,879dc7d3e7e4365b9f65a739288a015ac711e1ee09158f723628ec878bccaacc,Raven-1,resolved,resolved,200,6714,452.24,0.00057508875,langchain/raven-1-20261208
+matplotlib__matplotlib-25287,8858bfa19a433d2588c1d969324c7e900644f127a88c038704b7fc210ecdb1b2,Raven-1,unresolved,resolved,200,5307,364.17,0.000572450625,langchain/raven-1-20261208
+django__django-16569,88cbd8d4af4c48f5204702eb2af96fca785cb8b2edff25752d9815e49fe9e15d,Raven-1,resolved,resolved,200,4256,381.65,0.00057048,langchain/raven-1-20261208
+django__django-14376,89975d95fbd56389f88b38da9a2adef9ab1ff7ed77c0cccaf02967514441dec7,Raven-1,unresolved,resolved,200,3144,350.86,0.000568395,langchain/raven-1-20261208
+django__django-11119,8a1bce59f19b7f4bba25207f86b2a9b302bccab5e08c09dd0cc4e14dd201ee4e,Raven-1,resolved,resolved,200,4553,425.05,0.000571036875,langchain/raven-1-20261208
+django__django-13741,8bd224ef58ce15c725959bdbe969cdbc556b35b4e388c85b3d3d70ec30e41fbf,Raven-1,resolved,resolved,200,5736,464.4,0.000573255,langchain/raven-1-20261208
+psf__requests-1766,8d957ae4af75b63cbafcf155fc5e4ab9171be9b63ab762239ca22ba4dded294d,Raven-1,resolved,resolved,200,3810,408.44,0.00056964375,langchain/raven-1-20261208
+django__django-16801,8eaa0165df40c8d423244789b0e1c0f4198d246001b30504960aae6c3c8d0609,Raven-1,unresolved,unresolved,200,5724,456.27,0.0005732325,langchain/raven-1-20261208
+sympy__sympy-15875,924f3975c5067123e3e9438adf3bf76d3bc3098228653d9eb0c1ea261cf76c54,Raven-1,unresolved,unresolved,200,7834,473.45,0.00057718875,langchain/raven-1-20261208
+matplotlib__matplotlib-26466,93754808feffa1237968c671574db8ff8be27b1692f42ef7072d890cf0756e70,Raven-1,unresolved,resolved,200,17496,718.52,0.000595305,langchain/raven-1-20261208
+django__django-16485,95ce6ffec393392d094d12adea39c0f65bad19650093f71e4a38e43db89dab0e,Raven-1,resolved,resolved,200,4198,460.8,0.00057037125,langchain/raven-1-20261208
+pydata__xarray-6992,95dc1339fbdb60e955728c6be50c30b6126dc9c1b56b257ef22285cb78542382,Raven-1,unresolved,resolved,200,7098,557.89,0.00057580875,langchain/raven-1-20261208
+django__django-9296,993412e597e8d691659e97a06b8c0929d540903fb8f37c2f950df1f541b0a88f,Raven-1,unresolved,resolved,200,5147,383.26,0.000572150625,langchain/raven-1-20261208
+sympy__sympy-13878,99f5c3c158ad52eaa9d2ba0052423c27e8333b71e67ff619b34de5eb006d26c3,Raven-1,unresolved,unresolved,200,22738,718.76,0.00060513375,langchain/raven-1-20261208
+django__django-13449,99fe3edb1bb4ec4a21cec942a9d5f21ee592860c427ac8a86b211f1819fd3fdc,Raven-1,unresolved,unresolved,200,7654,371.39,0.00057685125,langchain/raven-1-20261208
+scikit-learn__scikit-learn-11578,9a1b60cc107ff07f4f5fddfcd3a98af14a3aa547d55a9d5516dc87555c3b136a,Raven-1,resolved,resolved,200,6174,445.97,0.00057407625,langchain/raven-1-20261208
+django__django-16429,9cae4b87a150b76bea5ccce660af79eba612ecf3b6e0840ab2c500ce3dbddb0d,Raven-1,unresolved,resolved,200,5495,385.98,0.000572803125,langchain/raven-1-20261208
+astropy__astropy-7336,9ccd46990aeb1ae8232a9e154bc82545a218ee28598644f684cfb321d0366830,Raven-1,resolved,resolved,200,6908,449.09,0.0005754525,langchain/raven-1-20261208
+django__django-15572,9d0d05e35160f89f69404563f2f774d2b5d3bd97dfec1e06b5a8fb04837ab7d5,Raven-1,unresolved,resolved,200,5587,462.09,0.000572975625,langchain/raven-1-20261208
+django__django-11820,9d2b1b14d7277f001193d2538941e23a38aa26b64aa1ddbd941777bcf02d5b15,Raven-1,unresolved,resolved,200,11205,573.59,0.000583509375,langchain/raven-1-20261208
+sympy__sympy-17318,a22f805b8b3df4a8264cbbe843d7ead1d7889e5647763af25930a8f0b524825a,Raven-1,unresolved,resolved,200,5893,492.35,0.000573549375,langchain/raven-1-20261208
+sphinx-doc__sphinx-8475,a5e66922320318e7379030755b03a7f8f8cb8ace18f83927e0eb1b2ba3be0b8b,Raven-1,unresolved,unresolved,200,5182,397.18,0.00057221625,langchain/raven-1-20261208
+scikit-learn__scikit-learn-14894,a8d57f3c464e36b6d887d1ccbee8c6bb7cb87f00f94c9c6e81dfa1847bcd8f7a,Raven-1,unresolved,unresolved,200,8606,559.32,0.00057863625,langchain/raven-1-20261208
+django__django-13109,a91ef8509c651a7a4e6553d6d665af42e7a79c2a81fc5cdbdb8e3a0f457a097e,Raven-1,unresolved,resolved,200,3950,456.35,0.00056990625,langchain/raven-1-20261208
+django__django-13410,ab155be54ce78b3c438ebbecf188a2f9671cc80645c576d99ff2c147e82f42c2,Raven-1,unresolved,unresolved,200,4409,439.18,0.000570766875,langchain/raven-1-20261208
+sphinx-doc__sphinx-9320,ab2b8b9ff142ce39daf43e9fe72b22234bba9d4eb6ae21971eeed5f995f4b5e1,Raven-1,unresolved,unresolved,200,6064,412.11,0.00057387,langchain/raven-1-20261208
+pylint-dev__pylint-4661,abffe2b2b9acf3abe3a834b8293a7be014fc572062019f1f82a7fd3897c68109,Raven-1,unresolved,resolved,200,5929,485.07,0.000573616875,langchain/raven-1-20261208
+astropy__astropy-7671,ace944393f4d0cd2f98f02b02887349643ddb986add2cc970702e90a6f5eb2c7,Raven-1,resolved,resolved,200,7144,442.53,0.000575895,langchain/raven-1-20261208
+matplotlib__matplotlib-22871,ad0feb9ec57785d31a76c36d45cb191965bb34a80a95bf8066da3b6621a174fa,Raven-1,unresolved,resolved,200,17491,805.72,0.000595295625,langchain/raven-1-20261208
+django__django-11095,adbc09d23ad025159976f2402e0e517ef1524decccc45df5e8a2f62beae858ea,Raven-1,unresolved,unresolved,200,8424,471.96,0.000578295,langchain/raven-1-20261208
+django__django-14915,af667e54d0a3e3387a6b422a0648efee0ac78fce20223f7a2f84c60c65cb7812,Raven-1,resolved,resolved,200,5002,472.58,0.00057187875,langchain/raven-1-20261208
+django__django-14999,afa392c713d1d059f8e730f63eb21dedf568c64d931129557367d0f60a1ef6c3,Raven-1,unresolved,unresolved,200,20062,665.7,0.00060011625,langchain/raven-1-20261208
+sympy__sympy-16597,afa4d836cef2e1f21bb7a7776ef2972022f225dea436121cb43738c6bb25b275,Raven-1,unresolved,resolved,200,6083,506.61,0.000573905625,langchain/raven-1-20261208
+pydata__xarray-4629,b070597c5637469f4eaade512191cd61c7db81cbfde2c8f1db45b3d952ed8239,Raven-1,resolved,resolved,200,4181,388.16,0.000570339375,langchain/raven-1-20261208
+django__django-14752,b40c836b4d9ba2634c4b97cad23c1c6b4e4c0cfaba2a933b55468a49c82b8f70,Raven-1,unresolved,resolved,200,9573,465.84,0.000580449375,langchain/raven-1-20261208
+django__django-11133,b508876b3c7e0d6e576a73be8f30081e6f8f75b160df8c2c1604315064790d46,Raven-1,unresolved,resolved,200,6741,352.46,0.000575139375,langchain/raven-1-20261208
+pytest-dev__pytest-8399,b5d2b5697f20da2811e530c1a2328d26b9203b2f5158a4ac02ed38f45ebe4d3d,Raven-1,unresolved,resolved,200,3531,639.89,0.000569120625,langchain/raven-1-20261208
+django__django-11239,b664c6e75503a8ad6e35450b206a38f9eab5db2fbd9819359dd2399e7528b706,Raven-1,unresolved,resolved,200,6591,453.72,0.000574858125,langchain/raven-1-20261208
+sympy__sympy-17139,b89c895cd6bbaffb016bd0364c56a11adad09193a864aaa0fc8716127862ede9,Raven-1,unresolved,resolved,200,8582,496.11,0.00057859125,langchain/raven-1-20261208
+django__django-14053,b9a6a1d01a2586773ba15de30be52428ff9f1b51e3a83c830f4d5b2e05438f14,Raven-1,unresolved,unresolved,200,7645,544.38,0.000576834375,langchain/raven-1-20261208
+django__django-14349,ba588bcf2a2a48b6b77d5aba8a56ea431cae389b41585a06d8483e3e140b161f,Raven-1,unresolved,unresolved,200,6374,510.44,0.00057445125,langchain/raven-1-20261208
+scikit-learn__scikit-learn-13496,ba96687bfb9ee70821d061213adda51220488eb87a6d307f0875ea79238a643c,Raven-1,resolved,unresolved,200,10929,638.93,0.000582991875,langchain/raven-1-20261208
+pytest-dev__pytest-6202,bade2fc8a08726aad436b47d80d9d803dc896c8aa2cbe90abd39b06c782583c5,Raven-1,resolved,resolved,200,4813,495.2,0.000571524375,langchain/raven-1-20261208
+django__django-11885,bbdfce4b0cd4c995345a362d64ba87bd31ededcf8c72c825e1127d897146d297,Raven-1,unresolved,unresolved,200,10794,551.34,0.00058273875,langchain/raven-1-20261208
+django__django-15499,bc1af0bc5b6cdd41e3304718419b5baa476a92d22930678715465b39da848cc8,Raven-1,unresolved,unresolved,200,12003,653.2,0.000585005625,langchain/raven-1-20261208
+sympy__sympy-13091,bc89eb7643a1d2cd1b0d05960972b3d9a7301e7f9feabdf0cda99546b44d54df,Raven-1,unresolved,resolved,200,4157,512.44,0.000570294375,langchain/raven-1-20261208
+astropy__astropy-14182,c1156b205aa852e0f27529c0836760109b7c9104c06f6a3684ff8f7fd5270270,Raven-1,unresolved,resolved,200,7783,465.49,0.000577093125,langchain/raven-1-20261208
+django__django-13809,c201e966641dc98ffedda447dc16f7266f2c24ba18c17859579b7fdf586180d9,Raven-1,unresolved,unresolved,200,7833,443.95,0.000577186875,langchain/raven-1-20261208
+sphinx-doc__sphinx-8621,c28ecd884ffce7135818e1df04986d039fe5e4e97fffea2b5353b47b3ab4613a,Raven-1,unresolved,unresolved,200,9380,605.88,0.0005800875,langchain/raven-1-20261208
+pydata__xarray-4094,c2cf154cbbc3e134d1cc0cf2249a3cbfc2ff17326a9e834b268d8c69d7fc308f,Raven-1,unresolved,unresolved,200,7744,410.86,0.00057702,langchain/raven-1-20261208
+django__django-13297,cc73df5a4549316013975eda99f7df2454c05a472932582f2b3c030dc44959af,Raven-1,unresolved,resolved,200,4706,408.14,0.00057132375,langchain/raven-1-20261208
+django__django-12965,ccbc00129791e2b48f0b45b6fefde21a019396183abd4a053184a67281717402,Raven-1,unresolved,resolved,200,11630,505.97,0.00058430625,langchain/raven-1-20261208
+django__django-15987,cecd1d73a49d65bac8d82d358e08ff89fdc2952d982baf2c7bf1cfa71993c891,Raven-1,unresolved,resolved,200,6453,735.78,0.000574599375,langchain/raven-1-20261208
+sphinx-doc__sphinx-9711,ced5b680c7244055f6ef917ff4f11098aeddec5031601c19f13363ad2b23b54e,Raven-1,unresolved,resolved,200,6187,463.3,0.000574100625,langchain/raven-1-20261208
+django__django-13786,d1db046fa03f6a3fe0ec162f418c56b2af2cc6856034e0cba1ae9bbb574e7ad8,Raven-1,unresolved,resolved,200,5076,516.4,0.0005720175,langchain/raven-1-20261208
+django__django-16139,d38c6833574950077baba82e7035fd42e916351613be6e1fa066f7af4ab175c9,Raven-1,resolved,resolved,200,3301,431.55,0.000568689375,langchain/raven-1-20261208
+astropy__astropy-7166,d57e49598c952aba1dbc3809dc61b95bea07b046e147b4fcf4f580b49045de5b,Raven-1,unresolved,resolved,200,7655,548.16,0.000576853125,langchain/raven-1-20261208
+django__django-13315,d58c67a1796d46404fdf55149d4b2af5f0b32014bff22392a6f030b81b6cd8a0,Raven-1,resolved,unresolved,200,17795,650.6,0.000595865625,langchain/raven-1-20261208
+django__django-12419,d71613d7f2423d8b4bfe3b173d4faf2c56eb9a638c5f29a206dffafcb79a09cf,Raven-1,resolved,resolved,200,3808,397.33,0.00056964,langchain/raven-1-20261208
+django__django-12273,d8f5a27736b6d1e3ffba5a50e57ccff0ce638d9f667bec8555b3372745b8878c,Raven-1,unresolved,unresolved,200,11172,473.87,0.0005834475,langchain/raven-1-20261208
+scikit-learn__scikit-learn-10297,d904a01e474675c7e11a889870197513e7b9cecea7fbd784f5813a130d4cb5df,Raven-1,unresolved,unresolved,200,16729,625.06,0.000593866875,langchain/raven-1-20261208
+matplotlib__matplotlib-26342,da3bff9a166b3599537152498083a91390240aa80f22bcd28b4e007c197cd7de,Raven-1,resolved,resolved,200,7539,473.16,0.000576635625,langchain/raven-1-20261208
+django__django-15127,defcc8acfea588afa845466da9f70108c277793d61ab6694f79a3f010b5ba2ba,Raven-1,unresolved,resolved,200,6365,500.28,0.000574434375,langchain/raven-1-20261208
+django__django-14122,e033acc113eb214e251115b11152c62051ed31b85fd84fbb5e6bb57d0cf204d4,Raven-1,unresolved,unresolved,200,11623,714.58,0.000584293125,langchain/raven-1-20261208
+django__django-12308,e2d5cacd0fd744817c00d9e39c11e05474357ad3ea4d01d32bdc7986bdd3dd01,Raven-1,unresolved,resolved,200,7878,411.8,0.00057727125,langchain/raven-1-20261208
+django__django-14404,e528a5ff71b7ad7c1256dc699966a59d4ec34443399edede6cf8777d39bd4718,Raven-1,unresolved,resolved,200,4087,509.41,0.000570163125,langchain/raven-1-20261208
+pytest-dev__pytest-7521,e619a988997885f90a49b78aa2aa012a5070ce8330c22516669d219ba85d88db,Raven-1,unresolved,resolved,200,9017,524.74,0.000579406875,langchain/raven-1-20261208
+django__django-15368,e67f71657f2641099796c6d0d6481fce56ade0ef8179bb7ab3ca305863c0b541,Raven-1,resolved,resolved,200,5994,451.82,0.00057373875,langchain/raven-1-20261208
+django__django-12741,ea1919625a3387dec41f2c09dcb39c83b55d132758355e33363ca37c780349fe,Raven-1,unresolved,unresolved,200,4344,436.44,0.000570645,langchain/raven-1-20261208
+django__django-11087,eb99210b6b3228e8f717ec890f2353aad379145f35dedb17e3718477c49227c7,Raven-1,unresolved,unresolved,200,26401,670.66,0.000612001875,langchain/raven-1-20261208
+django__django-10914,ed8728fbab90fa56c8b209a79fa387294e763a12dac713f697ba8a956cbc9b0a,Raven-1,resolved,resolved,200,4264,425.3,0.000570495,langchain/raven-1-20261208
+django__django-16877,edbdf6a2bc87c1f31d0352356921f9114e5fdb16157e3b5a77c03f864e84723f,Raven-1,unresolved,resolved,200,8033,505.47,0.000577561875,langchain/raven-1-20261208
+django__django-13012,ee34302f6b4f1fd7258397130b66c47bcecbe410f6d8f2a639a0ee9e4daa4b1c,Raven-1,unresolved,unresolved,200,27376,779.6,0.00061383,langchain/raven-1-20261208
+sympy__sympy-16886,ee4ea10eda0e8e61e79fecdf4038e6a2744f1a85cb6d4f95ce541f4e53ade33f,Raven-1,resolved,resolved,200,3275,499.19,0.000568640625,langchain/raven-1-20261208
+matplotlib__matplotlib-20859,eedb4e5f0b1c6c4e526845d56b7ce349bec62ee79c530b7e69a0bc31037d4e18,Raven-1,unresolved,resolved,200,4972,552.33,0.0005718225,langchain/raven-1-20261208
+django__django-11728,ef547381f9ffff2a42a7afe8dd793f14e22a35650afd8f9c956b629505b6d644,Raven-1,unresolved,resolved,200,9610,405.77,0.00058051875,langchain/raven-1-20261208
+sphinx-doc__sphinx-8593,f07b513cace49e06b4f4d1baf1f508b1e74f82311212d5d09ba1682ad56d8913,Raven-1,unresolved,unresolved,200,17454,758.92,0.00059522625,langchain/raven-1-20261208
+astropy__astropy-14508,f0da681691edc41d800cb2ee0a906f9e9ad4237bdb8c3f66e9ac8906597fa00b,Raven-1,unresolved,resolved,200,5102,507.87,0.00057206625,langchain/raven-1-20261208
+django__django-15561,f6f8bc947a52ee1dbe264fd53c20e1b38fcd97bd6e9a27b02a118d5683ea95a4,Raven-1,unresolved,unresolved,200,4613,338.48,0.000571149375,langchain/raven-1-20261208
+django__django-12155,f77f719884a42570dff1002128559e30fae6591b21ebd8334cda9bf2fb08dfbd,Raven-1,resolved,resolved,200,2926,339.87,0.00056798625,langchain/raven-1-20261208
+django__django-17029,f9b511d0349b9ab21647e9bad59bff1e249f83ddb97f8bbb827cd4564cab61c2,Raven-1,resolved,resolved,200,14240,592.26,0.0005892,langchain/raven-1-20261208

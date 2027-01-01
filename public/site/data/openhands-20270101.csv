@@ -1,0 +1,257 @@
+instance,sha256,service,truth,prediction,status,input_tokens,ms,usd,revision
+jbradberry__universe-31,f2b7e0071d7ad07e2b076e41dec1e69f9eefdb8bd0c422379686e46900574411,Classifier Auto,resolved,resolved,200,8672,725.59,0.000364224,ed73958f7d43
+tobymao__sqlglot-2529,ff42635d9617411d6af9b078a2ea713e4c5721601d5715377e6314aca4ad77c2,Classifier Auto,resolved,resolved,200,8703,739.44,0.000365526,ed73958f7d43
+adamchainz__time-machine-433,7ebdcbc98772d46e447958a39c4d81f2fdf8dd7877a75d4e61b2dd59f0f9023c,Classifier Auto,resolved,resolved,200,8815,608.7,0.00037023,ed73958f7d43
+ucfopen__canvasapi-110,1b8ca00597324c3bfa71cbf366a916976a25e38bb1f86c3f75ca920eb031e854,Classifier Auto,resolved,resolved,200,8701,656.21,0.000365442,ed73958f7d43
+asottile__pyupgrade-133,1504a900a1f7b4cd7d4a2c1e1fe7a59457ccd0186f389e79058aa36398937429,Classifier Auto,resolved,resolved,200,8794,527.16,0.000369348,ed73958f7d43
+joke2k__faker-2007,ef016f47944c253915ce663740c9725a830bc87c37970c00dd0844feafd6d098,Classifier Auto,resolved,resolved,200,8710,814.85,0.00036582,ed73958f7d43
+pyvista__pyvista-4315,537b9fb9cc7ad8b626ab359d0f93dc1fe838ac09731ed005da8bf0118cb51def,Classifier Auto,resolved,resolved,200,8636,523.03,0.000362712,ed73958f7d43
+tobymao__sqlglot-2619,fb4347b03d79af54b592542458ac35cf41d629135fe3dd475e0627dd0a626195,Classifier Auto,resolved,resolved,200,8754,524.16,0.000367668,ed73958f7d43
+reportportal__client-Python-89,4ef26d7a89de871fc70e2823fa1e550690c02c361c7170bb763425a4b368fac7,Classifier Auto,resolved,resolved,200,8697,751.94,0.000365274,ed73958f7d43
+mc706__changelog-cli-34,8d43a95f64b7323be0f6802f4c3da8223746234fbe5a917f700658840240f717,Classifier Auto,resolved,resolved,200,8609,550.87,0.000361578,ed73958f7d43
+celery__kombu-1754,19c9ff85e4bbe658ae6d37e85b27312344cddc48efc4d23b9ebf516d3cf8637d,Classifier Auto,resolved,resolved,200,8751,476.03,0.000367542,ed73958f7d43
+sdepy__sdepy-13,bb7b60f3e32fb7b059ad67ee56f67356ffea96c7ec4de6c775394a693c20719b,Classifier Auto,resolved,resolved,200,8809,519.41,0.000369978,ed73958f7d43
+jmcnamara__XlsxWriter-956,8dd5b740e4e8e1646be13427fd401d5aa1efa03126480695461be2155db7235b,Classifier Auto,resolved,resolved,200,8707,547.75,0.000365694,ed73958f7d43
+hhursev__recipe-scrapers-1187,7683e662de248dbda1010293fbd4fdb0673e4895622445d8149a525934cde70b,Classifier Auto,resolved,resolved,200,8801,533.48,0.000369642,ed73958f7d43
+python-pillow__Pillow-7357,af51b73b64cbc13d117afe080759acbcb33cb30814ab147113587138d839259a,Classifier Auto,resolved,resolved,200,8699,517.88,0.000365358,ed73958f7d43
+beetbox__beets-3805,172ac2aa1bfba99c9a8cb352ee2f54920b1f2579f3e69dc637df165b2dd5b087,Classifier Auto,resolved,resolved,200,8651,489.66,0.000363342,ed73958f7d43
+tobymao__sqlglot-1325,253f9e08dfd389e3b555bcee0dd6de798831f7a80f58c2a8666f589df161c6a3,Classifier Auto,unresolved,unresolved,200,8531,546.95,0.000358302,ed73958f7d43
+dask__dask-5888,7aed204bf4d6d0ca761c11f712368d4fb421836571d0c556973bb74646deebff,Classifier Auto,resolved,unresolved,200,8747,534.94,0.000367374,ed73958f7d43
+BlueBrain__NeuroM-990,abaea6e84717dcbf93fc92ed676151b19792d744bc8cb74faa4f2c580d1149f9,Classifier Auto,unresolved,resolved,200,8670,517.52,0.00036414,ed73958f7d43
+cloudpassage__cloudpassage-halo-python-sdk-195,58bff5e118f54c30df8590f843e345d2c3bc4ad2e41944b08497202e2e8097cc,Classifier Auto,resolved,resolved,200,8724,541.84,0.000366408,ed73958f7d43
+ethereum__py_ecc-6,4b8ac8eed0d731fab5257e0b1809e141616e955799888f779c7018decfa399e9,Classifier Auto,resolved,resolved,200,8958,501.62,0.000376236,ed73958f7d43
+dwavesystems__dimod-387,8e7c1cd1d72b1f53a6587fabf4c76aceb3c5d0f6f098c2b03d2f5b00efc58487,Classifier Auto,unresolved,unresolved,200,8777,537.1,0.000368634,ed73958f7d43
+robotframework__robotframework-4961,85eb2de359992af53efdef34f2252d0d1e272253e031b44520fa12b2d73c56d9,Classifier Auto,resolved,resolved,200,8678,496.95,0.000364476,ed73958f7d43
+ilevkivskyi__typing_inspect-74,ae443ef3bb5bc30cedda1dfa82f51796ffa77d31f61b6e40e781d8a5fd8f67fa,Classifier Auto,resolved,resolved,200,8703,527.16,0.000365526,ed73958f7d43
+berkerpeksag__astor-125,61739bf0daefd5fba0b9199dfb5dfdcbbd5cc11a6273c5b10e653f3e29e2ec00,Classifier Auto,resolved,unresolved,200,8572,753.21,0.000360024,ed73958f7d43
+pypa__setuptools_scm-1039,1ad3328952208e6eb6830b14211faafdfeb83f159bcfc3b16a68c205393de9d2,Classifier Auto,resolved,resolved,200,8821,528.22,0.000370482,ed73958f7d43
+duo-labs__py_webauthn-129,e312eaabdbb46ee535ff6bffcd07f179bb124f1fa0646074871eef3d57e8a66f,Classifier Auto,resolved,resolved,200,8816,754.39,0.000370272,ed73958f7d43
+tornadoweb__tornado-2581,6d11e351ce27be7f0f4b693ed3848c7f5ee7ec1d0162e2eae5ae84a5c28074cc,Classifier Auto,resolved,resolved,200,8721,718.44,0.000366282,ed73958f7d43
+Quantomatic__pyzx-150,0953f557c046a3d89ce705c201f013dce9fb9df5d034281d60ef48487690defe,Classifier Auto,resolved,resolved,200,8665,543.6,0.00036393,ed73958f7d43
+childsish__dynamic-yaml-31,9ed8d5918f3500f5710390b89c3803a7267a27a8a71981cc80edb2ee2616cddf,Classifier Auto,resolved,resolved,200,8768,618.07,0.000368256,ed73958f7d43
+neogeny__TatSu-276,aab4fc19d11739be5e9a02d3f7e4c2f52063dbe0881c69cce9fe77f6a69babef,Classifier Auto,resolved,resolved,200,8688,513.2,0.000364896,ed73958f7d43
+webscopeio__license.sh-153,0d75ce0bfb82a88d3d1c9e3f44606b2bbe0dfe682d3099e9ca7e38c026be58c1,Classifier Auto,resolved,resolved,200,8660,546.48,0.00036372,ed73958f7d43
+pre-commit__pre-commit-hooks-266,29a6e41719b738c53218797d68fd666763a2e92165621fee6b418be9da27f5a7,Classifier Auto,resolved,resolved,200,8638,500.05,0.000362796,ed73958f7d43
+cocotb__cocotb-4551,40aefe6a58a045dd5930a4374e543fb851c648e1f31b9e29d24d966442c5c27b,Classifier Auto,unresolved,resolved,200,8817,566.87,0.000370314,ed73958f7d43
+tobymao__sqlglot-428,8cb59328ffdeb386c819a358106df769da4d866cba5f8c40f2a24a28279edabe,Classifier Auto,resolved,resolved,200,8837,531.19,0.000371154,ed73958f7d43
+astropy__photutils-1978,5852d5471f780477d4d298e14ec9f3096bbd3597565b38e268449ba9e940ef03,Classifier Auto,unresolved,resolved,200,8843,466.02,0.000371406,ed73958f7d43
+Nike-Inc__gimme-aws-creds-464,10c9e4c27dd3fa2a7ab6f288b8acc003e67dfdf26b27817d368b7c9548e53c4f,Classifier Auto,resolved,resolved,200,8628,525.95,0.000362376,ed73958f7d43
+pytorch__ignite-1312,98a57d534eae5902e1640ed6023e19c75c4e72d6d4c61b5dc79dde9f3a1781e0,Classifier Auto,resolved,unresolved,200,8777,478.14,0.000368634,ed73958f7d43
+tobymao__sqlglot-3650,1fcc5154b7005289e861564aceb27cb26b2146fe03b4821f3a0b3b49a82e79e4,Classifier Auto,unresolved,unresolved,200,8599,549.67,0.000361158,ed73958f7d43
+PMEAL__OpenPNM-1902,100959e100a986f67f9a436afb20da06318c75794f5d6e097a26e87011d72c85,Classifier Auto,resolved,resolved,200,8783,560.75,0.000368886,ed73958f7d43
+red-hat-storage__cephci-282,135fd7dfdbfc6b29e58f34d2ad69f657ca8f55117411bb33d055d318fb8c5f40,Classifier Auto,resolved,resolved,200,8803,548.01,0.000369726,ed73958f7d43
+duckinator__bork-154,398869674b60c12b83a34c0dd44bee7440d3e3ad9ad80ae467fcb5007820eb3c,Classifier Auto,resolved,resolved,200,8724,717.86,0.000366408,ed73958f7d43
+peeringdb__django-peeringdb-39,e99d5d64a55b32adc7782f864861909a4c9914bfb38d7f919dd20c107a0a1c0d,Classifier Auto,resolved,resolved,200,8623,815.88,0.000362166,ed73958f7d43
+nteract__papermill-629,5b8de3297840d18234fece600805eecfdfa6c34b711fab5640fc732489a699e7,Classifier Auto,resolved,resolved,200,8791,547.05,0.000369222,ed73958f7d43
+PyCQA__pyflakes-765,84f9fb038adbbb86a4fb7c1fd59b2225bede4796ca84b05109158b47ba1f5666,Classifier Auto,resolved,resolved,200,8686,509.81,0.000364812,ed73958f7d43
+arviz-devs__arviz-2011,8375e2d9967ea3c760af2368411925ec98eb26ac87323450a4f0f2c88aeb2364,Classifier Auto,resolved,resolved,200,8851,711.54,0.000371742,ed73958f7d43
+desihub__desitransfer-35,da0ffde96bf62521c0b801447a77e5e1dc8d17c4324b801a50ee68a28c8c00ba,Classifier Auto,unresolved,resolved,200,8740,519.71,0.00036708,ed73958f7d43
+dask__dask-10380,29a99e2ececd23e5f5f05f04f6e1d1025fa74b6db985395afed2a82c357bde1e,Classifier Auto,unresolved,resolved,200,8747,520.36,0.000367374,ed73958f7d43
+facebookincubator__ptr-56,16c06f4de1a717a246b60c41a95ef5eae7882700a671a805b3060fc758f22dd9,Classifier Auto,unresolved,unresolved,200,8618,514.49,0.000361956,ed73958f7d43
+tarohi24__typedflow-16,a498753497818c2267c5d07bf9dee409f75261ee98bcb652339bf68cdb0ea540,Classifier Auto,resolved,unresolved,200,8575,537.99,0.00036015,ed73958f7d43
+NREL__hescore-hpxml-117,fe091811cc2b2c44ca22a6fec6c2c1cc910a6251141bae4dde43226bd2efcb54,Classifier Auto,unresolved,resolved,200,8805,721.45,0.00036981,ed73958f7d43
+sqlfluff__sqlfluff-2419,a2cfcea628b8a30faa48c6df4d2181ccf28ecb08810c23b731439824d8b94b15,Classifier Auto,resolved,resolved,200,8701,554.76,0.000365442,ed73958f7d43
+dwavesystems__dimod-497,27dd89392d206d6c41756e7d857091a32dbfb016b9e40b442c1be9ceff8a97f6,Classifier Auto,unresolved,resolved,200,8731,542.82,0.000366702,ed73958f7d43
+PMEAL__OpenPNM-1844,37bc24c2351dfaeb47b54b525e36a1bb7a7a936e6c8c8e16bcf17b7d19975c01,Classifier Auto,resolved,resolved,200,8670,753.78,0.00036414,ed73958f7d43
+tornadoweb__tornado-2745,4154e33ee754205d735fe3c86c00b77e15bcfbbe29f205e6b4483ecf089ee5e4,Classifier Auto,resolved,resolved,200,8721,506.23,0.000366282,ed73958f7d43
+nipy__nipype-2757,a8c4d6c3a85969730db6c8627fa2ccee60bfc0bdae79a8cf37b7b371925b6b75,Classifier Auto,unresolved,resolved,200,8585,496.63,0.00036057,ed73958f7d43
+duosecurity__duo_client_python-86,dd789b0e4120f930c372a01b4f31c1419bfb0fe42a6c6359cc48cd73da811bdc,Classifier Auto,unresolved,resolved,200,8568,571.26,0.000359856,ed73958f7d43
+conan-io__conan-2705,632b465b35610b7e839e7bf2a3a02742fcb56ec497e7c67b9606184d03ab6f7e,Classifier Auto,unresolved,resolved,200,8587,509.49,0.000360654,ed73958f7d43
+tehmaze__ansi-34,8e6d8b99bcd7797e3ea7c65c31eca56e00601fbf28a09d7227f6b1e285b0f50d,Classifier Auto,resolved,resolved,200,8828,537.37,0.000370776,ed73958f7d43
+nipy__nipype-2490,36efce52d10e7f945e7433897a7653adf082f02c5a3eddac9769b04066cd4197,Classifier Auto,unresolved,resolved,200,8697,507.5,0.000365274,ed73958f7d43
+python-pillow__Pillow-4625,c82681fd67a924b07dd2d3e9e21fb5456f0f0d8c30dc6f4e72c5607f43153a4c,Classifier Auto,resolved,resolved,200,8731,491.04,0.000366702,ed73958f7d43
+peterbe__hashin-109,c026a0335eea86f2789220aedbc4bc43c874fd8a097d5dca13186a48c7c2b7af,Classifier Auto,resolved,resolved,200,8823,554.79,0.000370566,ed73958f7d43
+fullflu__pydtr-9,8db65c0abc1f7e1303c931f63259024bec8d9955704122c4278f116fbf63eadc,Classifier Auto,resolved,resolved,200,8712,534.15,0.000365904,ed73958f7d43
+tobymao__sqlglot-1309,1b2957e7a792d553922dcfdf4019c92339300ad0ddf6ce3f3228c59b637570ba,Classifier Auto,resolved,resolved,200,8566,486.88,0.000359772,ed73958f7d43
+jbradberry__universe-31,f2b7e0071d7ad07e2b076e41dec1e69f9eefdb8bd0c422379686e46900574411,TypeSafe Jev 1.16,resolved,,400,,392.27,,jev
+tobymao__sqlglot-2529,ff42635d9617411d6af9b078a2ea713e4c5721601d5715377e6314aca4ad77c2,TypeSafe Jev 1.16,resolved,,400,,322.47,,jev
+adamchainz__time-machine-433,7ebdcbc98772d46e447958a39c4d81f2fdf8dd7877a75d4e61b2dd59f0f9023c,TypeSafe Jev 1.16,resolved,,400,,214.79,,jev
+ucfopen__canvasapi-110,1b8ca00597324c3bfa71cbf366a916976a25e38bb1f86c3f75ca920eb031e854,TypeSafe Jev 1.16,resolved,,400,,241.82,,jev
+asottile__pyupgrade-133,1504a900a1f7b4cd7d4a2c1e1fe7a59457ccd0186f389e79058aa36398937429,TypeSafe Jev 1.16,resolved,,400,,263.92,,jev
+joke2k__faker-2007,ef016f47944c253915ce663740c9725a830bc87c37970c00dd0844feafd6d098,TypeSafe Jev 1.16,resolved,,400,,285.07,,jev
+pyvista__pyvista-4315,537b9fb9cc7ad8b626ab359d0f93dc1fe838ac09731ed005da8bf0118cb51def,TypeSafe Jev 1.16,resolved,,400,,235.02,,jev
+tobymao__sqlglot-2619,fb4347b03d79af54b592542458ac35cf41d629135fe3dd475e0627dd0a626195,TypeSafe Jev 1.16,resolved,,400,,232.24,,jev
+reportportal__client-Python-89,4ef26d7a89de871fc70e2823fa1e550690c02c361c7170bb763425a4b368fac7,TypeSafe Jev 1.16,resolved,,400,,277.63,,jev
+mc706__changelog-cli-34,8d43a95f64b7323be0f6802f4c3da8223746234fbe5a917f700658840240f717,TypeSafe Jev 1.16,resolved,,400,,279.43,,jev
+celery__kombu-1754,19c9ff85e4bbe658ae6d37e85b27312344cddc48efc4d23b9ebf516d3cf8637d,TypeSafe Jev 1.16,resolved,,400,,230.87,,jev
+sdepy__sdepy-13,bb7b60f3e32fb7b059ad67ee56f67356ffea96c7ec4de6c775394a693c20719b,TypeSafe Jev 1.16,resolved,,400,,251.81,,jev
+jmcnamara__XlsxWriter-956,8dd5b740e4e8e1646be13427fd401d5aa1efa03126480695461be2155db7235b,TypeSafe Jev 1.16,resolved,,400,,280.06,,jev
+hhursev__recipe-scrapers-1187,7683e662de248dbda1010293fbd4fdb0673e4895622445d8149a525934cde70b,TypeSafe Jev 1.16,resolved,,400,,273.88,,jev
+python-pillow__Pillow-7357,af51b73b64cbc13d117afe080759acbcb33cb30814ab147113587138d839259a,TypeSafe Jev 1.16,resolved,,400,,265.1,,jev
+beetbox__beets-3805,172ac2aa1bfba99c9a8cb352ee2f54920b1f2579f3e69dc637df165b2dd5b087,TypeSafe Jev 1.16,resolved,,400,,277.01,,jev
+tobymao__sqlglot-1325,253f9e08dfd389e3b555bcee0dd6de798831f7a80f58c2a8666f589df161c6a3,TypeSafe Jev 1.16,unresolved,,400,,247.5,,jev
+dask__dask-5888,7aed204bf4d6d0ca761c11f712368d4fb421836571d0c556973bb74646deebff,TypeSafe Jev 1.16,resolved,,400,,231.43,,jev
+BlueBrain__NeuroM-990,abaea6e84717dcbf93fc92ed676151b19792d744bc8cb74faa4f2c580d1149f9,TypeSafe Jev 1.16,unresolved,,400,,253.13,,jev
+cloudpassage__cloudpassage-halo-python-sdk-195,58bff5e118f54c30df8590f843e345d2c3bc4ad2e41944b08497202e2e8097cc,TypeSafe Jev 1.16,resolved,,400,,279.03,,jev
+ethereum__py_ecc-6,4b8ac8eed0d731fab5257e0b1809e141616e955799888f779c7018decfa399e9,TypeSafe Jev 1.16,resolved,,400,,282.55,,jev
+dwavesystems__dimod-387,8e7c1cd1d72b1f53a6587fabf4c76aceb3c5d0f6f098c2b03d2f5b00efc58487,TypeSafe Jev 1.16,unresolved,,400,,269.54,,jev
+robotframework__robotframework-4961,85eb2de359992af53efdef34f2252d0d1e272253e031b44520fa12b2d73c56d9,TypeSafe Jev 1.16,resolved,,400,,282.51,,jev
+ilevkivskyi__typing_inspect-74,ae443ef3bb5bc30cedda1dfa82f51796ffa77d31f61b6e40e781d8a5fd8f67fa,TypeSafe Jev 1.16,resolved,,400,,251.22,,jev
+berkerpeksag__astor-125,61739bf0daefd5fba0b9199dfb5dfdcbbd5cc11a6273c5b10e653f3e29e2ec00,TypeSafe Jev 1.16,resolved,,400,,239.89,,jev
+pypa__setuptools_scm-1039,1ad3328952208e6eb6830b14211faafdfeb83f159bcfc3b16a68c205393de9d2,TypeSafe Jev 1.16,resolved,,400,,243.16,,jev
+duo-labs__py_webauthn-129,e312eaabdbb46ee535ff6bffcd07f179bb124f1fa0646074871eef3d57e8a66f,TypeSafe Jev 1.16,resolved,,400,,230.92,,jev
+tornadoweb__tornado-2581,6d11e351ce27be7f0f4b693ed3848c7f5ee7ec1d0162e2eae5ae84a5c28074cc,TypeSafe Jev 1.16,resolved,,400,,256.5,,jev
+Quantomatic__pyzx-150,0953f557c046a3d89ce705c201f013dce9fb9df5d034281d60ef48487690defe,TypeSafe Jev 1.16,resolved,,400,,237.1,,jev
+childsish__dynamic-yaml-31,9ed8d5918f3500f5710390b89c3803a7267a27a8a71981cc80edb2ee2616cddf,TypeSafe Jev 1.16,resolved,,400,,245.16,,jev
+neogeny__TatSu-276,aab4fc19d11739be5e9a02d3f7e4c2f52063dbe0881c69cce9fe77f6a69babef,TypeSafe Jev 1.16,resolved,resolved,200,31081,435.62,0.001305402,jev-1.16.0
+webscopeio__license.sh-153,0d75ce0bfb82a88d3d1c9e3f44606b2bbe0dfe682d3099e9ca7e38c026be58c1,TypeSafe Jev 1.16,resolved,,400,,209.76,,jev
+pre-commit__pre-commit-hooks-266,29a6e41719b738c53218797d68fd666763a2e92165621fee6b418be9da27f5a7,TypeSafe Jev 1.16,resolved,,400,,168.3,,jev
+cocotb__cocotb-4551,40aefe6a58a045dd5930a4374e543fb851c648e1f31b9e29d24d966442c5c27b,TypeSafe Jev 1.16,unresolved,,400,,226.06,,jev
+tobymao__sqlglot-428,8cb59328ffdeb386c819a358106df769da4d866cba5f8c40f2a24a28279edabe,TypeSafe Jev 1.16,resolved,,400,,248.74,,jev
+astropy__photutils-1978,5852d5471f780477d4d298e14ec9f3096bbd3597565b38e268449ba9e940ef03,TypeSafe Jev 1.16,unresolved,,400,,261.66,,jev
+Nike-Inc__gimme-aws-creds-464,10c9e4c27dd3fa2a7ab6f288b8acc003e67dfdf26b27817d368b7c9548e53c4f,TypeSafe Jev 1.16,resolved,,400,,254.16,,jev
+pytorch__ignite-1312,98a57d534eae5902e1640ed6023e19c75c4e72d6d4c61b5dc79dde9f3a1781e0,TypeSafe Jev 1.16,resolved,,400,,210.63,,jev
+tobymao__sqlglot-3650,1fcc5154b7005289e861564aceb27cb26b2146fe03b4821f3a0b3b49a82e79e4,TypeSafe Jev 1.16,unresolved,,400,,237.19,,jev
+PMEAL__OpenPNM-1902,100959e100a986f67f9a436afb20da06318c75794f5d6e097a26e87011d72c85,TypeSafe Jev 1.16,resolved,,400,,249.19,,jev
+red-hat-storage__cephci-282,135fd7dfdbfc6b29e58f34d2ad69f657ca8f55117411bb33d055d318fb8c5f40,TypeSafe Jev 1.16,resolved,,400,,274.74,,jev
+duckinator__bork-154,398869674b60c12b83a34c0dd44bee7440d3e3ad9ad80ae467fcb5007820eb3c,TypeSafe Jev 1.16,resolved,,400,,256.45,,jev
+peeringdb__django-peeringdb-39,e99d5d64a55b32adc7782f864861909a4c9914bfb38d7f919dd20c107a0a1c0d,TypeSafe Jev 1.16,resolved,,400,,208.55,,jev
+nteract__papermill-629,5b8de3297840d18234fece600805eecfdfa6c34b711fab5640fc732489a699e7,TypeSafe Jev 1.16,resolved,,400,,261.5,,jev
+PyCQA__pyflakes-765,84f9fb038adbbb86a4fb7c1fd59b2225bede4796ca84b05109158b47ba1f5666,TypeSafe Jev 1.16,resolved,,400,,259.12,,jev
+arviz-devs__arviz-2011,8375e2d9967ea3c760af2368411925ec98eb26ac87323450a4f0f2c88aeb2364,TypeSafe Jev 1.16,resolved,,400,,255.77,,jev
+desihub__desitransfer-35,da0ffde96bf62521c0b801447a77e5e1dc8d17c4324b801a50ee68a28c8c00ba,TypeSafe Jev 1.16,unresolved,,400,,280.68,,jev
+dask__dask-10380,29a99e2ececd23e5f5f05f04f6e1d1025fa74b6db985395afed2a82c357bde1e,TypeSafe Jev 1.16,unresolved,,400,,297.26,,jev
+facebookincubator__ptr-56,16c06f4de1a717a246b60c41a95ef5eae7882700a671a805b3060fc758f22dd9,TypeSafe Jev 1.16,unresolved,,400,,271.79,,jev
+tarohi24__typedflow-16,a498753497818c2267c5d07bf9dee409f75261ee98bcb652339bf68cdb0ea540,TypeSafe Jev 1.16,resolved,,400,,236.22,,jev
+NREL__hescore-hpxml-117,fe091811cc2b2c44ca22a6fec6c2c1cc910a6251141bae4dde43226bd2efcb54,TypeSafe Jev 1.16,unresolved,,400,,243.3,,jev
+sqlfluff__sqlfluff-2419,a2cfcea628b8a30faa48c6df4d2181ccf28ecb08810c23b731439824d8b94b15,TypeSafe Jev 1.16,resolved,,400,,276.2,,jev
+dwavesystems__dimod-497,27dd89392d206d6c41756e7d857091a32dbfb016b9e40b442c1be9ceff8a97f6,TypeSafe Jev 1.16,unresolved,,400,,268.33,,jev
+PMEAL__OpenPNM-1844,37bc24c2351dfaeb47b54b525e36a1bb7a7a936e6c8c8e16bcf17b7d19975c01,TypeSafe Jev 1.16,resolved,,400,,207.77,,jev
+tornadoweb__tornado-2745,4154e33ee754205d735fe3c86c00b77e15bcfbbe29f205e6b4483ecf089ee5e4,TypeSafe Jev 1.16,resolved,,400,,213.76,,jev
+nipy__nipype-2757,a8c4d6c3a85969730db6c8627fa2ccee60bfc0bdae79a8cf37b7b371925b6b75,TypeSafe Jev 1.16,unresolved,,400,,247.08,,jev
+duosecurity__duo_client_python-86,dd789b0e4120f930c372a01b4f31c1419bfb0fe42a6c6359cc48cd73da811bdc,TypeSafe Jev 1.16,unresolved,,400,,296.09,,jev
+conan-io__conan-2705,632b465b35610b7e839e7bf2a3a02742fcb56ec497e7c67b9606184d03ab6f7e,TypeSafe Jev 1.16,unresolved,,400,,262.33,,jev
+tehmaze__ansi-34,8e6d8b99bcd7797e3ea7c65c31eca56e00601fbf28a09d7227f6b1e285b0f50d,TypeSafe Jev 1.16,resolved,,400,,218.1,,jev
+nipy__nipype-2490,36efce52d10e7f945e7433897a7653adf082f02c5a3eddac9769b04066cd4197,TypeSafe Jev 1.16,unresolved,,400,,245.12,,jev
+python-pillow__Pillow-4625,c82681fd67a924b07dd2d3e9e21fb5456f0f0d8c30dc6f4e72c5607f43153a4c,TypeSafe Jev 1.16,resolved,,400,,260.55,,jev
+peterbe__hashin-109,c026a0335eea86f2789220aedbc4bc43c874fd8a097d5dca13186a48c7c2b7af,TypeSafe Jev 1.16,resolved,,400,,268.19,,jev
+fullflu__pydtr-9,8db65c0abc1f7e1303c931f63259024bec8d9955704122c4278f116fbf63eadc,TypeSafe Jev 1.16,resolved,,400,,244.89,,jev
+tobymao__sqlglot-1309,1b2957e7a792d553922dcfdf4019c92339300ad0ddf6ce3f3228c59b637570ba,TypeSafe Jev 1.16,resolved,,400,,300.68,,jev
+jbradberry__universe-31,f2b7e0071d7ad07e2b076e41dec1e69f9eefdb8bd0c422379686e46900574411,Gemini Decision 2,resolved,resolved,200,48204,777.56,0.0048204,gemini
+tobymao__sqlglot-2529,ff42635d9617411d6af9b078a2ea713e4c5721601d5715377e6314aca4ad77c2,Gemini Decision 2,resolved,resolved,200,36005,818.17,0.0036005,gemini
+adamchainz__time-machine-433,7ebdcbc98772d46e447958a39c4d81f2fdf8dd7877a75d4e61b2dd59f0f9023c,Gemini Decision 2,resolved,resolved,200,46868,685.61,0.0046868,gemini
+ucfopen__canvasapi-110,1b8ca00597324c3bfa71cbf366a916976a25e38bb1f86c3f75ca920eb031e854,Gemini Decision 2,resolved,resolved,200,43857,763.19,0.0043857,gemini
+asottile__pyupgrade-133,1504a900a1f7b4cd7d4a2c1e1fe7a59457ccd0186f389e79058aa36398937429,Gemini Decision 2,resolved,resolved,200,40757,615.96,0.0040757,gemini
+joke2k__faker-2007,ef016f47944c253915ce663740c9725a830bc87c37970c00dd0844feafd6d098,Gemini Decision 2,resolved,resolved,200,43743,699.93,0.0043743,gemini
+pyvista__pyvista-4315,537b9fb9cc7ad8b626ab359d0f93dc1fe838ac09731ed005da8bf0118cb51def,Gemini Decision 2,resolved,resolved,200,42357,614.04,0.0042357,gemini
+tobymao__sqlglot-2619,fb4347b03d79af54b592542458ac35cf41d629135fe3dd475e0627dd0a626195,Gemini Decision 2,resolved,unresolved,200,40056,599.39,0.0040056,gemini
+reportportal__client-Python-89,4ef26d7a89de871fc70e2823fa1e550690c02c361c7170bb763425a4b368fac7,Gemini Decision 2,resolved,resolved,200,35923,578.76,0.0035923,gemini
+mc706__changelog-cli-34,8d43a95f64b7323be0f6802f4c3da8223746234fbe5a917f700658840240f717,Gemini Decision 2,resolved,resolved,200,47150,702.17,0.004715,gemini
+celery__kombu-1754,19c9ff85e4bbe658ae6d37e85b27312344cddc48efc4d23b9ebf516d3cf8637d,Gemini Decision 2,resolved,resolved,200,35738,641.22,0.0035738,gemini
+sdepy__sdepy-13,bb7b60f3e32fb7b059ad67ee56f67356ffea96c7ec4de6c775394a693c20719b,Gemini Decision 2,resolved,resolved,200,51601,775.69,0.0051601,gemini
+jmcnamara__XlsxWriter-956,8dd5b740e4e8e1646be13427fd401d5aa1efa03126480695461be2155db7235b,Gemini Decision 2,resolved,resolved,200,45031,627.89,0.0045031,gemini
+hhursev__recipe-scrapers-1187,7683e662de248dbda1010293fbd4fdb0673e4895622445d8149a525934cde70b,Gemini Decision 2,resolved,unresolved,200,54602,806.38,0.0054602,gemini
+python-pillow__Pillow-7357,af51b73b64cbc13d117afe080759acbcb33cb30814ab147113587138d839259a,Gemini Decision 2,resolved,resolved,200,47395,675.49,0.0047395,gemini
+beetbox__beets-3805,172ac2aa1bfba99c9a8cb352ee2f54920b1f2579f3e69dc637df165b2dd5b087,Gemini Decision 2,resolved,resolved,200,37026,614.94,0.0037026,gemini
+tobymao__sqlglot-1325,253f9e08dfd389e3b555bcee0dd6de798831f7a80f58c2a8666f589df161c6a3,Gemini Decision 2,unresolved,resolved,200,50793,829.47,0.0050793,gemini
+dask__dask-5888,7aed204bf4d6d0ca761c11f712368d4fb421836571d0c556973bb74646deebff,Gemini Decision 2,resolved,resolved,200,44810,621.6,0.004481,gemini
+BlueBrain__NeuroM-990,abaea6e84717dcbf93fc92ed676151b19792d744bc8cb74faa4f2c580d1149f9,Gemini Decision 2,unresolved,unresolved,200,41771,702.96,0.0041771,gemini
+cloudpassage__cloudpassage-halo-python-sdk-195,58bff5e118f54c30df8590f843e345d2c3bc4ad2e41944b08497202e2e8097cc,Gemini Decision 2,resolved,resolved,200,42734,668.11,0.0042734,gemini
+ethereum__py_ecc-6,4b8ac8eed0d731fab5257e0b1809e141616e955799888f779c7018decfa399e9,Gemini Decision 2,resolved,unresolved,200,38443,714.25,0.0038443,gemini
+dwavesystems__dimod-387,8e7c1cd1d72b1f53a6587fabf4c76aceb3c5d0f6f098c2b03d2f5b00efc58487,Gemini Decision 2,unresolved,unresolved,200,40298,655.1,0.0040298,gemini
+robotframework__robotframework-4961,85eb2de359992af53efdef34f2252d0d1e272253e031b44520fa12b2d73c56d9,Gemini Decision 2,resolved,resolved,200,37348,649.56,0.0037348,gemini
+ilevkivskyi__typing_inspect-74,ae443ef3bb5bc30cedda1dfa82f51796ffa77d31f61b6e40e781d8a5fd8f67fa,Gemini Decision 2,resolved,resolved,200,34781,719.03,0.0034781,gemini
+berkerpeksag__astor-125,61739bf0daefd5fba0b9199dfb5dfdcbbd5cc11a6273c5b10e653f3e29e2ec00,Gemini Decision 2,resolved,resolved,200,42884,628.86,0.0042884,gemini
+pypa__setuptools_scm-1039,1ad3328952208e6eb6830b14211faafdfeb83f159bcfc3b16a68c205393de9d2,Gemini Decision 2,resolved,resolved,200,39564,622.63,0.0039564,gemini
+duo-labs__py_webauthn-129,e312eaabdbb46ee535ff6bffcd07f179bb124f1fa0646074871eef3d57e8a66f,Gemini Decision 2,resolved,resolved,200,40158,769.15,0.0040158,gemini
+tornadoweb__tornado-2581,6d11e351ce27be7f0f4b693ed3848c7f5ee7ec1d0162e2eae5ae84a5c28074cc,Gemini Decision 2,resolved,resolved,200,41569,611.19,0.0041569,gemini
+Quantomatic__pyzx-150,0953f557c046a3d89ce705c201f013dce9fb9df5d034281d60ef48487690defe,Gemini Decision 2,resolved,resolved,200,46732,643.41,0.0046732,gemini
+childsish__dynamic-yaml-31,9ed8d5918f3500f5710390b89c3803a7267a27a8a71981cc80edb2ee2616cddf,Gemini Decision 2,resolved,resolved,200,34969,659.38,0.0034969,gemini
+neogeny__TatSu-276,aab4fc19d11739be5e9a02d3f7e4c2f52063dbe0881c69cce9fe77f6a69babef,Gemini Decision 2,resolved,resolved,200,31101,513.75,0.0031101,gemini
+webscopeio__license.sh-153,0d75ce0bfb82a88d3d1c9e3f44606b2bbe0dfe682d3099e9ca7e38c026be58c1,Gemini Decision 2,resolved,resolved,200,42845,634.52,0.0042845,gemini
+pre-commit__pre-commit-hooks-266,29a6e41719b738c53218797d68fd666763a2e92165621fee6b418be9da27f5a7,Gemini Decision 2,resolved,resolved,200,36328,596.74,0.0036328,gemini
+cocotb__cocotb-4551,40aefe6a58a045dd5930a4374e543fb851c648e1f31b9e29d24d966442c5c27b,Gemini Decision 2,unresolved,resolved,200,32926,623.76,0.0032926,gemini
+tobymao__sqlglot-428,8cb59328ffdeb386c819a358106df769da4d866cba5f8c40f2a24a28279edabe,Gemini Decision 2,resolved,resolved,200,46716,650.66,0.0046716,gemini
+astropy__photutils-1978,5852d5471f780477d4d298e14ec9f3096bbd3597565b38e268449ba9e940ef03,Gemini Decision 2,unresolved,resolved,200,36348,575.89,0.0036348,gemini
+Nike-Inc__gimme-aws-creds-464,10c9e4c27dd3fa2a7ab6f288b8acc003e67dfdf26b27817d368b7c9548e53c4f,Gemini Decision 2,resolved,resolved,200,42257,663.94,0.0042257,gemini
+pytorch__ignite-1312,98a57d534eae5902e1640ed6023e19c75c4e72d6d4c61b5dc79dde9f3a1781e0,Gemini Decision 2,resolved,resolved,200,37346,569.41,0.0037346,gemini
+tobymao__sqlglot-3650,1fcc5154b7005289e861564aceb27cb26b2146fe03b4821f3a0b3b49a82e79e4,Gemini Decision 2,unresolved,unresolved,200,50128,716.41,0.0050128,gemini
+PMEAL__OpenPNM-1902,100959e100a986f67f9a436afb20da06318c75794f5d6e097a26e87011d72c85,Gemini Decision 2,resolved,resolved,200,47012,677.93,0.0047012,gemini
+red-hat-storage__cephci-282,135fd7dfdbfc6b29e58f34d2ad69f657ca8f55117411bb33d055d318fb8c5f40,Gemini Decision 2,resolved,resolved,200,36903,612.79,0.0036903,gemini
+duckinator__bork-154,398869674b60c12b83a34c0dd44bee7440d3e3ad9ad80ae467fcb5007820eb3c,Gemini Decision 2,resolved,resolved,200,47197,695.47,0.0047197,gemini
+peeringdb__django-peeringdb-39,e99d5d64a55b32adc7782f864861909a4c9914bfb38d7f919dd20c107a0a1c0d,Gemini Decision 2,resolved,resolved,200,40692,653.65,0.0040692,gemini
+nteract__papermill-629,5b8de3297840d18234fece600805eecfdfa6c34b711fab5640fc732489a699e7,Gemini Decision 2,resolved,resolved,200,34422,614.07,0.0034422,gemini
+PyCQA__pyflakes-765,84f9fb038adbbb86a4fb7c1fd59b2225bede4796ca84b05109158b47ba1f5666,Gemini Decision 2,resolved,resolved,200,35001,608.2,0.0035001,gemini
+arviz-devs__arviz-2011,8375e2d9967ea3c760af2368411925ec98eb26ac87323450a4f0f2c88aeb2364,Gemini Decision 2,resolved,resolved,200,41170,631.71,0.004117,gemini
+desihub__desitransfer-35,da0ffde96bf62521c0b801447a77e5e1dc8d17c4324b801a50ee68a28c8c00ba,Gemini Decision 2,unresolved,resolved,200,37904,649.54,0.0037904,gemini
+dask__dask-10380,29a99e2ececd23e5f5f05f04f6e1d1025fa74b6db985395afed2a82c357bde1e,Gemini Decision 2,unresolved,resolved,200,41521,649.54,0.0041521,gemini
+facebookincubator__ptr-56,16c06f4de1a717a246b60c41a95ef5eae7882700a671a805b3060fc758f22dd9,Gemini Decision 2,unresolved,resolved,200,46609,685.48,0.0046609,gemini
+tarohi24__typedflow-16,a498753497818c2267c5d07bf9dee409f75261ee98bcb652339bf68cdb0ea540,Gemini Decision 2,resolved,resolved,200,37036,660.9,0.0037036,gemini
+NREL__hescore-hpxml-117,fe091811cc2b2c44ca22a6fec6c2c1cc910a6251141bae4dde43226bd2efcb54,Gemini Decision 2,unresolved,resolved,200,39672,579.29,0.0039672,gemini
+sqlfluff__sqlfluff-2419,a2cfcea628b8a30faa48c6df4d2181ccf28ecb08810c23b731439824d8b94b15,Gemini Decision 2,resolved,resolved,200,47712,683.88,0.0047712,gemini
+dwavesystems__dimod-497,27dd89392d206d6c41756e7d857091a32dbfb016b9e40b442c1be9ceff8a97f6,Gemini Decision 2,unresolved,resolved,200,37661,627.83,0.0037661,gemini
+PMEAL__OpenPNM-1844,37bc24c2351dfaeb47b54b525e36a1bb7a7a936e6c8c8e16bcf17b7d19975c01,Gemini Decision 2,resolved,resolved,200,43944,671.36,0.0043944,gemini
+tornadoweb__tornado-2745,4154e33ee754205d735fe3c86c00b77e15bcfbbe29f205e6b4483ecf089ee5e4,Gemini Decision 2,resolved,resolved,200,45302,805.81,0.0045302,gemini
+nipy__nipype-2757,a8c4d6c3a85969730db6c8627fa2ccee60bfc0bdae79a8cf37b7b371925b6b75,Gemini Decision 2,unresolved,resolved,200,63710,817.43,0.006371,gemini
+duosecurity__duo_client_python-86,dd789b0e4120f930c372a01b4f31c1419bfb0fe42a6c6359cc48cd73da811bdc,Gemini Decision 2,unresolved,unresolved,200,47819,707.66,0.0047819,gemini
+conan-io__conan-2705,632b465b35610b7e839e7bf2a3a02742fcb56ec497e7c67b9606184d03ab6f7e,Gemini Decision 2,unresolved,resolved,200,48188,689.06,0.0048188,gemini
+tehmaze__ansi-34,8e6d8b99bcd7797e3ea7c65c31eca56e00601fbf28a09d7227f6b1e285b0f50d,Gemini Decision 2,resolved,resolved,200,36401,573.09,0.0036401,gemini
+nipy__nipype-2490,36efce52d10e7f945e7433897a7653adf082f02c5a3eddac9769b04066cd4197,Gemini Decision 2,unresolved,resolved,200,46681,644.58,0.0046681,gemini
+python-pillow__Pillow-4625,c82681fd67a924b07dd2d3e9e21fb5456f0f0d8c30dc6f4e72c5607f43153a4c,Gemini Decision 2,resolved,resolved,200,41741,693.62,0.0041741,gemini
+peterbe__hashin-109,c026a0335eea86f2789220aedbc4bc43c874fd8a097d5dca13186a48c7c2b7af,Gemini Decision 2,resolved,resolved,200,43876,683.02,0.0043876,gemini
+fullflu__pydtr-9,8db65c0abc1f7e1303c931f63259024bec8d9955704122c4278f116fbf63eadc,Gemini Decision 2,resolved,resolved,200,37233,622.08,0.0037233,gemini
+tobymao__sqlglot-1309,1b2957e7a792d553922dcfdf4019c92339300ad0ddf6ce3f3228c59b637570ba,Gemini Decision 2,resolved,resolved,200,45175,634.21,0.0045175,gemini
+jbradberry__universe-31,f2b7e0071d7ad07e2b076e41dec1e69f9eefdb8bd0c422379686e46900574411,Raven-1,resolved,resolved,200,44499,6180.94,0.000645935625,langchain/raven-1-20261208
+tobymao__sqlglot-2529,ff42635d9617411d6af9b078a2ea713e4c5721601d5715377e6314aca4ad77c2,Raven-1,resolved,resolved,200,34298,4785.55,0.00062680875,langchain/raven-1-20261208
+adamchainz__time-machine-433,7ebdcbc98772d46e447958a39c4d81f2fdf8dd7877a75d4e61b2dd59f0f9023c,Raven-1,resolved,resolved,200,40660,1129.62,0.0006387375,langchain/raven-1-20261208
+ucfopen__canvasapi-110,1b8ca00597324c3bfa71cbf366a916976a25e38bb1f86c3f75ca920eb031e854,Raven-1,resolved,resolved,200,41316,1510.46,0.0006399675,langchain/raven-1-20261208
+asottile__pyupgrade-133,1504a900a1f7b4cd7d4a2c1e1fe7a59457ccd0186f389e79058aa36398937429,Raven-1,resolved,resolved,200,36932,1546.47,0.0006317475,langchain/raven-1-20261208
+joke2k__faker-2007,ef016f47944c253915ce663740c9725a830bc87c37970c00dd0844feafd6d098,Raven-1,resolved,resolved,200,37829,2845.17,0.000633429375,langchain/raven-1-20261208
+pyvista__pyvista-4315,537b9fb9cc7ad8b626ab359d0f93dc1fe838ac09731ed005da8bf0118cb51def,Raven-1,resolved,resolved,200,38155,1648.71,0.000634040625,langchain/raven-1-20261208
+tobymao__sqlglot-2619,fb4347b03d79af54b592542458ac35cf41d629135fe3dd475e0627dd0a626195,Raven-1,resolved,resolved,200,38799,3031.42,0.000635248125,langchain/raven-1-20261208
+reportportal__client-Python-89,4ef26d7a89de871fc70e2823fa1e550690c02c361c7170bb763425a4b368fac7,Raven-1,resolved,resolved,200,30796,2472.81,0.0006202425,langchain/raven-1-20261208
+mc706__changelog-cli-34,8d43a95f64b7323be0f6802f4c3da8223746234fbe5a917f700658840240f717,Raven-1,resolved,resolved,200,41657,1875.72,0.000640606875,langchain/raven-1-20261208
+celery__kombu-1754,19c9ff85e4bbe658ae6d37e85b27312344cddc48efc4d23b9ebf516d3cf8637d,Raven-1,resolved,resolved,200,33702,2217.26,0.00062569125,langchain/raven-1-20261208
+sdepy__sdepy-13,bb7b60f3e32fb7b059ad67ee56f67356ffea96c7ec4de6c775394a693c20719b,Raven-1,resolved,resolved,200,45747,2490.44,0.000648275625,langchain/raven-1-20261208
+jmcnamara__XlsxWriter-956,8dd5b740e4e8e1646be13427fd401d5aa1efa03126480695461be2155db7235b,Raven-1,resolved,resolved,200,41821,1947.76,0.000640914375,langchain/raven-1-20261208
+hhursev__recipe-scrapers-1187,7683e662de248dbda1010293fbd4fdb0673e4895622445d8149a525934cde70b,Raven-1,resolved,resolved,200,51676,1365.97,0.0006593925,langchain/raven-1-20261208
+python-pillow__Pillow-7357,af51b73b64cbc13d117afe080759acbcb33cb30814ab147113587138d839259a,Raven-1,resolved,resolved,200,44288,2161.84,0.00064554,langchain/raven-1-20261208
+beetbox__beets-3805,172ac2aa1bfba99c9a8cb352ee2f54920b1f2579f3e69dc637df165b2dd5b087,Raven-1,resolved,resolved,200,34201,1049.08,0.000626626875,langchain/raven-1-20261208
+tobymao__sqlglot-1325,253f9e08dfd389e3b555bcee0dd6de798831f7a80f58c2a8666f589df161c6a3,Raven-1,unresolved,resolved,200,48510,1744.49,0.00065345625,langchain/raven-1-20261208
+dask__dask-5888,7aed204bf4d6d0ca761c11f712368d4fb421836571d0c556973bb74646deebff,Raven-1,resolved,resolved,200,41123,1256.59,0.000639605625,langchain/raven-1-20261208
+BlueBrain__NeuroM-990,abaea6e84717dcbf93fc92ed676151b19792d744bc8cb74faa4f2c580d1149f9,Raven-1,unresolved,resolved,200,39230,1687.31,0.00063605625,langchain/raven-1-20261208
+cloudpassage__cloudpassage-halo-python-sdk-195,58bff5e118f54c30df8590f843e345d2c3bc4ad2e41944b08497202e2e8097cc,Raven-1,resolved,resolved,200,40171,1441.06,0.000637820625,langchain/raven-1-20261208
+ethereum__py_ecc-6,4b8ac8eed0d731fab5257e0b1809e141616e955799888f779c7018decfa399e9,Raven-1,resolved,resolved,200,32807,1123.96,0.000624013125,langchain/raven-1-20261208
+dwavesystems__dimod-387,8e7c1cd1d72b1f53a6587fabf4c76aceb3c5d0f6f098c2b03d2f5b00efc58487,Raven-1,unresolved,resolved,200,38717,1287.51,0.000635094375,langchain/raven-1-20261208
+robotframework__robotframework-4961,85eb2de359992af53efdef34f2252d0d1e272253e031b44520fa12b2d73c56d9,Raven-1,resolved,resolved,200,34898,1017.39,0.00062793375,langchain/raven-1-20261208
+ilevkivskyi__typing_inspect-74,ae443ef3bb5bc30cedda1dfa82f51796ffa77d31f61b6e40e781d8a5fd8f67fa,Raven-1,resolved,resolved,200,32993,1032.3,0.000624361875,langchain/raven-1-20261208
+berkerpeksag__astor-125,61739bf0daefd5fba0b9199dfb5dfdcbbd5cc11a6273c5b10e653f3e29e2ec00,Raven-1,resolved,resolved,200,41054,1337.77,0.00063947625,langchain/raven-1-20261208
+pypa__setuptools_scm-1039,1ad3328952208e6eb6830b14211faafdfeb83f159bcfc3b16a68c205393de9d2,Raven-1,resolved,resolved,200,36607,1131.76,0.000631138125,langchain/raven-1-20261208
+duo-labs__py_webauthn-129,e312eaabdbb46ee535ff6bffcd07f179bb124f1fa0646074871eef3d57e8a66f,Raven-1,resolved,resolved,200,37898,1536.53,0.00063355875,langchain/raven-1-20261208
+tornadoweb__tornado-2581,6d11e351ce27be7f0f4b693ed3848c7f5ee7ec1d0162e2eae5ae84a5c28074cc,Raven-1,resolved,resolved,200,39263,983.34,0.000636118125,langchain/raven-1-20261208
+Quantomatic__pyzx-150,0953f557c046a3d89ce705c201f013dce9fb9df5d034281d60ef48487690defe,Raven-1,resolved,resolved,200,43804,848.8,0.0006446325,langchain/raven-1-20261208
+childsish__dynamic-yaml-31,9ed8d5918f3500f5710390b89c3803a7267a27a8a71981cc80edb2ee2616cddf,Raven-1,resolved,resolved,200,32005,1146.9,0.000622509375,langchain/raven-1-20261208
+neogeny__TatSu-276,aab4fc19d11739be5e9a02d3f7e4c2f52063dbe0881c69cce9fe77f6a69babef,Raven-1,resolved,resolved,200,28161,830.33,0.000615301875,langchain/raven-1-20261208
+webscopeio__license.sh-153,0d75ce0bfb82a88d3d1c9e3f44606b2bbe0dfe682d3099e9ca7e38c026be58c1,Raven-1,resolved,resolved,200,38368,1269.6,0.00063444,langchain/raven-1-20261208
+pre-commit__pre-commit-hooks-266,29a6e41719b738c53218797d68fd666763a2e92165621fee6b418be9da27f5a7,Raven-1,resolved,resolved,200,35420,2038.51,0.0006289125,langchain/raven-1-20261208
+cocotb__cocotb-4551,40aefe6a58a045dd5930a4374e543fb851c648e1f31b9e29d24d966442c5c27b,Raven-1,unresolved,resolved,200,29372,1463.66,0.0006175725,langchain/raven-1-20261208
+tobymao__sqlglot-428,8cb59328ffdeb386c819a358106df769da4d866cba5f8c40f2a24a28279edabe,Raven-1,resolved,resolved,200,42584,1027.07,0.000642345,langchain/raven-1-20261208
+astropy__photutils-1978,5852d5471f780477d4d298e14ec9f3096bbd3597565b38e268449ba9e940ef03,Raven-1,unresolved,resolved,200,31460,1101.66,0.0006214875,langchain/raven-1-20261208
+Nike-Inc__gimme-aws-creds-464,10c9e4c27dd3fa2a7ab6f288b8acc003e67dfdf26b27817d368b7c9548e53c4f,Raven-1,resolved,resolved,200,41651,1052.38,0.000640595625,langchain/raven-1-20261208
+pytorch__ignite-1312,98a57d534eae5902e1640ed6023e19c75c4e72d6d4c61b5dc79dde9f3a1781e0,Raven-1,resolved,resolved,200,35872,1038.42,0.00062976,langchain/raven-1-20261208
+tobymao__sqlglot-3650,1fcc5154b7005289e861564aceb27cb26b2146fe03b4821f3a0b3b49a82e79e4,Raven-1,unresolved,resolved,200,45896,890.22,0.000648555,langchain/raven-1-20261208
+PMEAL__OpenPNM-1902,100959e100a986f67f9a436afb20da06318c75794f5d6e097a26e87011d72c85,Raven-1,resolved,resolved,200,45840,1055.46,0.00064845,langchain/raven-1-20261208
+red-hat-storage__cephci-282,135fd7dfdbfc6b29e58f34d2ad69f657ca8f55117411bb33d055d318fb8c5f40,Raven-1,resolved,resolved,200,34959,934.2,0.000628048125,langchain/raven-1-20261208
+duckinator__bork-154,398869674b60c12b83a34c0dd44bee7440d3e3ad9ad80ae467fcb5007820eb3c,Raven-1,resolved,resolved,200,42740,1304.52,0.0006426375,langchain/raven-1-20261208
+peeringdb__django-peeringdb-39,e99d5d64a55b32adc7782f864861909a4c9914bfb38d7f919dd20c107a0a1c0d,Raven-1,resolved,resolved,200,37514,937.89,0.00063283875,langchain/raven-1-20261208
+nteract__papermill-629,5b8de3297840d18234fece600805eecfdfa6c34b711fab5640fc732489a699e7,Raven-1,resolved,resolved,200,33560,920.68,0.000625425,langchain/raven-1-20261208
+PyCQA__pyflakes-765,84f9fb038adbbb86a4fb7c1fd59b2225bede4796ca84b05109158b47ba1f5666,Raven-1,resolved,resolved,200,31335,1966.35,0.000621253125,langchain/raven-1-20261208
+arviz-devs__arviz-2011,8375e2d9967ea3c760af2368411925ec98eb26ac87323450a4f0f2c88aeb2364,Raven-1,resolved,resolved,200,37837,963.98,0.000633444375,langchain/raven-1-20261208
+desihub__desitransfer-35,da0ffde96bf62521c0b801447a77e5e1dc8d17c4324b801a50ee68a28c8c00ba,Raven-1,unresolved,resolved,200,34788,750.25,0.0006277275,langchain/raven-1-20261208
+dask__dask-10380,29a99e2ececd23e5f5f05f04f6e1d1025fa74b6db985395afed2a82c357bde1e,Raven-1,unresolved,resolved,200,35369,950.04,0.000628816875,langchain/raven-1-20261208
+facebookincubator__ptr-56,16c06f4de1a717a246b60c41a95ef5eae7882700a671a805b3060fc758f22dd9,Raven-1,unresolved,resolved,200,39940,757.93,0.0006373875,langchain/raven-1-20261208
+tarohi24__typedflow-16,a498753497818c2267c5d07bf9dee409f75261ee98bcb652339bf68cdb0ea540,Raven-1,resolved,resolved,200,36368,887.58,0.00063069,langchain/raven-1-20261208
+NREL__hescore-hpxml-117,fe091811cc2b2c44ca22a6fec6c2c1cc910a6251141bae4dde43226bd2efcb54,Raven-1,unresolved,resolved,200,35394,777.79,0.00062886375,langchain/raven-1-20261208
+sqlfluff__sqlfluff-2419,a2cfcea628b8a30faa48c6df4d2181ccf28ecb08810c23b731439824d8b94b15,Raven-1,resolved,resolved,200,43296,905.15,0.00064368,langchain/raven-1-20261208
+dwavesystems__dimod-497,27dd89392d206d6c41756e7d857091a32dbfb016b9e40b442c1be9ceff8a97f6,Raven-1,unresolved,resolved,200,35717,808.32,0.000629469375,langchain/raven-1-20261208
+PMEAL__OpenPNM-1844,37bc24c2351dfaeb47b54b525e36a1bb7a7a936e6c8c8e16bcf17b7d19975c01,Raven-1,resolved,resolved,200,39690,1071.3,0.00063691875,langchain/raven-1-20261208
+tornadoweb__tornado-2745,4154e33ee754205d735fe3c86c00b77e15bcfbbe29f205e6b4483ecf089ee5e4,Raven-1,resolved,resolved,200,41636,879.43,0.0006405675,langchain/raven-1-20261208
+nipy__nipype-2757,a8c4d6c3a85969730db6c8627fa2ccee60bfc0bdae79a8cf37b7b371925b6b75,Raven-1,unresolved,resolved,200,53552,820.35,0.00066291,langchain/raven-1-20261208
+duosecurity__duo_client_python-86,dd789b0e4120f930c372a01b4f31c1419bfb0fe42a6c6359cc48cd73da811bdc,Raven-1,unresolved,resolved,200,42595,817.72,0.000642365625,langchain/raven-1-20261208
+conan-io__conan-2705,632b465b35610b7e839e7bf2a3a02742fcb56ec497e7c67b9606184d03ab6f7e,Raven-1,unresolved,resolved,200,42485,852.24,0.000642159375,langchain/raven-1-20261208
+tehmaze__ansi-34,8e6d8b99bcd7797e3ea7c65c31eca56e00601fbf28a09d7227f6b1e285b0f50d,Raven-1,resolved,resolved,200,31789,739.94,0.000622104375,langchain/raven-1-20261208
+nipy__nipype-2490,36efce52d10e7f945e7433897a7653adf082f02c5a3eddac9769b04066cd4197,Raven-1,unresolved,resolved,200,43440,825.63,0.00064395,langchain/raven-1-20261208
+python-pillow__Pillow-4625,c82681fd67a924b07dd2d3e9e21fb5456f0f0d8c30dc6f4e72c5607f43153a4c,Raven-1,resolved,resolved,200,38154,866.01,0.00063403875,langchain/raven-1-20261208
+peterbe__hashin-109,c026a0335eea86f2789220aedbc4bc43c874fd8a097d5dca13186a48c7c2b7af,Raven-1,resolved,resolved,200,37977,851.22,0.000633706875,langchain/raven-1-20261208
+fullflu__pydtr-9,8db65c0abc1f7e1303c931f63259024bec8d9955704122c4278f116fbf63eadc,Raven-1,resolved,resolved,200,33180,693.28,0.0006247125,langchain/raven-1-20261208
+tobymao__sqlglot-1309,1b2957e7a792d553922dcfdf4019c92339300ad0ddf6ce3f3228c59b637570ba,Raven-1,resolved,resolved,200,42005,849.31,0.000641259375,langchain/raven-1-20261208

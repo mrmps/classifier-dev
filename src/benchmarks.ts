@@ -22,7 +22,7 @@ type Study = {
   rows: Measurement[];
 };
 
-export const codingMethod = "We predicted whether a patch would pass independent tests using the complete message history. We withheld grading metadata and balanced outcomes, so scores reflect this sample. We called Auto’s trace backend directly as classifier-long with state and sharing disabled. Jev received the same array and Gemini received compact JSON. Three workers rotated call order without retries. Accuracy includes failures as misses. Latency and cost cover successful requests only. Direct costs use $0.042 per million input tokens for Jev and $0.10 for Gemini. We omit rates and accuracy when only one request succeeded.";
+export const codingMethod = "December 2026, under the former flat trace price. We predicted whether a patch would pass independent tests using the complete message history. We withheld grading metadata and balanced outcomes, so scores reflect this sample. We called Auto’s trace backend directly as classifier-long with state and sharing disabled. Jev received the same array and Gemini received compact JSON. Three workers rotated call order without retries. Accuracy includes failures as misses. Latency and cost cover successful requests only. Direct costs use $0.042 per million input tokens for Jev and $0.10 for Gemini. We omit rates and accuracy when only one request succeeded.";
 
 export const codingRuns = [
   {
@@ -180,7 +180,12 @@ export const publicRuns = [
   {
     ...results.verified, id: "verified", workload: "agent-traces",
     description: "Each service read the agent’s messages and tool output, then predicted whether the patch passed independent tests. Accuracy measures those predictions, not the agent’s solve rate.",
-    method: "We used all 163 graded mini-SWE-agent runs in this public collection across ten repositories. This covers a subset of the 500 Verified tasks. We withheld the independent grades and kept the agent’s own test output in the message history. Auto used the trace API. Jev received the same array and Gemini received compact JSON. Each direct service reused 88 earlier results matched by message hash, issue, grade and question. Concurrency varied between two and three. All requests succeeded. Predicting failure every time would score 73.0%.",
+    method: "January 1, 2027. We used all 163 graded mini-SWE-agent sessions in this collection to develop and evaluate the selector. Scores may be optimistic. All services received the same question and message content without the independent grade. Auto shortened messages and asked Jev to check the final changes and cite evidence. Direct Jev received the original array, Gemini received compact JSON and Raven-1 received tool IDs and the exit record as an assistant message prefixed with Exit. We interleaved services, rotating their order with up to two requests in flight per service. Costs use Auto’s billing header, OpenRouter’s reported Raven-1 charge and token estimates at $0.042 per million for Jev and $0.10 for Gemini.",
+  },
+  {
+    ...results.openhands, id: "openhands", workload: "agent-traces",
+    description: "Predict patch outcomes on longer sessions. 49 of 64 patches passed. Direct Jev answered one request and returned HTTP 400 on the other 63.",
+    method: "January 1, 2027. After choosing the selector, we took the first 64 distinct issues with text messages and 125–165 kB of compact JSON, excluding the previous coding samples. All services received the same question and trajectory, with null fields omitted for Raven-1 and JSON text for Gemini. Auto ranked non-overlapping excerpts. We ran two requests at a time per service. Accuracy counts unanswered requests as misses. We omit accuracy, timing and cost for a single answer. Prices follow the same method as the mini-SWE-agent run. The public data may overlap provider training.",
   },
   {
     ...results.ag_news, id: "ag-news", workload: "text-classification",
@@ -200,6 +205,12 @@ export const publicRuns = [
 ];
 
 export function publicTable(run: typeof publicRuns[number]) {
+  if (run.id === "openhands") {
+    return [["Service", "Answered", "Accuracy", "Median", "Cost / 1k"], ...run.rows.map(r => [
+      r.name, `${run.n - r.failed}/${run.n}`,
+      ...(run.n - r.failed > 1 ? [accuracy(r.correct, run.n), ms(r.medianMs), cost(r.usdPer1000)] : ["—", "—", "—"]),
+    ])];
+  }
   return [["Service", "Accuracy", "Median", "p95", "Cost / 1k"], ...run.rows.map(r =>
     [r.name, accuracy(r.correct, run.n), ms(r.medianMs), ms(r.p95Ms), cost(r.usdPer1000)])];
 }

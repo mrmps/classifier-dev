@@ -156,8 +156,11 @@ export const CLASSIFIER_LONG_DOC = `TRACE CLASSIFICATION
   or compact JSON array, including start and excluding end. Check the excerpts before relying on
   a decision. Evidence can be empty or miss relevant parts of the state.
 
-  The selector scans the full trace and sends selected passages and questions
-  to TypeSafe. Classifier.dev never saves these requests for training, even
+  For outcome questions on simple message arrays, the selector can shorten
+  individual messages in order. Tool output may omit the middle. Other inputs
+  use ranked, non-overlapping excerpts. For code outcomes the selector also
+  asks the model to check the changes for missing work and regressions.
+  TypeSafe receives the selected input and questions. Classifier.dev never saves these requests for training, even
   with share_data enabled. Usage and billing metadata are recorded.
   usage.input_tokens counts packed input, including evidence questions.
   x-billed-input-tokens reports that same count. The
@@ -1107,8 +1110,8 @@ Built by @michael_chomsky — https://x.com/michael_chomsky
 
 export const BENCHMARK = `classifier.dev/benchmark
 
-December 28, 2026. Client latency per request. Cost per 1,000 items
-at paid rates. Direct API prices are estimates.
+Agent traces updated January 1, 2027. Other studies date from December 2026.
+Latency is per request. Costs are per 1,000 items.
 
 ${studyText}
 
