@@ -121,7 +121,7 @@ def conversation(messages, questions):
         return None
 
     if not all(re.search(
-        r"\b(outcome|complete[d]?|finish(ed)?|succeed(ed)?|success(ful)?|resolve[ds]?|fail(ed|ure)?)\b",
+        r"\b(outcome|completed?|finish(ed)?|succeed(ed)?|success(ful)?|resolve[ds]?|fail(ed|ure)?)\b",
         q["instructions"], re.I,
     ) for q in questions.values()):
         return None
@@ -152,7 +152,7 @@ def conversation(messages, questions):
         encoded = json.dumps(excerpt, ensure_ascii=False)[1:-1]
         start = original.index('"content":"') + len('"content":"')
         if role == "assistant" and len(message["content"]) > limit:
-            start = len(original) - 2 - len(encoded)
+            start += len(json.dumps(message["content"], ensure_ascii=False)) - 2 - len(encoded)
         if encoded:
             spans[str(i)] = (offset + start, encoded)
         offset += len(original) + 1
