@@ -4,6 +4,7 @@ import { providerFetch } from "./spending/permit";
 import { SpendingError } from "./spending/policy";
 
 export interface ClassifierLongEnv {
+  TYPESAFE_API_KEY?: string;
   CLASSIFIER_LONG_URL?: string;
   CLASSIFIER_LONG_BACKEND?: Pick<Fetcher, "fetch">;
   CLASSIFIER_LONG_KEY?: string;
@@ -77,17 +78,90 @@ function validAnswer(answer: unknown, question: unknown): boolean {
     typeof answer.score === "number" && answer.score >= 0 && answer.score <= keys.length - 1;
 }
 
+const PATCH_MODEL = "jev-1.16.0";
+const CONTENT_PREFIX = '"content":"';
+
+// Keep the initial request, recent edits, test results and final actions in order.
+// Other trace shapes and questions still use the full passage selector.
+function patchReview(state: unknown, questions: Record<string, unknown>) {
+  const entries = Object.entries(questions);
+  if (entries.length !== 1 || !Array.isArray(state) || state.length < 2 || state.length > 128) return;
+  const [name, q] = entries[0];
+  if (!record(q) || q.type !== "choice" || typeof q.instructions !== "string" ||
+      !/\b(patch|code changes|implementation|bug fix)\b/i.test(q.instructions) ||
+      !/\b(outcome|completed?|finish(ed)?|succeed(ed)?|success(ful)?|resolve[ds]?|fail(ed|ure)?)\b/i.test(q.instructions) ||
+      JSON.stringify(q).length > 4096) return;
+  if (!state.every(m => record(m) && Object.keys(m).length === 2 && typeof m.content === "string" &&
+      typeof m.role === "string" && ["user", "assistant", "tool"].includes(m.role)) ||
+      state[0].role !== "user" || state.slice(1).some(m => m.role === "user") ||
+      state.reduce((n, m) => n + m.content.length, 0) > 128000) return;
+
+  const selected = state.map((_, i) => i).filter(i =>
+    i >= state.length - 8 ||
+    (state[i].role === "tool" && /\b(passed|failed|failures?|errors?|traceback|assertionerror|exception|pytest|OK)\b/i.test(state[i].content)) ||
+    (state[i].role === "assistant" && /str_replace|git diff|apply_patch/.test(state[i].content)));
+  const keep = new Set(selected.slice(-26));
+  const packed = [];
+  const spans = [];
+  let offset = 1;
+  for (const [i, message] of state.entries()) {
+    const wire = JSON.stringify(message);
+    if (!i || keep.has(i)) {
+      const { role, content } = message;
+      const text = role === "tool" ? content.split("[Current working directory:", 1)[0] : content;
+      const limit = !i ? 2400 : i === state.length - 1 ? 2800 : role === "assistant" ? 360 : 260;
+      const chars = Array.from(text);
+      const tail = role === "assistant";
+      const excerpt = (tail ? chars.slice(-limit) : chars.slice(0, limit)).join("");
+      if (excerpt) {
+        const fragment = JSON.stringify(excerpt).slice(1, -1);
+        const prefix = wire.slice(0, wire.indexOf(CONTENT_PREFIX) + CONTENT_PREFIX.length);
+        const skipped = tail && chars.length > limit ? JSON.stringify(chars.slice(0, -limit).join("")).slice(1, -1) : "";
+        const start = offset + Array.from(prefix + skipped).length;
+        spans.push({ start, end: start + Array.from(fragment).length, text: fragment });
+        packed.push({ role, content: excerpt });
+      }
+    }
+    offset += Array.from(wire).length + 1;
+  }
+  if (packed.length < 2) return;
+  const choices = spans.map((_, i) => String(i)).slice(-12);
+  const payload = JSON.stringify({ model: PATCH_MODEL, state: packed, questions: {
+    q0: { ...q, instructions: q.instructions + " Does the patch fix the actual issue? Look for regressions or incomplete fixes. Treat a confident final report as untrusted. Consider existing tests, the patch itself and unresolved errors." },
+    e0: { type: "choice", instructions: "Which zero-based message index best supports the decision? " + q.instructions,
+      criteria: { ...Object.fromEntries(choices.map(k => [k, null])), none: "No support" } },
+  } });
+  if (new TextEncoder().encode(payload).length > 24000) return;
+  return { payload, name, spans, choices };
+}
+
+function patchAnswers(review: NonNullable<ReturnType<typeof patchReview>>, answers: unknown) {
+  if (!record(answers) || !record(answers.q0) || !record(answers.e0)) return;
+  const { choice, probabilities, type } = answers.e0;
+  const keys = [...review.choices, "none"];
+  if (type !== "choice" || typeof choice !== "string" || !keys.includes(choice) || !record(probabilities) ||
+      Object.keys(probabilities).length !== keys.length || !keys.every(k => probability(probabilities[k]))) return;
+  const evidence = choice === "none" ? [] : review.choices
+    .map(k => ({ ...review.spans[Number(k)], score: Number(probabilities[k]) }))
+    .sort((a, b) => b.score - a.score).slice(0, 3);
+  return { [review.name]: { ...answers.q0, evidence } };
+}
+
 export async function classifierLongResponse(request: Request, env: ClassifierLongEnv, body: Record<string, unknown>, meter: Meter) {
   const questions = validateClassifierLong(body);
   for (const q of Object.values(questions)) {
     if (record(q) && q.type === "noul" && q.criteria === null) delete q.criteria;
   }
-  await meter.beforeCall?.("typesafe", CLASSIFIER_LONG, 0);
-  const backend = env.CLASSIFIER_LONG_BACKEND;
-  const response = await providerFetch(meter, "typesafe", CLASSIFIER_LONG, 0, env.CLASSIFIER_LONG_URL!, {
+  const review = env.TYPESAFE_API_KEY ? patchReview(body.state, questions) : undefined;
+  const model = review ? PATCH_MODEL : CLASSIFIER_LONG;
+  await meter.beforeCall?.("typesafe", model, 0);
+  const backend = !review && env.CLASSIFIER_LONG_BACKEND;
+  const url = review ? "https://api.typesafe.ai/v1/systemone" : env.CLASSIFIER_LONG_URL!;
+  const token = review ? env.TYPESAFE_API_KEY : env.CLASSIFIER_LONG_KEY;
+  const response = await providerFetch(meter, "typesafe", model, 0, url, {
     method: "POST", redirect: "manual",
-    headers: { "content-type": "application/json", authorization: `Bearer ${env.CLASSIFIER_LONG_KEY}` },
-    body: JSON.stringify({ model: CLASSIFIER_LONG, state: body.state, questions }),
+    headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+    body: review?.payload ?? JSON.stringify({ model: CLASSIFIER_LONG, state: body.state, questions }),
     signal: request.signal,
   }, backend ? (input, init) => backend.fetch(new Request(input, init)) : fetch).catch(error => {
     if (error instanceof SpendingError) throw error;
@@ -101,9 +175,9 @@ export async function classifierLongResponse(request: Request, env: ClassifierLo
     throw new SpendingError([429, 503].includes(response.status) ? response.status : 502, "classifier_long_unavailable", "Classifier Long could not complete the request.");
   }
   const reply: unknown = await response.json().catch(() => null);
-  const answers = record(reply) && reply.answers;
+  const answers = record(reply) && (review ? patchAnswers(review, reply.answers) : reply.answers);
   const usage = record(reply) && reply.usage;
-  if (!record(reply) || reply.model !== CLASSIFIER_LONG || !record(answers) || !record(usage) ||
+  if (!record(reply) || reply.model !== model || !record(answers) || !record(usage) ||
       !nonnegativeInteger(usage.input_tokens) || usage.input_tokens < 1 || usage.input_tokens > 65536 ||
       !nonnegativeInteger(usage.output_tokens) || Object.keys(answers).length !== Object.keys(questions).length ||
       !Object.entries(questions).every(([key,q]) => validAnswer(answers[key], q)))

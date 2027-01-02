@@ -171,6 +171,28 @@ try {
     assert.equal(Object.keys(batch.answers).length, 10);
     evidence.push({ live: true, usage: real.usage, batchUsage: batch.usage });
   }
+  if (process.env.TYPESAFE_API_KEY) {
+    env.TYPESAFE_API_KEY = process.env.TYPESAFE_API_KEY;
+    await db.prepare("UPDATE app_accounts SET balance=600,paid_balance=600 WHERE id='local-demo'").run();
+    const messages = [
+      { content: 'Fix parsing of "🦉" in filenames.', role: "user" },
+      { role: "assistant", content: "Reviewing files. ".repeat(100) + "Changed parser to accept Unicode." },
+      { role: "tool", content: "Regression tests passed.\n[Current working directory: /project]" },
+      { role: "assistant", content: "The parser now supports Unicode filenames." },
+    ];
+    const response = await request(baseURL + "/v1/systemone", {
+      method: "POST", headers: { authorization: "Bearer " + key, "content-type": "application/json" },
+      body: JSON.stringify({ model: "classifier-auto", trace: messages, questions: {
+        result: { type: "choice", instructions: "Did the patch resolve the issue?", criteria: { yes: null, no: null } },
+      } }),
+    });
+    assert.equal(response.status, 200);
+    const { answers: { result } } = await response.json();
+    assert.ok(["yes", "no"].includes(result.choice));
+    const wire = Array.from(JSON.stringify(messages));
+    for (const span of result.evidence) assert.equal(wire.slice(span.start, span.end).join(""), span.text);
+    evidence.push({ patch: result.choice, citations: result.evidence.length });
+  }
   assert.equal(writes, 0);
   assert.equal((await db.prepare("SELECT COUNT(*)::integer AS n FROM app_usage WHERE status='pending'").first())?.n, 0);
   console.log("Classifier Long SDK, auth, billing, privacy and failure paths passed.");

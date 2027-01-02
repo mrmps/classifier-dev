@@ -51,6 +51,7 @@ const models: Record<string, { context: number; input: number; output: number }>
   // enforces before each forward pass (JEVOMNI_MAX_INPUT_TOKENS).
   "runpod:jev-omni": { context: 65536, input: 0, output: 0 },
   "typesafe:classifier-long": { context: 65536, input: 0.042, output: 0 },
+  "typesafe:jev-1.16.0": { context: 65536, input: 0.042, output: 0 },
   "typesafe:jev-1.13.0": { context: 65536, input: 0.042, output: 0 },
   "beam:jev/laya": { context: 512, input: 0.021, output: 0 },
   "beam:jev/kev": { context: 8192, input: 0.021, output: 0 },
