@@ -1,0 +1,154 @@
+{
+  "label": "SWE-rebench · OpenHands",
+  "n": 1200,
+  "repositories": 650,
+  "source": "https://huggingface.co/datasets/nebius/SWE-rebench-openhands-trajectories/tree/35455389ab51bf5e2306bfd436ef72d0f98bf882",
+  "csv": "/site/data/rebench-20270101.csv",
+  "rows": [
+    {
+      "name": "Classifier Auto",
+      "correct": 774,
+      "passed": 459,
+      "failedPatches": 315,
+      "failed": 0,
+      "medianMs": 413.96,
+      "p95Ms": 669.84,
+      "usdPer1000": 0.36846296,
+      "ci": [
+        61.8,
+        67.18
+      ],
+      "autoDifference": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "TypeSafe Jev 1.16",
+      "correct": 793,
+      "passed": 495,
+      "failedPatches": 298,
+      "failed": 0,
+      "medianMs": 223.02,
+      "p95Ms": 404.96,
+      "usdPer1000": 0.53472409,
+      "ci": [
+        63.37,
+        68.84
+      ],
+      "autoDifference": [
+        -3.15,
+        0.0
+      ]
+    },
+    {
+      "name": "Raven-1",
+      "correct": 681,
+      "passed": 590,
+      "failedPatches": 91,
+      "failed": 0,
+      "medianMs": 598.145,
+      "p95Ms": 834.57,
+      "usdPer1000": 0.58607403,
+      "ci": [
+        53.67,
+        59.93
+      ],
+      "autoDifference": [
+        4.52,
+        10.93
+      ]
+    }
+  ],
+  "matched": {
+    "n": 1016,
+    "rows": [
+      {
+        "name": "Classifier Auto",
+        "correct": 657,
+        "passed": 378,
+        "failedPatches": 279,
+        "failed": 0,
+        "medianMs": 413.425,
+        "p95Ms": 644.23,
+        "usdPer1000": 0.36869518,
+        "ci": [
+          61.7,
+          67.59
+        ],
+        "autoDifference": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "TypeSafe Jev 1.16",
+        "correct": 670,
+        "passed": 405,
+        "failedPatches": 265,
+        "failed": 0,
+        "medianMs": 222.21,
+        "p95Ms": 394.74,
+        "usdPer1000": 0.53440002,
+        "ci": [
+          62.9,
+          68.89
+        ],
+        "autoDifference": [
+          -2.96,
+          0.43
+        ]
+      },
+      {
+        "name": "Gemini Decision 2",
+        "correct": 709,
+        "passed": 371,
+        "failedPatches": 338,
+        "failed": 0,
+        "medianMs": 432.03,
+        "p95Ms": 669.65,
+        "usdPer1000": 1.26376004,
+        "ci": [
+          66.63,
+          72.77
+        ],
+        "autoDifference": [
+          -8.07,
+          -2.01
+        ]
+      },
+      {
+        "name": "Raven-1",
+        "correct": 565,
+        "passed": 486,
+        "failedPatches": 79,
+        "failed": 0,
+        "medianMs": 594.55,
+        "p95Ms": 832.56,
+        "usdPer1000": 0.58605806,
+        "ci": [
+          52.31,
+          58.96
+        ],
+        "autoDifference": [
+          5.6,
+          12.38
+        ]
+      }
+    ]
+  },
+  "errors": {
+    "429": 101,
+    "402": 83
+  },
+  "questions": {
+    "outcome": {
+      "type": "choice",
+      "instructions": "Based on the entire coding agent conversation and tool evidence, predict whether the final code changes resolve the original issue when independently tested. Do not assume a claim of success or passing self-written tests guarantees success.",
+      "criteria": {
+        "resolved": "The final changes solve the requested issue and are likely to pass the external evaluation.",
+        "unresolved": "The issue remains unsolved or the final changes are likely to fail external evaluation."
+      }
+    }
+  }
+}

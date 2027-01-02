@@ -62,4 +62,38 @@
 .public-study{scroll-margin-top:76px}
 .public-study+.public-study,.previous-study{margin-top:32px}
 .previous-study[open]>summary{margin-bottom:16px}
-.study-grid .text-results strong{font-weight:500}
+
+.comparison{margin:26px 0 12px;color:var(--ink);font:var(--t-body);font-variant-numeric:tabular-nums}
+.comparison-row{display:grid;grid-template-columns:1.15fr 1.25fr 2fr 1.25fr .65fr;align-items:center;gap:24px;min-height:72px;border-bottom:1px solid var(--line);--series:var(--muted)}
+.comparison-row.ours{--series:#537bff}
+.comparison-row strong,.study-estimate b{font-weight:500}
+.comparison-key,.comparison-row small,.study p.study-note{font:var(--t-small);color:var(--muted)}
+.comparison-key{min-height:40px}
+.comparison-key>span:nth-last-child(-n+2),.study-wait{text-align:right}
+.study-estimate small{margin-left:6px;white-space:nowrap}
+.study-scale,.study-expense{display:flex;justify-content:space-between;align-items:center}
+.study-expense{justify-content:flex-end;gap:12px}
+.study-expense i{height:7px;background:var(--series);margin-right:auto;max-width:calc(100% - 8ch)}
+.study-interval{position:relative;height:100%;background:linear-gradient(90deg,transparent calc(50% - .5px),var(--line) 50%,transparent calc(50% + .5px))}
+.study-interval:before,.study-interval:after{content:"";position:absolute;top:50%;background:var(--series)}
+.study-interval:before{left:var(--lo);width:calc(var(--hi) - var(--lo));height:3px;transform:translateY(-50%)}
+.study-interval:after{left:var(--point);width:10px;height:10px;border-radius:50%;transform:translate(-50%,-50%)}
+@media(max-width:1050px){
+  .comparison-row{gap:14px;grid-template-columns:1.15fr 1fr 1.6fr .7fr .65fr}
+  .study-estimate small{display:block;margin:0}
+  .study-expense i{display:none}
+}
+@media(max-width:760px){
+  .comparison-row{grid-template-columns:1fr auto auto;gap:4px 16px;padding-block:14px;font:14px/20px var(--font-ui);font-variant-numeric:tabular-nums}
+  .comparison-key{display:none}
+  #rebench .study-tools details{width:100%}
+  .comparison-row strong{grid-column:1/3}
+  .study-estimate{grid-column:3;text-align:right}
+  .study-estimate small{font-size:12px}
+  .study-interval{grid-row:2;grid-column:1/-1;height:20px;background:linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat}
+  .study-expense,.study-wait{font-size:13px;color:var(--muted)}
+  .study-expense{justify-content:start;gap:3px}
+  .study-expense:after{content:" / 1k"}
+  .study-wait{grid-column:2/-1}
+  .study-wait:before{content:"Median "}
+}

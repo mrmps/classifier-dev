@@ -187,7 +187,7 @@ export const HOME_TEMPLATE = String.raw`<!doctype html>
     <div class="sec-head">
       <div class="sec-head__copy">
         <h2 class="t-title" id="bench-title" data-words>Benchmarks</h2>
-        <p class="t-body">We scored each service against public labels and independent test results. Costs are estimates per million items.</p>
+        <p class="t-body">Compare predictions against public labels and independent tests. Costs are per 1,000 items.</p>
       </div>
       <a class="btn btn--soft btn--sm" href="/benchmark"><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg>Full benchmark</a>
     </div>
