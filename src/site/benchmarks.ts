@@ -1,4 +1,4 @@
-import { type Measurement, coverage, rebench, publicRuns, publicTable, traceOutcomes, codingColumns, codingMethod, codingRows, codingRuns, cost, measurements, ms, speedColumns, speedRows, studies } from "../benchmarks";
+import { type Measurement, rebench, publicRuns, publicTable, traceOutcomes, codingColumns, codingMethod, codingRows, codingRuns, cost, measurements, ms, speedColumns, speedRows, studies } from "../benchmarks";
 import { accuracy, traceBenchmark, traceKeys, traceMethods, traceScores } from "../trace-benchmark";
 import { esc } from "../ui";
 
@@ -71,6 +71,8 @@ function traceChart() {
   const auto = rows.find(r => r.name === "Classifier Auto")!;
   const jev = rows.find(r => r.name === "TypeSafe Jev 1.16")!;
   const saving = Math.round(100 * (1 - auto.usdPer1000 / jev.usdPer1000));
+  const previous = rebench.previous;
+  const difference = auto.correct - jev.correct;
   const points = rows.map(r => {
     const pct = 100 * r.correct / n;
     return `<div class="comparison-row${r.name === "Classifier Auto" ? " ours" : ""}">
@@ -89,20 +91,21 @@ function traceChart() {
         <span class="study-scale"><span>0%</span><span>50%</span><span>100%</span></span><span>Cost / 1k</span><span>Median</span></div>
       ${points}
     </div>
-    <p class="study-finding">Auto cost ${saving}% less per session than direct Jev. Jev made ${jev.correct - auto.correct} more correct predictions and answered ${ms(auto.medianMs - jev.medianMs)} faster at the median.</p>
-    <p class="study-note">Dots show accuracy. Lines show 95% confidence intervals. All three services answered every issue.</p>
+    <p class="study-finding">Auto cost ${saving}% less per session than direct Jev. ${difference === 0 ? "Both made the same number of correct predictions." : `${difference > 0 ? "Auto" : "Jev"} made ${Math.abs(difference)} more correct predictions.`} The network changed between runs, so the latency figures are descriptive.</p>
+    <p class="study-note">Dots show accuracy. Lines show 95% confidence intervals. All four services answered every issue.</p>
     <div class="study-tools">
-      <details><summary>Compare with Gemini · ${rebench.matched.n.toLocaleString("en-US")} issues</summary>
-        <p>${coverage}</p>
-        ${table(["Service", "Accuracy", "Median", "Cost / 1k"], rebench.matched.rows.map(r => [
-          r.name, accuracy(r.correct, rebench.matched.n), ms(r.medianMs), cost(r.usdPer1000),
-        ]), "Services on the same issues answered by Gemini")}
+      <details><summary>Compare Auto versions</summary>
+        <p>We ran both versions on the same issues. The new version selects evidence at the edge for eligible coding sessions.</p>
+        ${table(["Version", "Accuracy", "Median", "Cost / 1k"], [auto, previous].map(r => [
+          r.name, accuracy(r.correct, n), ms(r.medianMs), cost(r.usdPer1000),
+        ]), "Auto before and after changing evidence selection")}
+        <p>The earlier <a class="inline" href="/site/data/rebench-20270101.csv">development sample</a> used a separate set of issues. We excluded them from this comparison.</p>
       </details>
       <details><summary>Outcomes and coverage</summary>
         ${table(["Service", "Passed", "Failed", "Answers", "p95"], rows.map(r => [
           r.name, r.passed + "/" + n/2, r.failedPatches + "/" + n/2, String(n - r.failed), ms(r.p95Ms),
         ]), "Correct predictions by patch outcome, coverage and latency")}
-        <p>Passed and failed count correct predictions in each group. Auto’s accuracy minus Jev’s was ${(100 * (auto.correct - jev.correct) / n).toFixed(1)} percentage points. The paired 95% interval runs from ${jev.autoDifference[0]} to ${jev.autoDifference[1]} points.</p>
+        <p>Passed and failed count correct predictions in each group. Rate limits by service were ${rows.map(r => r.name + " " + r.throttled).join(", ")}. Auto’s accuracy minus Jev’s was ${(100 * (auto.correct - jev.correct) / n).toFixed(1)} percentage points. The paired 95% interval runs from ${jev.autoDifference[0]} to ${jev.autoDifference[1]} points.</p>
       </details>
       <details><summary>Method and prompt</summary><p>${rebench.method}</p><pre>${esc(JSON.stringify(rebench.questions, null, 2))}</pre></details>
       <a class="inline" href="${rebench.source}">Dataset</a>

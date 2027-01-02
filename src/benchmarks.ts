@@ -177,12 +177,10 @@ const codingText = codingRuns.map(run => [
 
 const textMethod = "We shuffled each split with seed 20261228 and sent the same batches of 16 texts to each API, with 8 in the last SST-2 batch. Auto routed to Jev 1.13. Direct Jev received structured items and Gemini received JSON text. Three requests ran concurrently. Timing is per batch. We report cost per 1,000 texts. The CSV repeats batch charges for each item. Count each batch once.";
 
-export const coverage = `All four services answered ${panel.matched.n.toLocaleString("en-US")} of ${panel.n.toLocaleString("en-US")} issues. Gemini returned ${panel.errors["429"]} rate limits and ${panel.errors["402"]} billing errors when our prepaid credits ran out. We compare all four on the same answered issues below.`;
-
 export const rebench = {
   ...panel, id: "rebench", workload: "agent-traces",
   description: `Can a service tell whether a patch passed independent tests? We sampled one session per issue across ${panel.repositories} repositories. Half the patches passed, so always predicting failure scores 50%.`,
-  method: `January 1, 2027. We sorted OpenHands sessions by the SHA-256 of each JSON trajectory ID, skipping previous evaluation issues and repeats until we had ${panel.n / 2} per outcome. We withheld grades and removed system messages. We included tool calls as text, kept the first two and last 98 messages on long runs and shortened message middles to fit 48 kB. These are excerpts. Public issues may appear in training data. All services received the same question and message text. Auto selects evidence and calls Jev. Direct Jev used the message array, Gemini used JSON text and Raven-1 used numbered tool IDs. Two requests ran concurrently per service. We scored the first attempt on each issue. We excluded a separate billing diagnostic retry. Timing and cost cover successful attempts only. We used Auto’s billing header, OpenRouter’s Raven-1 charge and list prices per million input tokens of $0.042 for Jev and $0.10 for Gemini. The 95% intervals use 10,000 paired bootstrap samples of whole repositories. They measure sampling uncertainty within this workload.`,
+  method: `January 1, 2027. We froze a second sample from the same public dataset. We sorted OpenHands sessions by the SHA-256 of each JSON trajectory ID, skipping previous evaluation issues and repeats until we had ${panel.n / 2} per outcome. We withheld grades and removed system messages. We included tool calls as text, kept the first two and last 98 messages on long runs and shortened message middles to fit 48 kB. These are excerpts. Public issues may appear in training data. All services received the same question and message text. Auto extracts the issue, recent edits, test output and final actions in the Worker for eligible patch questions. It asks Jev for a decision and citations. We also ran the previous Auto selector on the same issues. Direct Jev used the message array, Gemini used JSON text and Raven-1 used numbered tool IDs. Each service ran with two requests in flight. We recorded ${panel.rows.find(r => r.name === "Classifier Auto")!.disconnects} interrupted Auto attempts. The client also disconnected during the Gemini run. We resumed on the same issues, including retries after rate limits. Network conditions changed between runs, so these times cannot isolate model speed. Timing and cost cover successful attempts only. We could not verify charges for interrupted calls. We used Auto’s billing header, OpenRouter’s Raven-1 charge and list prices per million input tokens of $0.042 for Jev and $0.10 for Gemini. The 95% intervals use 10,000 paired bootstrap samples of whole repositories. They measure sampling uncertainty within this workload.`,
 };
 
 export const publicRuns = [
@@ -234,9 +232,9 @@ function publicText(id: string) {
   return publicRuns.filter(r => r.workload === id).flatMap(run => [
     run.label + " · " + run.n.toLocaleString("en-US") + " examples", run.description,
     ...(run.id === "verified" ? ["Correct predictions by actual test outcome", traceOutcomes.map(row => "    " + row.join(" | ")).join("\n")] : []),
-    ...(run.id === rebench.id ? [rebench.rows.map(r => `${r.name} · 95% interval ${r.ci.join("–")}% · ${r.correct}/${run.n} correct`).join("\n")] : []),
+    ...(run.id === rebench.id ? [rebench.rows.map(r => `${r.name} · 95% interval ${r.ci.join("–")}% · ${r.correct}/${run.n} correct · ${r.throttled} rate limits`).join("\n")] : []),
     publicTable(run).map(row => "    " + row.join(" | ")).join("\n"),
-    ...(run.id === rebench.id ? [coverage, rebench.matched.rows.map(r => `    ${r.name} | ${accuracy(r.correct, rebench.matched.n)} | ${ms(r.medianMs)} | ${cost(r.usdPer1000)}`).join("\n")] : []),
+    ...(run.id === rebench.id ? [`Previous Auto on these issues · ${accuracy(rebench.previous.correct, run.n)} · ${ms(rebench.previous.medianMs)} · ${cost(rebench.previous.usdPer1000)} per 1k`] : []),
     run.method, run.source, "Measurements: https://classifier.dev" + run.csv,
   ]);
 }

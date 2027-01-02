@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 
 DATA = Path(__file__).resolve().parents[1] / "public/site/data"
-FILE = "rebench-20270101.csv"
+FILE = "rebench-edge-20270101.csv"
 SOURCE = "https://huggingface.co/datasets/nebius/SWE-rebench-openhands-trajectories/tree/35455389ab51bf5e2306bfd436ef72d0f98bf882"
 QUESTION = {
     "outcome": {
@@ -90,33 +90,25 @@ def summarize(path):
             records = services.setdefault(row["service"], {})
             assert issue not in records
             records[issue] = row
-    assert len(services) == 4 and len(panel) == len({r["sha256"] for r in panel.values()}) == 1200
+    assert len(services) == 5 and len(panel) == len({r["sha256"] for r in panel.values()}) == 1200
     assert sum(r["truth"] == "resolved" for r in panel.values()) == 600
-    for archive in ("verified-20270101", "openhands-20270101", "large-traces-20261228", "mini-traces-20261228"):
+    for archive in ("rebench-20270101", "verified-20270101", "openhands-20270101", "large-traces-20261228", "mini-traces-20261228"):
         with (DATA / (archive + ".csv")).open() as stream:
             assert all(r["instance"] not in panel for r in csv.DictReader(stream))
     if len(sys.argv) > 1:
         verify(sys.argv[1], panel)
 
-    complete = {}
-    common = dict(panel)
-    errors = {}
     for name, records in services.items():
         assert records.keys() == panel.keys()
-        missing = [i for i, r in records.items() if r["status"] != "200"]
-        if not missing:
-            complete[name] = records
-        for issue in missing:
-            common.pop(issue, None)
-            code = records[issue]["status"]
-            errors[code] = errors.get(code, 0) + 1
-    assert set(services) - set(complete) == {"Gemini Decision 2"}
-    assert set(errors) == {"402", "429"}
+        if name in ("Classifier Auto", "Previous Auto"):
+            assert all(int(r["input_tokens"]) * 42 == round(float(r["usd"]) * 1e9) for r in records.values())
+    rows = score(panel, services)
+    previous = next(row for row in rows if row["name"] == "Previous Auto")
     return dict(label="SWE-rebench · OpenHands", n=len(panel),
                 repositories=len({r["repo"] for r in panel.values()}),
-                source=SOURCE, csv="/site/data/"+FILE, rows=score(panel, complete),
-                matched=dict(n=len(common), rows=score(common, services)),
-                errors=errors, questions=QUESTION)
+                source=SOURCE, csv="/site/data/"+FILE,
+                rows=[row for row in rows if row is not previous],
+                previous=previous, questions=QUESTION)
 
 
 def score(panel, services):
@@ -136,7 +128,8 @@ def score(panel, services):
         passed = sum(hit and r["truth"] == "resolved" for hit, r in zip(hits, panel.values()))
         rows.append(dict(
             name=name, correct=sum(hits), passed=passed, failedPatches=sum(hits)-passed,
-            failed=0,
+            failed=0, throttled=sum(int(r["throttled"]) for r in answers),
+            disconnects=sum(int(r["disconnects"]) for r in answers),
             medianMs=round(float(np.median(times)), 3), p95Ms=times[math.ceil(.95*len(times))-1],
             usdPer1000=round(1000*sum(float(r["usd"]) for r in answers)/len(answers), 8),
             ci=interval(rates[name]),

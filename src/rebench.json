@@ -1,22 +1,24 @@
 {
   "label": "SWE-rebench · OpenHands",
   "n": 1200,
-  "repositories": 650,
+  "repositories": 655,
   "source": "https://huggingface.co/datasets/nebius/SWE-rebench-openhands-trajectories/tree/35455389ab51bf5e2306bfd436ef72d0f98bf882",
-  "csv": "/site/data/rebench-20270101.csv",
+  "csv": "/site/data/rebench-edge-20270101.csv",
   "rows": [
     {
       "name": "Classifier Auto",
-      "correct": 774,
-      "passed": 459,
-      "failedPatches": 315,
+      "correct": 803,
+      "passed": 394,
+      "failedPatches": 409,
       "failed": 0,
-      "medianMs": 413.96,
-      "p95Ms": 669.84,
-      "usdPer1000": 0.36846296,
+      "throttled": 0,
+      "disconnects": 6,
+      "medianMs": 265.205,
+      "p95Ms": 796.25,
+      "usdPer1000": 0.17727521,
       "ci": [
-        61.8,
-        67.18
+        63.89,
+        70.0
       ],
       "autoDifference": [
         0.0,
@@ -25,121 +27,84 @@
     },
     {
       "name": "TypeSafe Jev 1.16",
-      "correct": 793,
-      "passed": 495,
-      "failedPatches": 298,
+      "correct": 776,
+      "passed": 483,
+      "failedPatches": 293,
       "failed": 0,
-      "medianMs": 223.02,
-      "p95Ms": 404.96,
-      "usdPer1000": 0.53472409,
+      "throttled": 0,
+      "disconnects": 0,
+      "medianMs": 194.95,
+      "p95Ms": 305.63,
+      "usdPer1000": 0.5311754,
       "ci": [
-        63.37,
-        68.84
+        61.88,
+        67.55
       ],
       "autoDifference": [
-        -3.15,
-        0.0
+        -0.37,
+        4.89
+      ]
+    },
+    {
+      "name": "Gemini Decision 2",
+      "correct": 828,
+      "passed": 436,
+      "failedPatches": 392,
+      "failed": 0,
+      "throttled": 4,
+      "disconnects": 0,
+      "medianMs": 435.805,
+      "p95Ms": 695.94,
+      "usdPer1000": 1.25739425,
+      "ci": [
+        66.41,
+        71.57
+      ],
+      "autoDifference": [
+        -4.95,
+        0.84
       ]
     },
     {
       "name": "Raven-1",
-      "correct": 681,
-      "passed": 590,
-      "failedPatches": 91,
+      "correct": 673,
+      "passed": 587,
+      "failedPatches": 86,
       "failed": 0,
-      "medianMs": 598.145,
-      "p95Ms": 834.57,
-      "usdPer1000": 0.58607403,
+      "throttled": 0,
+      "disconnects": 0,
+      "medianMs": 533.62,
+      "p95Ms": 870.38,
+      "usdPer1000": 0.58593882,
       "ci": [
-        53.67,
-        59.93
+        53.17,
+        58.98
       ],
       "autoDifference": [
-        4.52,
-        10.93
+        6.84,
+        14.9
       ]
     }
   ],
-  "matched": {
-    "n": 1016,
-    "rows": [
-      {
-        "name": "Classifier Auto",
-        "correct": 657,
-        "passed": 378,
-        "failedPatches": 279,
-        "failed": 0,
-        "medianMs": 413.425,
-        "p95Ms": 644.23,
-        "usdPer1000": 0.36869518,
-        "ci": [
-          61.7,
-          67.59
-        ],
-        "autoDifference": [
-          0.0,
-          0.0
-        ]
-      },
-      {
-        "name": "TypeSafe Jev 1.16",
-        "correct": 670,
-        "passed": 405,
-        "failedPatches": 265,
-        "failed": 0,
-        "medianMs": 222.21,
-        "p95Ms": 394.74,
-        "usdPer1000": 0.53440002,
-        "ci": [
-          62.9,
-          68.89
-        ],
-        "autoDifference": [
-          -2.96,
-          0.43
-        ]
-      },
-      {
-        "name": "Gemini Decision 2",
-        "correct": 709,
-        "passed": 371,
-        "failedPatches": 338,
-        "failed": 0,
-        "medianMs": 432.03,
-        "p95Ms": 669.65,
-        "usdPer1000": 1.26376004,
-        "ci": [
-          66.63,
-          72.77
-        ],
-        "autoDifference": [
-          -8.07,
-          -2.01
-        ]
-      },
-      {
-        "name": "Raven-1",
-        "correct": 565,
-        "passed": 486,
-        "failedPatches": 79,
-        "failed": 0,
-        "medianMs": 594.55,
-        "p95Ms": 832.56,
-        "usdPer1000": 0.58605806,
-        "ci": [
-          52.31,
-          58.96
-        ],
-        "autoDifference": [
-          5.6,
-          12.38
-        ]
-      }
+  "previous": {
+    "name": "Previous Auto",
+    "correct": 777,
+    "passed": 451,
+    "failedPatches": 326,
+    "failed": 0,
+    "throttled": 0,
+    "disconnects": 0,
+    "medianMs": 383.345,
+    "p95Ms": 617.09,
+    "usdPer1000": 0.36842166,
+    "ci": [
+      62.08,
+      67.48
+    ],
+    "autoDifference": [
+      -0.44,
+      4.91
     ]
-  },
-  "errors": {
-    "429": 101,
-    "402": 83
   },
   "questions": {
     "outcome": {
